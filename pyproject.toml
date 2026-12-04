@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sbp-informed"
+version = "0.1.0"
+description = "Informed and batch sampling-based motion planning (CO5115, topic 1)"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+include = ["sbp*", "bench*", "analysis*", "extensions*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
