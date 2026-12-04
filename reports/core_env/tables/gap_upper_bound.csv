@@ -1,0 +1,2 @@
+n_triples,min_gap_cmin_minus_gap_cstar,median_gap_cmin,median_gap_cstar,n_violations
+100000,5.12607e-06,0.33208,0.0690437,0
