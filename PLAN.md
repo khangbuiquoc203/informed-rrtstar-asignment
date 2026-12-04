@@ -128,18 +128,18 @@ Trọng Anh: FCITLite, profiling ──► mục Extensions
 
 | # | Branch | Người | Gộp task | Tách từ `main` khi | Merge trước | Reviewer |
 |---|---|---|---|---|---|---|
-| 1 | `feat/khang-core-env` | Khang | QK1, QK2, QK3 | Ngay | 2/12 | Hoàng Anh |
-| 2 | `feat/ngan-bench-pipeline` | Kiều Ngân | KN1, KN2, KN4 + khung LaTeX | Ngay, planner giả | 3/12 | Khang |
-| 3 | `feat/hoanganh-rrtstar` | Hoàng Anh | HA1, HA2, HA3 (`BruteForceNN`) | Ngay; merge `main` sau #1 | **5/12** | Trọng Anh |
-| 4 | `feat/tronganh-informed` | Trọng Anh | TA1, TA3, rồi TA2 | Ngay; merge `main` sau #3 | **9/12** | Hoàng Anh |
-| 5 | `feat/khang-kdtree-ompl` | Khang | QK4, QK5, QK6 | Sau #1 | **9/12** | Kiều Ngân |
-| 6 | `feat/hoanganh-scaling-ablation` | Hoàng Anh | HA4, HA5, HA6 + chuyển RRT\* sang `KDTree` | Sau #3; merge `main` sau #5 | 13/12 | Trọng Anh |
-| 7 | `feat/ngan-experiments` | Kiều Ngân | KN3, KN5, KN6, KN7 | Sau #2 | **16/12** | Trọng Anh |
-| 8 | `feat/tronganh-fcit-ablation` | Trọng Anh | TA4, TA5, TA6 | Sau #4 | **16/12** | Kiều Ngân |
-| 9 | `docs/khang-report` | Khang | QK7 | Khi #1 merge | 20/12 | Kiều Ngân |
-| 10 | `docs/hoanganh-report` | Hoàng Anh | HA7 | Khi #3 merge | 20/12 | Trọng Anh |
-| 11 | `docs/tronganh-report` | Trọng Anh | TA7 | Khi #4 merge | 20/12 | Hoàng Anh |
-| 12 | `docs/ngan-report-final` | Kiều Ngân | KN8 | Sau #9–#11 | **22/12** | Cả nhóm |
+| 1 | `feat/core-env` | Khang | QK1, QK2, QK3 | Ngay | 2/12 | Hoàng Anh |
+| 2 | `feat/bench-pipeline` | Kiều Ngân | KN1, KN2, KN4 + khung LaTeX | Ngay, planner giả | 3/12 | Khang |
+| 3 | `feat/rrt-star` | Hoàng Anh | HA1, HA2, HA3 (`BruteForceNN`) | Ngay; merge `main` sau #1 | **5/12** | Trọng Anh |
+| 4 | `feat/informed-rrt-star` | Trọng Anh | TA1, TA3, rồi TA2 | Ngay; merge `main` sau #3 | **9/12** | Hoàng Anh |
+| 5 | `feat/kdtree-ompl` | Khang | QK4, QK5, QK6 | Sau #1 | **9/12** | Kiều Ngân |
+| 6 | `feat/rrt-star-analysis` | Hoàng Anh | HA4, HA5, HA6 + chuyển RRT\* sang `KDTree` | Sau #3; merge `main` sau #5 | 13/12 | Trọng Anh |
+| 7 | `feat/experiments` | Kiều Ngân | KN3, KN5, KN6, KN7 | Sau #2 | **16/12** | Trọng Anh |
+| 8 | `feat/extensions` | Trọng Anh | TA4, TA5, TA6 | Sau #4 | **16/12** | Kiều Ngân |
+| 9 | `docs/report-intro-problem` | Khang | QK7 | Khi #1 merge | 20/12 | Kiều Ngân |
+| 10 | `docs/report-rrt-star` | Hoàng Anh | HA7 | Khi #3 merge | 20/12 | Trọng Anh |
+| 11 | `docs/report-informed` | Trọng Anh | TA7 | Khi #4 merge | 20/12 | Hoàng Anh |
+| 12 | `docs/report-final` | Kiều Ngân | KN8 | Sau #9–#11 | **22/12** | Cả nhóm |
 
 | Đợt | Hạn | Branch | `main` sau đợt có gì | Tag |
 |---|---|---|---|---|
@@ -160,7 +160,7 @@ Thí nghiệm chính thức chạy trên commit có tag `v0.9-freeze`; ghi mã c
 - **Thư viện:** `numpy`, `scipy` (chỉ `scipy.stats` cho kiểm định), `matplotlib`, `shapely`, `networkx`, `pyyaml`, `pytest`, `ompl`. Hỏi nhóm trước khi thêm thư viện khác.
 - **Python 3.10+**, type hints, numpy vector hóa khi có thể. Định danh và docstring tiếng Anh; docstring hàm lõi nêu ý tưởng, bất biến, độ phức tạp. Ghi chú giải thích có thể tiếng Việt.
 - **Thư viện dùng chung** là package `sbp` trong `src/` (cài bằng `pip install -e .`). Script chạy được đặt trong `scripts/`, chỉ gọi hàm của `sbp`, không chứa thuật toán.
-- **Chữ ký chung** (để mọi người cắm vào được nhau): kiểu dữ liệu trong `src/sbp/core/types.py`. Mọi planner có `__init__(problem, checker, rng, **params)` và `solve(time_budget=None, max_samples=None) -> Result`. Chỉ Khang sửa `types.py`; ai cần thêm trường thì mở PR nhỏ `fix/<ten>-types-<mo-ta>`, cả nhóm duyệt trong ngày.
+- **Chữ ký chung** (để mọi người cắm vào được nhau): kiểu dữ liệu trong `src/sbp/core/types.py`. Mọi planner có `__init__(problem, checker, rng, **params)` và `solve(time_budget=None, max_samples=None) -> Result`. Chỉ Khang sửa `types.py`; ai cần thêm trường thì mở PR nhỏ `fix/types-<mo-ta>`, cả nhóm duyệt trong ngày.
 - **"Một collision check" = một lần đánh giá một trạng thái.** Mọi planner, kể cả OMPL, đi qua cùng `CollisionChecker` để đếm công bằng. Kiểm tra cạnh vector hóa vẫn đếm như kiểm tra tuần tự dừng ở điểm va chạm đầu tiên.
 - **Tái lập:** không dùng `np.random.*` toàn cục hay module `random`; luôn nhận `rng: np.random.Generator` từ ngoài vào. Seed chung `sbp.config.SEED = 2026`; seed từng lần chạy do runner sinh từ (tên instance, chỉ số lần chạy), giống nhau giữa các planner.
 - **Unit test** cho mọi thành phần lõi trong `tests/test_<module>.py` (người sở hữu module viết). CI chạy `pytest -q` cho mọi push và PR; test cần OMPL dùng `pytest.importorskip("ompl")`.
@@ -175,7 +175,7 @@ Thí nghiệm chính thức chạy trên commit có tag `v0.9-freeze`; ghi mã c
 
 **Git**
 - Mỗi người commit bằng tài khoản riêng: `git config user.email` phải trùng email của tài khoản GitHub.
-- Không push thẳng vào `main`. Mỗi việc một branch `feat/<ten>-<viec>`, `docs/<ten>-report`, `fix/<ten>-<mo-ta>` (`<ten>` ∈ `khang`, `hoanganh`, `tronganh`, `ngan`); mở Draft PR từ ngày đầu, commit và push mỗi ngày.
+- Không push thẳng vào `main`. Mỗi việc một branch `feat/<tính-năng>`, `docs/report-<mục>`, `fix/<mô-tả>` (đặt theo tính năng / bước làm, không theo tên người); mở Draft PR từ ngày đầu, commit và push mỗi ngày.
 - PR cần CI xanh và 1 người khác duyệt (chạy thử trên máy mình, không chỉ đọc; duyệt trong 24 giờ). Merge bằng **"Create a merge commit"** để giữ từng commit và tác giả, rồi xóa branch.
 - Cập nhật branch từ `main` bằng `git merge origin/main` (không rebase, không force-push).
 - Commit nhỏ, message dạng Conventional Commits: `feat(kdtree): add radius query`, `test(collision): edge touching box corner`, `fix(generators): keep start outside boxes`, `docs(report): problem formulation`. Làm cặp thì thêm `Co-authored-by: Tên <email>`.
