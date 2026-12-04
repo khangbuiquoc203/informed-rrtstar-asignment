@@ -2,7 +2,12 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-results/raw/
+# large/generated intermediates (only reports/*/{summary.md, tables/*.csv, figures/*} are committed)
+reports/*/raw/
+*.jsonl
+*.npz
+*.npy
+*.pkl
 *.egg-info/
 report/*.aux
 report/*.log

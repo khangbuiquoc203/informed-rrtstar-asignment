@@ -12,10 +12,10 @@ SUBPACKAGES = [
     "sbp.baselines",
     "sbp.planners",
     "sbp.sampling",
-    "bench",
-    "analysis",
-    "extensions",
-    "extensions.fcit",
+    "sbp.bench",
+    "sbp.analysis",
+    "sbp.extensions",
+    "sbp.config",
 ]
 
 

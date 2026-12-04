@@ -9,9 +9,9 @@ description = "Informed and batch sampling-based motion planning (CO5115, topic 
 requires-python = ">=3.10"
 
 [tool.setuptools.packages.find]
-include = ["sbp*", "bench*", "analysis*", "extensions*"]
+where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = ["src"]
 addopts = "-q"

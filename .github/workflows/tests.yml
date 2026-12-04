@@ -8,5 +8,5 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       # OMPL is skipped in CI (fast, stable); tests that need it use pytest.importorskip("ompl").
-      - run: grep -v '^ompl' requirements.txt > req-ci.txt && pip install -r req-ci.txt
+      - run: grep -v '^ompl' requirements.txt > req-ci.txt && pip install -r req-ci.txt && pip install -e . --no-deps
       - run: pytest -q
