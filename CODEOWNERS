@@ -1,16 +1,17 @@
-# Owners are requested for review automatically. Lines marked TODO are enabled once the
-# members' GitHub usernames are confirmed.
+# Owners are requested for review automatically when a pull request touches their files.
 *                                       @khangbuiquoc203
+/src/sbp/config.py                      @khangbuiquoc203
 /src/sbp/core/                          @khangbuiquoc203
 /src/sbp/env/                           @khangbuiquoc203
 /src/sbp/ds/                            @khangbuiquoc203
 /src/sbp/baselines/                     @khangbuiquoc203
+/src/sbp/planners/tree.py               @thammgh3724
+/src/sbp/planners/rrt_star.py           @thammgh3724
 /src/sbp/planners/informed_rrt_star.py  @anhtr-nguyn
 /src/sbp/sampling/                      @anhtr-nguyn
 /src/sbp/extensions/                    @anhtr-nguyn
-# TODO /src/sbp/planners/tree.py        <gh-hoanganh>
-# TODO /src/sbp/planners/rrt_star.py    <gh-hoanganh>
-# TODO /src/sbp/bench/                  <gh-kieungan>
-# TODO /src/sbp/analysis/               <gh-kieungan>
-# TODO /scripts/                        <gh-kieungan>
-# TODO /report/main.tex                 <gh-kieungan>
+/src/sbp/bench/                         @LTKNgan
+/src/sbp/analysis/                      @LTKNgan
+/scripts/run_experiments.py             @LTKNgan
+/scripts/run_all.sh                     @LTKNgan
+/report/main.tex                        @LTKNgan
