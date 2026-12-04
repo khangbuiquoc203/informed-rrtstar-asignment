@@ -133,9 +133,9 @@ Trọng Anh: FCITLite, profiling ──► mục Extensions
 | 3 | `feat/hoanganh-rrtstar` | Hoàng Anh | HA1, HA2, HA3 (`BruteForceNN`) | Ngay; merge `main` sau #1 | **5/12** | Trọng Anh |
 | 4 | `feat/tronganh-informed` | Trọng Anh | TA1, TA3, rồi TA2 | Ngay; merge `main` sau #3 | **9/12** | Hoàng Anh |
 | 5 | `feat/khang-kdtree-ompl` | Khang | QK4, QK5, QK6 | Sau #1 | **9/12** | Kiều Ngân |
-| 6 | `feat/hoanganh-scaling-ablation` | Hoàng Anh | HA4, HA5, HA6 + chuyển RRT\* sang `KDTree` | Sau #3; merge `main` sau #5 | 13/12 | Kiều Ngân |
+| 6 | `feat/hoanganh-scaling-ablation` | Hoàng Anh | HA4, HA5, HA6 + chuyển RRT\* sang `KDTree` | Sau #3; merge `main` sau #5 | 13/12 | Trọng Anh |
 | 7 | `feat/ngan-experiments` | Kiều Ngân | KN3, KN5, KN6, KN7 | Sau #2 | **16/12** | Trọng Anh |
-| 8 | `feat/tronganh-fcit-ablation` | Trọng Anh | TA4, TA5, TA6 | Sau #4 | **16/12** | Khang |
+| 8 | `feat/tronganh-fcit-ablation` | Trọng Anh | TA4, TA5, TA6 | Sau #4 | **16/12** | Kiều Ngân |
 | 9 | `docs/khang-report` | Khang | QK7 | Khi #1 merge | 20/12 | Kiều Ngân |
 | 10 | `docs/hoanganh-report` | Hoàng Anh | HA7 | Khi #3 merge | 20/12 | Trọng Anh |
 | 11 | `docs/tronganh-report` | Trọng Anh | TA7 | Khi #4 merge | 20/12 | Hoàng Anh |
