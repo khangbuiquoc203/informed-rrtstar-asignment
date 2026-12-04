@@ -1,16 +1,16 @@
-# Owners are requested for review automatically. Lines below marked TODO are enabled once the
+# Owners are requested for review automatically. Lines marked TODO are enabled once the
 # members' GitHub usernames are confirmed.
-*                         @khangbuiquoc203
-/sbp/core/                @khangbuiquoc203
-/sbp/env/                 @khangbuiquoc203
-/sbp/ds/                  @khangbuiquoc203
-/sbp/baselines/           @khangbuiquoc203
-# TODO /sbp/planners/tree.py     <gh-hoanganh>
-# TODO /sbp/planners/rrt_star.py <gh-hoanganh>
-# TODO /sbp/planners/informed_rrt_star.py <gh-tronganh>
-# TODO /sbp/sampling/            <gh-tronganh>
-# TODO /extensions/              <gh-tronganh>
-# TODO /bench/                   <gh-kieungan>
-# TODO /analysis/                <gh-kieungan>
-# TODO /scripts/                 <gh-kieungan>
-# TODO /report/main.tex          <gh-kieungan>
+*                                       @khangbuiquoc203
+/src/sbp/core/                          @khangbuiquoc203
+/src/sbp/env/                           @khangbuiquoc203
+/src/sbp/ds/                            @khangbuiquoc203
+/src/sbp/baselines/                     @khangbuiquoc203
+/src/sbp/planners/informed_rrt_star.py  @anhtr-nguyn
+/src/sbp/sampling/                      @anhtr-nguyn
+/src/sbp/extensions/                    @anhtr-nguyn
+# TODO /src/sbp/planners/tree.py        <gh-hoanganh>
+# TODO /src/sbp/planners/rrt_star.py    <gh-hoanganh>
+# TODO /src/sbp/bench/                  <gh-kieungan>
+# TODO /src/sbp/analysis/               <gh-kieungan>
+# TODO /scripts/                        <gh-kieungan>
+# TODO /report/main.tex                 <gh-kieungan>
