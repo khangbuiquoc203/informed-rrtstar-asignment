@@ -12,10 +12,19 @@
 
 **P5 — Coi `Problem` là bất biến.** Mảng đã chỉ đọc, nhưng các trường vẫn gán lại được (`Problem` không `frozen` để giữ đúng chữ ký đã thống nhất). Quy ước: không gán lại trường sau khi tạo; muốn biến thể thì tạo `Problem` mới.
 
-**Tóm tắt (để nhóm quyết):** `null` cho vô cực trong JSONL; runner gọi `check_result` cho mọi lần chạy và ghi `violations`; đích là điểm với `goal_radius = η`; gap trên C3 ghi là cận trên.
+**P6 — Giữ `δ = 0.5` (C1, C2, maze) và `δ = 1` (C3); quy tắc chọn là `δ ≤ độ dày nhỏ nhất`.** Theo Hệ quả 2(i), điều kiện đủ để không cạnh nào xuyên qua bề dày một vật cản là `δ ≤ w`; bảng ở mục 3.10 cho thấy điều kiện này chặt (khi `δ > w` đã có cạnh xuyên tường được chấp nhận). Quy tắc cũ "`δ ≤ ½ độ dày`" an toàn nhưng không cần thiết, và không quy tắc nào loại được việc cắt góc: phần cắt góc bị chặn bởi `δ/2` (Mệnh đề 8, mục 3.9). Các giá trị hiện tại dư ít nhất 8 lần, nên không cần đổi.
+
+**P7 — Cho phép gap âm nhỏ trên C1, C2 và báo thêm `c*_{δ/2}` (cho phần thống kê).** Theo Hệ quả 2(ii), chi phí planner tìm được có thể nhỏ hơn `c*` của visibility graph, nhưng luôn ≥ `c*_{δ/2}` (visibility graph trên các hộp co lại `δ/2`). Đề xuất: tính cả hai; kiểm tra `c ≥ c*_{δ/2} − 1e-6` cho mọi lần chạy (vi phạm là lỗi cài đặt); gap báo theo `c*`, ghi chú rằng gap âm cỡ `(c*_{δ/2} − c*)/c*` là do kiểm tra rời rạc.
+
+**P8 — Đối chiếu OMPL khi viết wrapper (QK5).** Callback validity của OMPL gọi `is_state_valid`, nên số check của OMPL được đếm cùng cách. Còn cần: (a) đặt độ phân giải sao cho OMPL kiểm tra cùng số điểm `⌈L/δ⌉` mỗi cạnh; (b) đối chiếu thứ tự kiểm tra của trình kiểm tra cạnh của OMPL (có thể kiểm tra điểm cuối trước). Nếu thứ tự khác, số check chỉ lệch trên các cạnh va chạm; ghi vào mục Giới hạn của phần baseline.
+
+**Tóm tắt (để nhóm quyết):** `null` cho vô cực trong JSONL; runner gọi `check_result` cho mọi lần chạy và ghi `violations`; đích là điểm với `goal_radius = η`; gap trên C3 ghi là cận trên; giữ `δ` hiện tại với quy tắc `δ ≤ độ dày nhỏ nhất`; cho phép gap âm nhỏ và kiểm tra `c ≥ c*_{δ/2}`.
 
 ## 7. Tài liệu tham khảo
 
 - Apostol, T. M. (1974). *Mathematical Analysis* (2nd ed.). Addison-Wesley. Chương 6: hàm có biến phân bị chặn và đường cong đo được độ dài.
+- Goldberg, D. (1991). What every computer scientist should know about floating-point arithmetic. *ACM Computing Surveys*, 23(1), 5–48.
 - Gammell, J. D., Srinivasa, S. S., & Barfoot, T. D. (2014). Informed RRT\*: Optimal sampling-based path planning focused via direct sampling of an admissible ellipsoidal heuristic. *IROS 2014*, 2997–3004. arXiv:1404.2334.
 - Karaman, S., & Frazzoli, E. (2011). Sampling-based algorithms for optimal motion planning. *International Journal of Robotics Research*, 30(7), 846–894. arXiv:1105.1186.
+- LaValle, S. M. (2006). *Planning Algorithms*. Cambridge University Press. §5.3.4: kiểm tra va chạm cho đoạn đường bằng lấy mẫu rời rạc.
+- Liang, Y.-D., & Barsky, B. A. (1984). A new concept and method for line clipping. *ACM Transactions on Graphics*, 3(1), 1–22.
