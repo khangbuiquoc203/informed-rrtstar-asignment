@@ -1,4 +1,4 @@
-# Nền chung: bài toán và kiểu dữ liệu — 2026-12-04, commit 9bbd038
+# Nền chung: bài toán, kiểu dữ liệu và bộ kiểm tra va chạm — 2026-12-05, commit d0a3a77
 
 > Mọi con số ở mục 0, 3 được sinh bởi `scripts/build_core_env_summary.py` từ `reports/core_env/tables/*.csv` (do `scripts/check_core_env.py` tạo ra). Mục 1–2 (lý thuyết, chứng minh) viết tay ở `reports/core_env/theory.md`; mục 6–7 (đề xuất chờ duyệt, tài liệu tham khảo) ở `reports/core_env/proposals.md`.
 
@@ -12,10 +12,12 @@ Nguồn: `tables/run_info.csv` và cột cấu hình của các bảng ở mục
 - Mệnh đề 4: bài toán [0, 100]^d không vật cản, start = 10·1, goal = 90·1; 13 loại lỗi cài vào kết quả nhất quán, 200 lần mỗi (loại lỗi, d).
 - JSON: 300 kết quả mỗi (d, loại).
 - Dung sai của `check_result`: `atol = 1e-6` (điểm đầu/cuối, thời gian; khớp ngưỡng đích của OMPL), `rtol = 1e-9` (chi phí so với độ dài đường).
+- Bộ kiểm tra va chạm: bài toán [0, 100]^d với 25 hộp ngẫu nhiên. Mệnh đề 6: 20000 điểm mỗi d, trong đó 6000 điểm đặt đúng lên mặt / cạnh / góc hộp. Bổ đề 1: 100000 cặp mỗi d. Mệnh đề 9: 5000 cạnh mỗi d, `δ = 1`, độ dài đều trong [0, 30], đầu `a` trong X_free.
+- Mệnh đề 7–8: 20000 cạnh mỗi (δ, d), δ ∈ {0.25, 0.5, 1, 2}; lời giải chính xác bằng phương pháp slab [Liang & Barsky 1984]. Hệ quả 2(i): tường dày w ∈ {1, 2, 4} chắn hết chiều cao, δ ∈ {0.5, 1, 2, 4}.
 
 ## 1. Bài toán hình thức (→ báo cáo mục 2)
 
-> Phần 1–2 viết tay (`reports/core_env/theory.md`), chỉ chứa toán; không có con số thực nghiệm. Kết quả kiểm chứng số ở mục 3.
+> Phần 1–2 viết tay (`reports/core_env/theory.md`), chỉ chứa toán; không có con số thực nghiệm. Kết quả kiểm chứng số ở mục 3. Giải thích từng bước cho người đọc chỉ cần hình học cơ bản: `docs/prove_core_env_step_by_step.md`.
 
 **Ký hiệu.** Không gian cấu hình `X = [lo, hi] ⊂ ℝ^d`, `d ∈ {2, 3, 4}`. Vật cản `X_obs = ∪_{j=1}^{m} B_j`, mỗi `B_j = {x : lo_j ≤ x ≤ hi_j}` là hộp trục song song **đóng**. `X_free = X \ X_obs`. Điểm đầu `x_start`, điểm đích `x_goal`. Một **đường khả thi** là ánh xạ liên tục `σ: [0, 1] → X_free` với `σ(0) = x_start`, `σ(1) = x_goal`; tập các đường khả thi là `Σ`. Chi phí `c(σ)` là độ dài Euclid của `σ`. Ký hiệu `c_min = ‖x_goal − x_start‖` và `c* = inf_{σ ∈ Σ} c(σ)`.
 
@@ -55,7 +57,7 @@ Nguồn: `tables/run_info.csv` và cột cấu hình của các bảng ở mục
 
 Ý nghĩa cho bài: (a) trên C3 không tính được `c*`, nên optimality gap báo theo `c_min` là **cận trên** của gap thật; (b) `c_min` là khoảng cách hai tiêu điểm của ellipse informed `{x : ‖x − x_start‖ + ‖x − x_goal‖ ≤ c_best}`, tập này khác rỗng khi và chỉ khi `c_best ≥ c_min`; (c) mọi kết quả có `cost < c_min` chắc chắn là lỗi cài đặt (bất biến I3).
 
-## 2. Kết quả của một lần chạy: đủ metric và tự kiểm (→ báo cáo mục 2, phần cài đặt)
+## 2. Cài đặt: kết quả một lần chạy và bộ kiểm tra va chạm (→ báo cáo mục 2, phần cài đặt)
 
 ### 2.1 Metric bắt buộc
 
@@ -92,6 +94,52 @@ Ngoại lệ: baseline OMPL RRTstar / InformedRRTstar có thể không cung cấ
 *Chứng minh.* Mỗi kiểm tra I1 là `O(1)`; I2 duyệt `trace` một lần (`np.diff` trên 4 mảng độ dài `|trace|`); I3 tính độ dài đường bằng một lần `np.diff` trên mảng `(k, d)` và hai khoảng cách `O(d)`. ∎
 
 So với một lần `solve` (ít nhất `|trace|` lần cải thiện và `k − 1` cạnh đã được kiểm tra va chạm), chi phí này không đáng kể, nên có thể gọi cho **mọi** lần chạy.
+
+### 2.3 Bộ kiểm tra va chạm
+
+Mọi planner (kể cả OMPL qua callback) hỏi oracle qua `CollisionChecker(problem, delta)` (`src/sbp/env/collision.py`). Kiểm tra cạnh `a → b` dài `L`: lấy `k = max(1, ⌈L/δ⌉)`, bước `s = L/k ≤ δ`, kiểm tra các điểm `p_i = (1 − t_i)·a + t_i·b`, `t_i = i/k`, `i = 1..k`; `a` được giả định hợp lệ (trong planner cây, `a` là một đỉnh đã được kiểm tra). Đây là cách kiểm tra cạnh rời rạc thông dụng [LaValle 2006, §5.3.4]; phần dưới chứng minh nó bảo đảm gì và không bảo đảm gì. Trên đoạn thẳng, `p_i` nằm ở độ dài cung `i·s`; ký hiệu `p_0 = a`.
+
+**Mệnh đề 6 (oracle trạng thái đúng định nghĩa).** `is_state_valid(x) = True ⇔ x ∈ X_free`.
+
+*Chứng minh.* Theo §1, `x ∈ X_free ⇔ lo ≤ x ≤ hi` và `x ∉ B_j` với mọi `j`. Hộp đóng nên `x ∈ B_j ⇔ ∀l: LO_jl ≤ x_l ≤ HI_jl`. Mã tính đúng `bad = any_l(x_l < lo_l ∨ x_l > hi_l) ∨ any_j all_l(LO_jl ≤ x_l ≤ HI_jl)` và trả về `¬bad`. ∎
+
+**Bổ đề 1 (điểm cuối chính xác).** Trong số học IEEE 754 với `a, b` hữu hạn, điểm `p_k` tính bằng `(1 − t)·a + t·b` tại `t = k/k` bằng đúng `b` từng bit; dạng `a + t·(b − a)` thì không.
+
+*Chứng minh.* `k/k` là phép chia hai số nguyên dương nhỏ hơn `2^53`, kết quả `1` biểu diễn chính xác. Khi đó `1 − 1 = 0`, `0·a = ±0`, `1·b = b`, và `±0 + b = b` (bằng giá trị; nếu `b = 0` thì cùng là số không). Với dạng kia: `0.2 + (0.9 − 0.2)` cho `0.8999999999999999 ≠ 0.9` [Goldberg 1991]. ∎
+
+Hệ quả: nếu `b ∉ X_free` (kể cả `b` nằm đúng trên mặt hộp) thì cạnh bị từ chối. Đây là lý do mã dùng dạng `(1 − t)·a + t·b`; với dạng `a + t·(b − a)`, một goal nằm sát mặt vật cản có thể được nhận là hợp lệ.
+
+**Mệnh đề 7 (không từ chối sai).** Nếu đoạn `[a, b] ⊂ X_free` thì `is_motion_valid(a, b) = True`, với mọi `δ > 0`.
+
+*Chứng minh.* Mỗi `p_i` là tổ hợp lồi của `a` và `b` nên thuộc đoạn `[a, b] ⊂ X_free`; theo Mệnh đề 6 mọi lần kiểm tra trả về hợp lệ. ∎
+
+(Ở đây và trong Mệnh đề 8, `p_i` được xét như điểm chính xác; sai số làm tròn của `p_i` cỡ `10⁻¹⁴·‖b‖`, nhỏ hơn `δ` hàng chục bậc độ lớn.)
+
+**Mệnh đề 8 (bỏ sót bị chặn).** Giả sử `a ∈ X_free` và `is_motion_valid(a, b) = True`. Khi đó:
+
+- (a) với mọi hộp `B_j`, dây cung `[a, b] ∩ B_j` có độ dài `< s ≤ δ`;
+- (b) với mọi `x ∈ [a, b]`: `dist(x, X_free) ≤ s/2 ≤ δ/2`.
+
+*Chứng minh.* (a) Hộp và đoạn thẳng đều lồi nên giao của chúng là một đoạn; theo độ dài cung từ `a`, gọi nó là `[u₁, u₂] ⊂ [0, L]`. Vì `a ∉ B_j` nên `u₁ > 0`. Giả sử `u₂ − u₁ ≥ s`. Các điểm lưới `0, s, 2s, …, ks = L` cách đều `s` và phủ `[0, L]`, nên đoạn đóng `[u₁, u₂]` dài ít nhất `s` chứa một điểm lưới `i·s`; `i ≥ 1` vì `u₁ > 0`. Khi đó `p_i ∈ B_j`, kiểm tra thứ `i` thất bại và cạnh bị từ chối, mâu thuẫn. (b) Điểm `x` ở độ dài cung `u ∈ [0, L]` cách điểm lưới gần nhất `i·s` không quá `s/2`. Điểm `p_i` thuộc `X_free` (`i = 0` theo giả thiết, `i ≥ 1` vì cạnh được chấp nhận), nên `dist(x, X_free) ≤ ‖x − p_i‖ ≤ s/2`. ∎
+
+**Hệ quả 2.**
+
+- (i) **Không xuyên tường khi `δ ≤ w`.** Nếu cạnh được chấp nhận chứa hai điểm của `B_j` nằm trên hai mặt đối diện `x_l = LO_jl` và `x_l = HI_jl` thì dây cung dài ít nhất `w = HI_jl − LO_jl`; theo (a) phải có `w < s ≤ δ`. Vậy với `δ ≤ w`, không cạnh được chấp nhận nào đi xuyên qua bề dày `w`.
+- (ii) **Cận dưới của chi phí khi kiểm tra rời rạc.** Gọi `B_j^{δ/2} = {x : LO_j + δ/2 < x < HI_j − δ/2}` (hộp mở co lại `δ/2` mỗi phía, có thể rỗng) và `c*_{δ/2}` là chi phí tối ưu của bài toán dùng các hộp này. Mọi đường mà planner ghép từ các cạnh được chấp nhận, xuất phát từ `x_start ∈ X_free`, có chi phí `c ≥ c*_{δ/2}`. Do `c*_{δ/2} ≤ c*`, gap tính theo `c*` có thể **âm**, nhưng không nhỏ hơn `(c*_{δ/2} − c*) / c*`.
+
+*Chứng minh.* (i) đã nêu. (ii) Nếu `x` trên đường thuộc `B_j^{δ/2}` thì mọi điểm ngoài `B_j` cách `x` hơn `δ/2`; vì `X_free` nằm ngoài `B_j` nên `dist(x, X_free) > δ/2`, trái với Mệnh đề 8(b). Vậy đường né mọi `B_j^{δ/2}`, tức khả thi trong bài toán co lại, và `c ≥ c*_{δ/2}`. Bài toán co lại có vật cản nhỏ hơn nên tập đường khả thi lớn hơn, do đó `c*_{δ/2} ≤ c*`. ∎
+
+Ý nghĩa cho bài: (a) không có `δ > 0` nào loại hết được việc cắt góc hộp (dây cung qua góc có thể ngắn tùy ý), nhưng phần cắt chỉ sâu tối đa `δ/2`; (b) quy tắc chọn `δ` đúng là `δ ≤ độ dày nhỏ nhất`: C1, C2, maze có tường dày ≥ 4 với `δ = 0.5`, C3 có cạnh hộp ≥ 10 với `δ = 1`, dư ít nhất 8 lần; (c) khi so với `c*` từ visibility graph (đường đi sát góc), một gap âm rất nhỏ không phải lỗi; kiểm tra đúng là `c ≥ c*_{δ/2}`.
+
+**Mệnh đề 9 (đếm như kiểm tra tuần tự).** (a) `is_motion_valid` cộng vào `n_state_checks` đúng số lần gọi oracle của vòng lặp `for i = 1..k: if p_i ∉ X_free: return False`, và cộng 1 vào `n_motion_checks`. (b) `is_motion_valid_batch(A, B)` trả về cùng kết quả và cộng cùng giá trị vào hai bộ đếm như gọi `is_motion_valid(A[r], B[r])` lần lượt với `r = 1..n`.
+
+*Chứng minh.* (a) Vòng lặp dừng ở chỉ số va chạm đầu `j` sau đúng `j` lần gọi, hoặc sau `k` lần nếu không có va chạm. Mã đánh giá theo khối liên tiếp `[s+1, s+c]` và dừng ở khối đầu tiên có điểm không hợp lệ, cộng `s + (vị trí đầu tiên trong khối) = j`; nếu không khối nào có va chạm thì cộng `k`. (b) Với cặp `r`, bản batch tính `t = idx/k_r` và `(1 − t)·A_r + t·B_r` bằng đúng các phép toán dấu phẩy động như bản đơn, nên các điểm trùng nhau từng bit và kết quả kiểm tra trùng nhau. Chỉ số va chạm đầu `j_r = min{i : p_i bad}` được tính bằng `minimum.reduceat` trên nhóm của cặp `r` (giá trị `k_r + 1` cho điểm hợp lệ), nên cặp hợp lệ ⇔ `j_r > k_r` và số check cộng thêm là `min(j_r, k_r)`, đúng như (a). Phép cộng giao hoán nên tổng hai bộ đếm bằng tổng của `n` lần gọi đơn. ∎
+
+**Mệnh đề 10 (độ phức tạp).** Với `m` hộp: `is_state_valid` tốn `O(m·d)`; `is_motion_valid` tốn `O(k·m·d)` thời gian và `O(min(k, 4096)·m·d)` bộ nhớ phụ; `is_motion_valid_batch` tốn `O(N·m·d)` thời gian với `N = Σ_r k_r`.
+
+*Chứng minh.* Mỗi điểm so với `2·m·d` cận (biên và hộp); các mảng tạm có kích thước (số điểm của khối) × `m` × `d`, khối tối đa 4096 điểm. Bản batch thêm các mảng chỉ số độ dài `N` và một lần `reduceat` `O(N)`. ∎
+
+Lưu ý: số check được đếm là thước đo của **mô hình oracle**; còn thời gian chạy phụ thuộc cách cài. Trong một khối, bản vector hóa đánh giá cả những điểm sau va chạm đầu (tối đa 4096 điểm thừa) nên thời gian không tỉ lệ đúng với số check. Vì vậy bài so sánh planner theo cả thời gian lẫn số check.
 
 ## 3. Kiểm chứng số
 
@@ -151,7 +199,103 @@ Mô tả: trên 7800 kết quả bị cài lỗi, `check_result` báo vi phạm 
 
 Mô tả: 1800 / 1800 bản ghi ghi được thành JSON chuẩn (không có `Infinity`/`NaN`), và 1800 / 1800 bản ghi đọc lại cho đúng dữ liệu ban đầu, kể cả lần thất bại (`t_first`, `cost` vô cực ghi là `null`).
 
-## 4. Bàn giao: kiểu dữ liệu chung
+Mục 3.5–3.11 kiểm bộ kiểm tra va chạm (`src/sbp/env/collision.py`, mục 2.3). Nguồn: `tables/state_reference.csv`, `endpoint_exact.csv`, `motion_count.csv`, `batch_equivalence.csv`, `discretization_error.csv`, `wall_crossing.csv`, `motion_timing.csv`. Unit test tương ứng: `tests/test_collision.py`.
+
+### 3.5 Mệnh đề 6: kiểm tra trạng thái
+
+| d | Số điểm | Trên mặt/cạnh/góc | Không hợp lệ (tham chiếu) | Lệch: `is_state_valid` | Lệch: bản vector hóa |
+|---|---|---|---|---|---|
+| 2 | 20000 | 6000 | 9936 | 0 | 0 |
+| 3 | 20000 | 6000 | 6707 | 0 | 0 |
+| 4 | 20000 | 6000 | 6095 | 0 | 0 |
+
+Mô tả: so với vòng lặp `Box.contains` (hộp đóng), số điểm lệch là 0 với `is_state_valid` và 0 với bản vector hóa, trên 60000 điểm, trong đó 18000 điểm nằm đúng trên mặt, cạnh hoặc góc hộp (đều được tính là không hợp lệ: 18000 / 18000).
+
+### 3.6 Bổ đề 1: điểm cuối chính xác
+
+| d | Số cặp | Lệch khỏi b: `a + t·(b − a)` | Lệch khỏi b: `(1 − t)·a + t·b` |
+|---|---|---|---|
+| 2 | 100000 | 27371 | 0 |
+| 3 | 100000 | 38289 | 0 |
+| 4 | 100000 | 47608 | 0 |
+
+Mô tả: dạng `a + t·(b − a)` tại `t = 1` lệch khỏi `b` ở 37.8% số cặp (tăng theo d vì có nhiều tọa độ hơn để lệch); dạng `(1 − t)·a + t·b` dùng trong mã lệch 0 lần. Lỗi D4 của đặc tả cũ vì vậy là thật, không phải giả thuyết.
+
+### 3.7 Mệnh đề 9(a): đếm như kiểm tra tuần tự
+
+| d | Số cạnh | Hợp lệ | Va chạm | k trung bình | Tổng state check | Lệch kết quả | Lệch bộ đếm |
+|---|---|---|---|---|---|---|---|
+| 2 | 5000 | 2916 | 2084 | 14.0 | 47834 | 0 | 0 |
+| 3 | 5000 | 4545 | 455 | 14.1 | 66270 | 0 | 0 |
+| 4 | 5000 | 4924 | 76 | 14.2 | 70284 | 0 | 0 |
+
+Mô tả: so với vòng lặp tuần tự dừng ở va chạm đầu (gọi `is_state_valid` từng điểm), số lần lệch kết quả là 0 và lệch bộ đếm là 0 trên 15000 cạnh.
+
+### 3.8 Mệnh đề 9(b): batch bằng tuần tự
+
+| d | Số cặp | Hợp lệ | Lệch kết quả | State check (tuần tự / batch) | Motion check (tuần tự / batch) |
+|---|---|---|---|---|---|
+| 2 | 5000 | 3066 | 0 | 50309 / 50309 | 5000 / 5000 |
+| 3 | 5000 | 4587 | 0 | 67176 / 67176 | 5000 / 5000 |
+| 4 | 5000 | 4932 | 0 | 70887 / 70887 | 5000 / 5000 |
+
+Mô tả: số cặp lệch kết quả là 0 / 15000; hai bộ đếm của bản batch bằng đúng bản tuần tự ở mọi d.
+
+### 3.9 Mệnh đề 7–8: so với lời giải chính xác
+
+| d | δ | Va chạm thật | Từ chối sai | Chấp nhận sai (tỉ lệ trong số va chạm) | max dây cung bị sót / s | max độ lấn / (s/2) |
+|---|---|---|---|---|---|---|
+| 2 | 0.25 | 7812 | 0 | 27 (0.35%) | 0.848 | 0.466 |
+| 2 | 0.5 | 7768 | 0 | 52 (0.67%) | 0.890 | 0.538 |
+| 2 | 1 | 7832 | 0 | 94 (1.20%) | 0.899 | 0.600 |
+| 2 | 2 | 7846 | 0 | 180 (2.29%) | 0.855 | 0.604 |
+| 3 | 0.25 | 1674 | 0 | 17 (1.02%) | 0.864 | 0.596 |
+| 3 | 0.5 | 1735 | 0 | 24 (1.38%) | 0.802 | 0.552 |
+| 3 | 1 | 1750 | 0 | 44 (2.51%) | 0.964 | 0.515 |
+| 3 | 2 | 1623 | 0 | 91 (5.61%) | 0.955 | 0.639 |
+| 4 | 0.25 | 258 | 0 | 7 (2.71%) | 0.939 | 0.633 |
+| 4 | 0.5 | 265 | 0 | 3 (1.13%) | 0.505 | 0.309 |
+| 4 | 1 | 273 | 0 | 15 (5.49%) | 0.868 | 0.478 |
+| 4 | 2 | 255 | 0 | 21 (8.24%) | 0.708 | 0.322 |
+
+Mô tả: số lần từ chối sai là 0 (Mệnh đề 7). Chấp nhận sai có xảy ra, chiếm 0.35–8.24% số cạnh va chạm thật, tăng theo δ. Đó là các cạnh cắt qua một góc hoặc một cạnh của hộp (dây cung đi vào và ra qua hai mặt kề nhau; đi qua hai mặt đối diện thì dây cung dài ít nhất bằng cạnh hộp ≥ 5 > s): dây cung bị sót dài nhất bằng 0.964·s (< s, Mệnh đề 8a) và độ lấn sâu nhất bằng 0.639·(s/2) (≤ s/2, Mệnh đề 8b). Cận `s/2` không bị vượt; với các mẫu này nó cũng không bị chạm tới.
+
+### 3.10 Hệ quả 2(i): xuyên tường
+
+| w | δ | δ ≤ w | Số cạnh xuyên tường | Được chấp nhận |
+|---|---|---|---|---|
+| 1 | 0.5 | có | 20000 | 0 (0.0%) |
+| 1 | 1 | có | 20000 | 0 (0.0%) |
+| 1 | 2 | không | 20000 | 3378 (16.9%) |
+| 1 | 4 | không | 20000 | 9045 (45.2%) |
+| 2 | 0.5 | có | 20000 | 0 (0.0%) |
+| 2 | 1 | có | 20000 | 0 (0.0%) |
+| 2 | 2 | có | 20000 | 0 (0.0%) |
+| 2 | 4 | không | 20000 | 3443 (17.2%) |
+| 4 | 0.5 | có | 20000 | 0 (0.0%) |
+| 4 | 1 | có | 20000 | 0 (0.0%) |
+| 4 | 2 | có | 20000 | 0 (0.0%) |
+| 4 | 4 | có | 20000 | 0 (0.0%) |
+
+Mô tả: khi `δ ≤ w`, số cạnh xuyên tường được chấp nhận là 0 (kể cả trường hợp `δ = w`). Khi `δ > w` đã có cạnh xuyên tường được chấp nhận (w = 1, δ = 2: 16.9%; w = 1, δ = 4: 45.2%; w = 2, δ = 4: 17.2%), nên điều kiện `δ ≤ w` là chặt. Với tham số môi trường theo thiết kế, C1, C2, maze (w ≥ 4, δ = 0.5) và C3 (w ≥ 10, δ = 1) thỏa điều kiện với dư ít nhất 8 lần; kiểm lại trên môi trường thật khi có bộ sinh môi trường.
+
+### 3.11 Thời gian mỗi state check (phụ thuộc máy)
+
+| d | Cách gọi | State check | Giây | µs / state check |
+|---|---|---|---|---|
+| 2 | sequential is_state_valid loop | 10051 | 0.249 | 24.74 |
+| 2 | is_motion_valid | 10051 | 0.057 | 5.71 |
+| 2 | is_motion_valid_batch | 10051 | 0.013 | 1.28 |
+| 3 | sequential is_state_valid loop | 12990 | 0.323 | 24.88 |
+| 3 | is_motion_valid | 12990 | 0.057 | 4.36 |
+| 3 | is_motion_valid_batch | 12990 | 0.013 | 1.01 |
+| 4 | sequential is_state_valid loop | 13524 | 0.371 | 27.42 |
+| 4 | is_motion_valid | 13524 | 0.056 | 4.11 |
+| 4 | is_motion_valid_batch | 13524 | 0.015 | 1.07 |
+
+Mô tả: đây là số đo thời gian trên máy ở mục 0, chỉ để tham khảo. Cùng số state check, `is_motion_valid` nhanh hơn vòng lặp gọi `is_state_valid` từng điểm khoảng 4–7 lần, và `is_motion_valid_batch` nhanh hơn khoảng 19–26 lần. Vì vậy thời gian và số check là hai thước đo khác nhau (Mệnh đề 10); bài so sánh planner theo cả hai.
+
+## 4. Bàn giao: kiểu dữ liệu chung và bộ kiểm tra va chạm
 
 Code: `src/sbp/core/types.py` (chỉ dùng numpy). Mọi phần khác import từ đây.
 
@@ -171,11 +315,28 @@ violations = check_result(r, p)             # [] nếu nhất quán; mỗi phầ
 
 - Planner: `__init__(problem, checker, rng, **params)`, `solve(time_budget=None, max_samples=None) -> Result`; thêm một dòng vào `trace` **mỗi khi** chi phí tốt nhất giảm.
 - Baseline không có trace: đặt `extra["no_trace"] = True` để `check_result` bỏ qua I2.
+
+```python
+from sbp.env.collision import CollisionChecker
+
+cc = CollisionChecker(p, delta=0.5)         # δ ≤ độ dày vật cản nhỏ nhất (Hệ quả 2)
+cc.is_state_valid(x)                        # +1 n_state_checks
+cc.is_motion_valid(a, b)                    # a giả định hợp lệ; +1 n_motion_checks, +j hoặc +k state check
+cc.is_motion_valid_batch(A, B)              # (n, d), (n, d) -> (n,) bool; bằng gọi tuần tự
+cc.n_points(a, b)                           # k = max(1, ceil(|b − a| / δ))
+cc.n_state_checks, cc.n_motion_checks       # đọc khi ghi Result; cc.reset_counters() giữa các lần chạy
+```
+
+- Mọi planner nhận `checker` từ ngoài vào (runner tạo, một checker mới cho mỗi lần chạy) và **chỉ** kiểm tra va chạm qua nó, để số check so được giữa các planner.
+- Khi thêm đỉnh mới `b` qua `is_motion_valid(a, b)` thì không cần gọi riêng `is_state_valid(b)`: điểm cuối đã được kiểm tra chính xác (Bổ đề 1).
 - Chạy lại kiểm chứng: `python scripts/check_core_env.py` rồi `python scripts/build_core_env_summary.py`.
 
 ## 5. Giới hạn
 
-- **`check_result` không kiểm tra va chạm.** I3 bảo đảm đường nối đúng start với goal và chi phí đúng bằng độ dài, nhưng không bảo đảm từng cạnh nằm trong `X_free`; việc đó cần `CollisionChecker` (phần collision checker bổ sung kiểm tra này).
+- **`check_result` không kiểm tra va chạm.** I3 bảo đảm đường nối đúng start với goal và chi phí đúng bằng độ dài, nhưng không bảo đảm từng cạnh nằm trong `X_free`. Có thể kiểm lại từng cạnh bằng một `CollisionChecker` riêng (để không cộng vào bộ đếm của planner); việc này để runner quyết định.
+- **Kiểm tra cạnh rời rạc có thể cắt góc hộp** (mục 3.9: một phần nhỏ số cạnh va chạm thật được chấp nhận, tăng theo δ), nhưng chỉ lấn sâu tối đa δ/2 (Mệnh đề 8). Không có δ nào loại hết được hiện tượng này; hệ quả là chi phí có thể nhỏ hơn `c*` một chút (Hệ quả 2(ii), đề xuất P7).
+- **Thời gian chạy khác số check được đếm** (mục 3.11, Mệnh đề 10): bản vector hóa đánh giá cả những điểm sau va chạm đầu trong cùng một khối. Số check là thước đo của mô hình oracle; thời gian phụ thuộc cách cài và máy.
+- **Mệnh đề 7–8 xét điểm kiểm tra chính xác**; điểm thật lệch cỡ `10⁻¹⁴` do làm tròn, nhỏ hơn δ hàng chục bậc. Các bảng ở mục 3.9 dùng số thực dấu phẩy động thật và vẫn khớp cận.
 - **Kiểm chứng ở mục 3 dùng kết quả giả**, dựng để nhất quán rồi cài lỗi; nó cho thấy `check_result` phát hiện được các loại lỗi đã liệt kê, không chứng minh phát hiện mọi lỗi có thể có. Kiểm chứng trên kết quả thật đến khi runner gọi `check_result` cho mọi lần chạy (đề xuất P2).
 - **Nhận xét 1 chỉ phác thảo** vì sao đích là điểm vẫn giữ completeness / optimality khi `x_goal` có khoảng trống; phát biểu đầy đủ thuộc phần từng planner.
 - **Cận `c_min` có thể lỏng** khi phải đi vòng (mục 3.2), nên gap trên C3 là cận trên thô.
@@ -195,10 +356,19 @@ violations = check_result(r, p)             # [] nếu nhất quán; mỗi phầ
 
 **P5 — Coi `Problem` là bất biến.** Mảng đã chỉ đọc, nhưng các trường vẫn gán lại được (`Problem` không `frozen` để giữ đúng chữ ký đã thống nhất). Quy ước: không gán lại trường sau khi tạo; muốn biến thể thì tạo `Problem` mới.
 
-**Tóm tắt (để nhóm quyết):** `null` cho vô cực trong JSONL; runner gọi `check_result` cho mọi lần chạy và ghi `violations`; đích là điểm với `goal_radius = η`; gap trên C3 ghi là cận trên.
+**P6 — Giữ `δ = 0.5` (C1, C2, maze) và `δ = 1` (C3); quy tắc chọn là `δ ≤ độ dày nhỏ nhất`.** Theo Hệ quả 2(i), điều kiện đủ để không cạnh nào xuyên qua bề dày một vật cản là `δ ≤ w`; bảng ở mục 3.10 cho thấy điều kiện này chặt (khi `δ > w` đã có cạnh xuyên tường được chấp nhận). Quy tắc cũ "`δ ≤ ½ độ dày`" an toàn nhưng không cần thiết, và không quy tắc nào loại được việc cắt góc: phần cắt góc bị chặn bởi `δ/2` (Mệnh đề 8, mục 3.9). Các giá trị hiện tại dư ít nhất 8 lần, nên không cần đổi.
+
+**P7 — Cho phép gap âm nhỏ trên C1, C2 và báo thêm `c*_{δ/2}` (cho phần thống kê).** Theo Hệ quả 2(ii), chi phí planner tìm được có thể nhỏ hơn `c*` của visibility graph, nhưng luôn ≥ `c*_{δ/2}` (visibility graph trên các hộp co lại `δ/2`). Đề xuất: tính cả hai; kiểm tra `c ≥ c*_{δ/2} − 1e-6` cho mọi lần chạy (vi phạm là lỗi cài đặt); gap báo theo `c*`, ghi chú rằng gap âm cỡ `(c*_{δ/2} − c*)/c*` là do kiểm tra rời rạc.
+
+**P8 — Đối chiếu OMPL khi viết wrapper (QK5).** Callback validity của OMPL gọi `is_state_valid`, nên số check của OMPL được đếm cùng cách. Còn cần: (a) đặt độ phân giải sao cho OMPL kiểm tra cùng số điểm `⌈L/δ⌉` mỗi cạnh; (b) đối chiếu thứ tự kiểm tra của trình kiểm tra cạnh của OMPL (có thể kiểm tra điểm cuối trước). Nếu thứ tự khác, số check chỉ lệch trên các cạnh va chạm; ghi vào mục Giới hạn của phần baseline.
+
+**Tóm tắt (để nhóm quyết):** `null` cho vô cực trong JSONL; runner gọi `check_result` cho mọi lần chạy và ghi `violations`; đích là điểm với `goal_radius = η`; gap trên C3 ghi là cận trên; giữ `δ` hiện tại với quy tắc `δ ≤ độ dày nhỏ nhất`; cho phép gap âm nhỏ và kiểm tra `c ≥ c*_{δ/2}`.
 
 ## 7. Tài liệu tham khảo
 
 - Apostol, T. M. (1974). *Mathematical Analysis* (2nd ed.). Addison-Wesley. Chương 6: hàm có biến phân bị chặn và đường cong đo được độ dài.
+- Goldberg, D. (1991). What every computer scientist should know about floating-point arithmetic. *ACM Computing Surveys*, 23(1), 5–48.
 - Gammell, J. D., Srinivasa, S. S., & Barfoot, T. D. (2014). Informed RRT\*: Optimal sampling-based path planning focused via direct sampling of an admissible ellipsoidal heuristic. *IROS 2014*, 2997–3004. arXiv:1404.2334.
 - Karaman, S., & Frazzoli, E. (2011). Sampling-based algorithms for optimal motion planning. *International Journal of Robotics Research*, 30(7), 846–894. arXiv:1105.1186.
+- LaValle, S. M. (2006). *Planning Algorithms*. Cambridge University Press. §5.3.4: kiểm tra va chạm cho đoạn đường bằng lấy mẫu rời rạc.
+- Liang, Y.-D., & Barsky, B. A. (1984). A new concept and method for line clipping. *ACM Transactions on Graphics*, 3(1), 1–22.
