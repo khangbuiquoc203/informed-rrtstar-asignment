@@ -1,0 +1,4 @@
+dim,n_boxes,n_points,n_on_boundary,n_invalid_ref,n_invalid_on_boundary_ref,n_mismatch_is_state_valid,n_mismatch_vectorised,n_state_checks
+2,25,20000,6000,9936,6000,0,0,20000
+3,25,20000,6000,6707,6000,0,0,20000
+4,25,20000,6000,6095,6000,0,0,20000

@@ -1,0 +1,4 @@
+dim,n_pairs,n_valid,n_result_mismatch,state_checks_sequential,state_checks_batch,motion_checks_sequential,motion_checks_batch
+2,5000,3066,0,50309,50309,5000,5000
+3,5000,4587,0,67176,67176,5000,5000
+4,5000,4932,0,70887,70887,5000,5000

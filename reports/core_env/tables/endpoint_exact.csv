@@ -1,0 +1,4 @@
+dim,n_pairs,n_differ_a_plus_t_b_minus_a,n_differ_one_minus_t_a_plus_t_b
+2,100000,27371,0
+3,100000,38289,0
+4,100000,47608,0
