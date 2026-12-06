@@ -69,8 +69,9 @@ Nguồn: `tables/run_info.csv` và cột cấu hình của các bảng ở mục
 - Python {info['python']}, numpy {info['numpy']}, {info['platform']}; `SEED = {info['seed']}`.
 - Mệnh đề 2: {cm[0]['n_paths']} đường gấp khúc ngẫu nhiên mỗi số chiều d ∈ {{{dims}}}, số đỉnh {cm[0]['k_min']}–{cm[0]['k_max']}, đỉnh đều trong [0, 100]^d.
 - Hệ quả 1: {gap['n_triples']} bộ ngẫu nhiên c_min ≤ c* ≤ c.
-- Mệnh đề 4: bài toán [0, 100]^d không vật cản, start = 10·1, goal = 90·1; {n_fault_cases} loại lỗi cài vào kết quả nhất quán, {faults[0]['n_trials'] if faults[0]['expected'] != '-' else faults[1]['n_trials']} lần mỗi (loại lỗi, d).
-- JSON: {js[0]['n_results']} kết quả mỗi (d, loại).
+- Mệnh đề 4: bài toán [0, 100]^d không vật cản, start = 10·1, goal = 90·1; {n_fault_cases} loại lỗi (mỗi phép kiểm của I1–I3 có ít nhất một) cài vào kết quả nhất quán, {faults[0]['n_trials'] if faults[0]['expected'] != '-' else faults[1]['n_trials']} lần mỗi (loại lỗi, d).
+- JSON: {js[0]['n_results']} kết quả mỗi (d, loại); loại "không hữu hạn" là kết quả thành công có một trường số thực (thời gian hoặc chi phí trong trace, `time_total`, `t_first`, `cost`, một tọa độ của `path`) bị đặt thành nan, inf hoặc −inf.
+- Mỗi bảng dùng một luồng ngẫu nhiên riêng, seed `(SEED, số thứ tự bảng)`: thêm hay bớt trường hợp trong một bảng không làm đổi số của bảng khác.
 - Dung sai của `check_result`: `atol = 1e-6` (điểm đầu/cuối, thời gian; khớp ngưỡng đích của OMPL), `rtol = 1e-9` (chi phí so với độ dài đường).
 {collision_config()}"""
 
@@ -84,9 +85,59 @@ def collision_config() -> str:
     deltas = ", ".join(dict.fromkeys(r["delta"] for r in de))
     walls = ", ".join(dict.fromkeys(r["wall_thickness"] for r in wc))
     wdeltas = ", ".join(dict.fromkeys(r["delta"] for r in wc))
+    be = read("batch_equivalence.csv")
+    lc = read("length_consistency.csv")
+    ldeltas = ", ".join(dict.fromkeys(r["delta"] for r in lc))
     return f"""- Bộ kiểm tra va chạm: bài toán [0, 100]^d với {st[0]['n_boxes']} hộp ngẫu nhiên. Mệnh đề 6: {st[0]['n_points']} điểm mỗi d, trong đó {st[0]['n_on_boundary']} điểm đặt đúng lên mặt / cạnh / góc hộp. Bổ đề 1: {ep['n_pairs']} cặp mỗi d. Mệnh đề 9: {mc[0]['n_motions']} cạnh mỗi d, `δ = {mc[0]['delta']}`, độ dài đều trong [0, 30], đầu `a` trong X_free.
 - Mệnh đề 7–8: {de[0]['n_edges']} cạnh mỗi (δ, d), δ ∈ {{{deltas}}}; lời giải chính xác bằng phương pháp slab [Liang & Barsky 1984]. Hệ quả 2(i): tường dày w ∈ {{{walls}}} chắn hết chiều cao, δ ∈ {{{wdeltas}}}.
+- Mệnh đề 9(b): batch chạy với nhóm mặc định {be[0]['batch_points']} điểm và nhóm ép nhỏ {be[1]['batch_points']} điểm; {lc[0]['n_edges']} cạnh mỗi (d, δ) có độ dài đúng bằng bội của δ (δ ∈ {{{ldeltas}}}).
 """
+
+
+# Why a fault kind cannot be the only violation (explanation of the definitions, not a number).
+WHY_NOT_SINGLE = {
+    "t_first = inf while success": "dòng đầu của trace vẫn ghi thời điểm hữu hạn nên `trace[0].t ≠ t_first`, và `inf > time_total`.",
+    "checks_first = -1 while success": "dòng đầu của trace vẫn ghi số check thật nên `trace[0].checks ≠ checks_first`.",
+    "cost = inf while success": "dòng cuối của trace và độ dài đường vẫn hữu hạn nên cả hai phép so với `cost` đều báo.",
+    "checks_first > n_state_checks": "khi có trace, `checks_first = trace[0].checks ≤ trace[-1].checks`, nên dòng cuối cũng vượt `n_state_checks`.",
+    "t_first > time_total": "khi có trace, `t_first = trace[0].t ≤ trace[-1].t`, nên dòng cuối cũng vượt `time_total`.",
+    "path does not start at start": "đường không xuất phát từ start có thể ngắn hơn c_min = ‖goal − start‖, khi đó phép kiểm `cost ≥ c_min` cũng báo.",
+    "path does not end at goal": "đường không kết thúc ở goal có thể ngắn hơn c_min, khi đó phép kiểm `cost ≥ c_min` cũng báo.",
+    "cost != path length": "chi phí bị nhân hệ số trong [0.5, 0.95] có thể xuống dưới c_min, khi đó phép kiểm `cost ≥ c_min` cũng báo.",
+    "cost < c_min": "độ dài đường ≥ c_min > cost, nên `cost` luôn khác độ dài đường.",
+}
+
+
+def _pct(x: float) -> str:
+    """Percentage without rounding a probability below 1 up to "100%"."""
+    return "> 99%" if 0.99 < x < 1.0 else f"{100 * x:.0f}%"
+
+
+def bookkeeping() -> str:
+    bk = read("bookkeeping_faults.csv")
+    rows = []
+    for r in bk:
+        name = r["variant"] + (f" (lệch {r['setup_s']} s)" if r["setup_s"] else "")
+        rows.append([name, r["description"], f"{r['n_success']} / {r['n_runs']}",
+                     f"{r['n_flagged']} / {r['n_runs']}",
+                     f"{100 * num(r['share_ci95_low']):.1f}–{100 * num(r['share_ci95_high']):.1f}%",
+                     _pct(num(r["p_flagged_at_least_once_in_runs"])),
+                     r["messages"] or "–"])
+    t = md_table(["Biến thể", "Lỗi ghi sổ", "Có lời giải", "Bị báo", "Khoảng tin cậy 95% của tỉ lệ bị báo",
+                  f"P(≥ 1 lần bị báo trong {bk[0]['runs']} lần chạy)", "Phép kiểm báo"], rows)
+    ok = next(r for r in bk if r["variant"] == "correct")
+    bugs = [r for r in bk if r["variant"] != "correct"]
+    lo_share = min(num(r["share_flagged"]) for r in bugs)
+    hi_share = max(num(r["share_flagged"]) for r in bugs)
+    weakest = min(bugs, key=lambda r: num(r["p_flagged_at_least_once_in_runs"]))
+    wname = weakest["variant"] + (f" lệch {weakest['setup_s']} s" if weakest["setup_s"] else "")
+    return f"""#### Độ nhạy của phép so dòng cuối của trace
+
+Nguồn: `tables/bookkeeping_faults.csv`. Một planner hai đoạn (rút w, nhận đường start → w → goal nếu hai cạnh hợp lệ) dùng `CollisionChecker` thật trên một bài toán 2-D có 12 hộp; thời gian là mô phỏng và tất định (tỉ lệ với số check và số mẫu). Mỗi biến thể chạy {ok['n_runs']} seed; khoảng tin cậy chính xác Clopper–Pearson. Cột P giả định các lần chạy độc lập và dùng tỉ lệ đo được.
+
+{t}
+
+Mô tả: planner đúng bị báo {ok['n_flagged']} / {ok['n_runs']} lần. Mỗi lỗi ghi sổ có mặt ở **mọi** lần chạy nhưng chỉ {100 * lo_share:.1f}–{100 * hi_share:.1f}% số lần bị báo, vì dòng cuối chỉ bị chặn bởi bất đẳng thức: lỗi chỉ lộ khi lần cải thiện cuối xảy ra đủ muộn. Yếu nhất là `{wname}`: xác suất ít nhất một lần bị báo trong {bk[0]['runs']} lần chạy chỉ khoảng {100 * num(weakest['p_flagged_at_least_once_in_runs']):.0f}%. Vì vậy phép kiểm này là lưới an toàn trên cả tập lần chạy, không thay cho việc đọc lại mã ghi sổ của planner; tỉ lệ đo ở đây thuộc về planner thử, với RRT\* thật cần đo lại."""
 
 
 def section3() -> str:
@@ -115,27 +166,42 @@ def section3() -> str:
             if exp == "-":
                 cells.append(f"{r['n_flagged']} / {r['n_trials']} báo động giả")
             else:
-                cells.append(f"{r['n_right_invariant']} / {r['n_trials']}")
-        rows3.append([c, exp] + cells)
-    t3 = md_table(["Trường hợp", "Bất biến phải báo"] + [f"d = {d}" for d in dims], rows3)
+                cells.append(f"{r['n_right_check']} / {r['n_trials']}")
+        if exp == "-":
+            only = "–"
+        else:
+            n_only = sum(int(by[(c, d)]["n_only_that_check"]) for d in dims)
+            n_all = sum(int(by[(c, d)]["n_trials"]) for d in dims)
+            only = f"{n_only} / {n_all}"
+        rows3.append([c, exp] + cells + [only])
+    t3 = md_table(["Trường hợp", "Bất biến phải báo"] + [f"d = {d}" for d in dims]
+                  + ["Chỉ phép kiểm đó báo (mọi d)"], rows3)
+    not_single = [c for c in cases if by[(c, dims[0])]["expected"] != "-"
+                  and any(int(by[(c, d)]["n_only_that_check"]) < int(by[(c, d)]["n_trials"]) for d in dims)]
+    single = [c for c in cases if by[(c, dims[0])]["expected"] != "-" and c not in not_single]
+    why = "\n".join(f"- `{c}`: {WHY_NOT_SINGLE.get(c, 'CHƯA GIẢI THÍCH')}" for c in not_single)
     fault_rows = [r for r in faults if r["expected"] != "-"]
     det = sum(int(r["n_flagged"]) for r in fault_rows)
     right = sum(int(r["n_right_invariant"]) for r in fault_rows)
+    right_check = sum(int(r["n_right_check"]) for r in fault_rows)
     tot = sum(int(r["n_trials"]) for r in fault_rows)
     ok_rows = [r for r in faults if r["expected"] == "-"]
     fa = sum(int(r["n_flagged"]) for r in ok_rows)
     fa_tot = sum(int(r["n_trials"]) for r in ok_rows)
 
-    t4 = md_table(["d", "Loại", "Số kết quả", "JSON chuẩn (allow_nan=False)", "Đi một vòng giữ nguyên"],
-                  [[r["dim"], "thành công" if r["kind"] == "success" else "thất bại", r["n_results"],
-                    r["n_strict_json"], r["n_roundtrip_equal"]] for r in js])
+    kinds = {"success": "thành công", "failure": "thất bại", "non-finite": "không hữu hạn"}
+    t4 = md_table(["d", "Loại", "Số kết quả", "JSON chuẩn (allow_nan=False)", "Đọc lại đúng từng giá trị",
+                   "`check_result` cho cùng kết luận"],
+                  [[r["dim"], kinds[r["kind"]], r["n_results"], r["n_strict_json"],
+                    r["n_roundtrip_equal"], r["n_same_verdict"]] for r in js])
     js_tot = sum(int(r["n_results"]) for r in js)
     js_ok = sum(int(r["n_roundtrip_equal"]) for r in js)
     js_strict = sum(int(r["n_strict_json"]) for r in js)
+    js_verdict = sum(int(r["n_same_verdict"]) for r in js)
 
     return f"""## 3. Kiểm chứng số
 
-Nguồn: `tables/cmin_lower_bound.csv`, `tables/gap_upper_bound.csv`, `tables/check_result_faults.csv`, `tables/json_roundtrip.csv`. Tất cả do `scripts/check_core_env.py` sinh ra. Unit test tương ứng: `tests/test_types.py`.
+Nguồn: `tables/cmin_lower_bound.csv`, `tables/gap_upper_bound.csv`, `tables/check_result_faults.csv`, `tables/bookkeeping_faults.csv`, `tables/json_roundtrip.csv`. Tất cả do `scripts/check_core_env.py` sinh ra. Unit test tương ứng: `tests/test_types.py`.
 
 ### 3.1 Mệnh đề 2: độ dài ≥ c_min
 
@@ -153,17 +219,21 @@ Mô tả: số vi phạm là {gap['n_violations']} trên {gap['n_triples']} bộ
 
 ### 3.3 Mệnh đề 4: `check_result` phát hiện lỗi
 
-Ô = số lần `check_result` báo đúng nhãn bất biến / số lần thử (dòng đầu: số lần báo nhầm trên kết quả nhất quán).
+Ô = số lần lỗi được báo bởi **đúng phép kiểm viết cho nó** (khớp phần đầu thông báo, ví dụ `I3: path starts at`) / số lần thử; dòng đầu: số lần báo nhầm trên kết quả nhất quán. Cột cuối: số lần **chỉ** phép kiểm đó báo, tức lỗi không cần phép kiểm khác bắt thay. Lỗi được cài sao cho các phần còn lại vẫn nhất quán: dời đầu / cuối đường thì chi phí và trace tính lại theo độ dài mới; lỗi ở dòng đầu hay dòng giữa của trace thì giữ nguyên dòng cuối và bộ đếm cuối.
 
 {t3}
 
-Mô tả: trên {tot} kết quả bị cài lỗi, `check_result` báo vi phạm {det} lần, trong đó {right} lần có đúng nhãn bất biến; trên {fa_tot} kết quả nhất quán (thành công và thất bại) số lần báo nhầm là {fa}.
+Mô tả: trên {tot} kết quả bị cài lỗi ({len(single) + len(not_single)} loại), `check_result` báo vi phạm {det} lần, trong đó {right} lần có đúng nhãn bất biến và {right_check} lần do đúng phép kiểm viết cho lỗi đó báo; trên {fa_tot} kết quả nhất quán (thành công, thất bại, và thành công kiểu OMPL với `n_samples = -1` ở `Result` lẫn mọi dòng trace) số lần báo nhầm là {fa}. {len(single)} loại chỉ bị đúng phép kiểm của nó báo trong mọi lần thử. {len(not_single)} loại còn lại kéo theo vi phạm khác **do chính định nghĩa của lỗi**:
+
+{why}
+
+{bookkeeping()}
 
 ### 3.4 Lưu `Result` dạng JSON
 
 {t4}
 
-Mô tả: {js_strict} / {js_tot} bản ghi ghi được thành JSON chuẩn (không có `Infinity`/`NaN`), và {js_ok} / {js_tot} bản ghi đọc lại cho đúng dữ liệu ban đầu, kể cả lần thất bại (`t_first`, `cost` vô cực ghi là `null`).
+Mô tả: {js_strict} / {js_tot} bản ghi ghi được thành JSON chuẩn (không có `Infinity`/`NaN`); {js_ok} / {js_tot} bản ghi đọc lại đúng từng giá trị (so từng trường, nan bằng nan), và {js_verdict} / {js_tot} lần `check_result` cho cùng kết luận trước khi ghi và sau khi đọc lại. Quy ước: `inf` ghi là `null`, `-inf` và `nan` ghi là chuỗi `"-inf"`, `"nan"`. Phép so sánh dùng giá trị chứ không dùng `to_dict() == to_dict()`, vì cách sau coi `nan` và `inf` là như nhau nếu cả hai cùng được ghi thành `null`. Đường rỗng ghi là `[]` và đọc lại có shape (0, 0): `[]` không mang số chiều.
 
 {section3_collision()}"""
 
@@ -173,6 +243,7 @@ def section3_collision() -> str:
     ep = read("endpoint_exact.csv")
     mc = read("motion_count.csv")
     be = read("batch_equivalence.csv")
+    lc = read("length_consistency.csv")
     de = read("discretization_error.csv")
     wc = read("wall_crossing.csv")
     tm = read("motion_timing.csv")
@@ -190,19 +261,37 @@ def section3_collision() -> str:
                    "Lệch kết quả", "Lệch bộ đếm"],
                   [[r["dim"], r["n_motions"], r["n_valid"], r["n_colliding"], f"{num(r['mean_k']):.1f}",
                     r["n_state_checks"], r["n_result_mismatch"], r["n_count_mismatch"]] for r in mc])
-    t8 = md_table(["d", "Số cặp", "Hợp lệ", "Lệch kết quả", "State check (tuần tự / batch)",
-                   "Motion check (tuần tự / batch)"],
-                  [[r["dim"], r["n_pairs"], r["n_valid"], r["n_result_mismatch"],
+    t8 = md_table(["d", "Nhóm (điểm)", "Số cặp", "Cặp dài hơn nhóm", "Hợp lệ", "Lệch kết quả",
+                   "State check (tuần tự / batch)", "Motion check (tuần tự / batch)"],
+                  [[r["dim"], r["batch_points"], r["n_pairs"], r["n_pairs_longer_than_group"],
+                    r["n_valid"], r["n_result_mismatch"],
                     f"{r['state_checks_sequential']} / {r['state_checks_batch']}",
                     f"{r['motion_checks_sequential']} / {r['motion_checks_batch']}"] for r in be])
+    cnt_ok = all(r["state_checks_sequential"] == r["state_checks_batch"]
+                 and r["motion_checks_sequential"] == r["motion_checks_batch"] for r in be)
+    t8b = md_table(["d", "δ", "Số cạnh", "L/δ cách số nguyên < 1e-9", "`np.linalg.norm` 1-D ≠ 2-D (bit)",
+                    "… làm k khác", "`edge_lengths` 1-D ≠ 2-D (bit)", "k đơn ≠ k batch"],
+                   [[r["dim"], r["delta"], r["n_edges"], r["n_length_within_1e-9_of_multiple"],
+                     r["n_bits_differ_linalg_norm_1d_vs_2d"], r["n_k_differ_linalg_norm_1d_vs_2d"],
+                     r["n_bits_differ_edge_lengths_1d_vs_2d"], r["n_k_differ_single_vs_batch"]] for r in lc])
+    np_diff = I(lc, "n_bits_differ_linalg_norm_1d_vs_2d")
+    np_note = ("trên máy này hai cách gọi `np.linalg.norm` không lệch nhau lần nào, nên lỗi chỉ là khả năng phụ thuộc thư viện BLAS chứ chưa xảy ra ở đây; dùng `edge_lengths` là để chứng minh không phụ thuộc vào điều đó"
+               if np_diff == 0 else f"trên máy này hai cách gọi `np.linalg.norm` lệch nhau {np_diff} lần, nên lỗi là thật")
     t9 = md_table(["d", "δ", "Va chạm thật", "Từ chối sai", "Chấp nhận sai (tỉ lệ trong số va chạm)",
-                   "max dây cung bị sót / s", "max độ lấn / (s/2)"],
+                   "max dây cung bị sót / s", "max độ lấn / (s/2)", "max độ lấn / (dây cung/2)"],
                   [[r["dim"], r["delta"], r["n_truly_colliding"], r["n_false_reject"],
                     f"{r['n_false_accept']} ({100 * num(r['false_accept_share_of_colliding']):.2f}%)",
-                    f"{num(r['max_missed_chord_over_s']):.3f}", f"{num(r['max_depth_over_half_s']):.3f}"]
+                    f"{num(r['max_missed_chord_over_s']):.3f}", f"{num(r['max_depth_over_half_s']):.3f}",
+                    f"{num(r['max_depth_over_half_chord']):.4f}"]
                    for r in de])
     max_chord = max(num(r["max_missed_chord_over_s"]) for r in de)
     max_depth = max(num(r["max_depth_over_half_s"]) for r in de)
+    max_dc = max(num(r["max_depth_over_half_chord"]) for r in de)
+    by_d = {}
+    for r in de:
+        by_d.setdefault(r["dim"], []).append(num(r["false_accept_share_of_colliding"]))
+    mono = all(all(x <= y for x, y in zip(v, v[1:])) for v in by_d.values())
+    trend = "tăng theo δ ở mọi d" if mono else "nhìn chung tăng theo δ (không đơn điệu ở mọi d)"
     fr = I(de, "n_false_reject")
     shares = [100 * num(r["false_accept_share_of_colliding"]) for r in de]
     t10 = md_table(["w", "δ", "δ ≤ w", "Số cạnh xuyên tường", "Được chấp nhận"],
@@ -212,7 +301,12 @@ def section3_collision() -> str:
     acc_le = sum(int(r["n_accepted"]) for r in wc if r["delta_le_w"] == "True")
     acc_gt = [r for r in wc if r["delta_le_w"] != "True"]
     acc_text = "; ".join(f"w = {r['wall_thickness']}, δ = {r['delta']}: {100 * num(r['accepted_share']):.1f}%"
-                         for r in acc_gt)
+                         for r in acc_gt if num(r["wall_thickness"]) > 0)
+    zero = [r for r in wc if num(r["wall_thickness"]) == 0]
+    zs = sorted({f"{100 * num(r['accepted_share']):.1f}" for r in zero}, key=float)
+    zero_text = (f"Tường dày 0 (hộp có `lo = hi` trên một trục, `Box` cho phép) bị xuyên ở "
+                 f"{zs[0] if len(zs) == 1 else zs[0] + '–' + zs[-1]}% số cạnh với mọi δ: "
+                 "không δ nào thỏa `δ ≤ w`, nên bộ sinh môi trường không được tạo hộp như vậy." if zero else "")
     t11 = md_table(["d", "Cách gọi", "State check", "Giây", "µs / state check"],
                    [[r["dim"], r["method"], r["n_state_checks"], f"{num(r['seconds']):.3f}",
                      f"{num(r['us_per_state_check']):.2f}"] for r in tm])
@@ -221,7 +315,7 @@ def section3_collision() -> str:
     speed = [by[(d, "sequential is_state_valid loop")] / by[(d, "is_motion_valid_batch")] for d in dims]
     speed1 = [by[(d, "sequential is_state_valid loop")] / by[(d, "is_motion_valid")] for d in dims]
 
-    return f"""Mục 3.5–3.11 kiểm bộ kiểm tra va chạm (`src/sbp/env/collision.py`, mục 2.3). Nguồn: `tables/state_reference.csv`, `endpoint_exact.csv`, `motion_count.csv`, `batch_equivalence.csv`, `discretization_error.csv`, `wall_crossing.csv`, `motion_timing.csv`. Unit test tương ứng: `tests/test_collision.py`.
+    return f"""Mục 3.5–3.11 kiểm bộ kiểm tra va chạm (`src/sbp/env/collision.py`, mục 2.3). Nguồn: `tables/state_reference.csv`, `endpoint_exact.csv`, `motion_count.csv`, `batch_equivalence.csv`, `length_consistency.csv`, `discretization_error.csv`, `wall_crossing.csv`, `motion_timing.csv`. Unit test tương ứng: `tests/test_collision.py`.
 
 ### 3.5 Mệnh đề 6: kiểm tra trạng thái
 
@@ -233,7 +327,7 @@ Mô tả: so với vòng lặp `Box.contains` (hộp đóng), số điểm lệc
 
 {t6}
 
-Mô tả: dạng `a + t·(b − a)` tại `t = 1` lệch khỏi `b` ở {100 * naive_share:.1f}% số cặp (tăng theo d vì có nhiều tọa độ hơn để lệch); dạng `(1 − t)·a + t·b` dùng trong mã lệch {I(ep, 'n_differ_one_minus_t_a_plus_t_b')} lần. Lỗi D4 của đặc tả cũ vì vậy là thật, không phải giả thuyết.
+Mô tả: dạng `a + t·(b − a)` tại `t = 1` lệch khỏi `b` ở {100 * naive_share:.1f}% số cặp (tăng theo d vì có nhiều tọa độ hơn để lệch); dạng `(1 − t)·a + t·b` dùng trong mã lệch {I(ep, 'n_differ_one_minus_t_a_plus_t_b')} lần. Vì vậy mã phải dùng dạng thứ hai; với dạng thứ nhất, điểm cuối được kiểm tra thường không phải `b`.
 
 ### 3.7 Mệnh đề 9(a): đếm như kiểm tra tuần tự
 
@@ -245,25 +339,31 @@ Mô tả: so với vòng lặp tuần tự dừng ở va chạm đầu (gọi `i
 
 {t8}
 
-Mô tả: số cặp lệch kết quả là {I(be, 'n_result_mismatch')} / {I(be, 'n_pairs')}; hai bộ đếm của bản batch bằng đúng bản tuần tự ở mọi d.
+Mô tả: số cặp lệch kết quả là {I(be, 'n_result_mismatch')} / {I(be, 'n_pairs')}; hai bộ đếm của bản batch {'bằng đúng' if cnt_ok else 'KHÁC'} bản tuần tự ở mọi dòng, kể cả khi ép nhóm nhỏ để {I(be, 'n_pairs_longer_than_group')} cặp đi qua đường xử lý cặp dài.
+
+Độ dài cạnh trong bản đơn và bản batch (bước đầu của chứng minh Mệnh đề 9(b)):
+
+{t8b}
+
+Mô tả: mọi cạnh được dựng để `L/δ` sát một số nguyên, chỗ mà lệch một ulp của `L` sẽ đổi `k`. `edge_lengths` cho cùng giá trị từng bit ở bản 1-D và 2-D ({I(lc, 'n_bits_differ_edge_lengths_1d_vs_2d')} lần lệch), và `k` của bản đơn và bản batch lệch {I(lc, 'n_k_differ_single_vs_batch')} lần. Về `np.linalg.norm`: {np_note}.
 
 ### 3.9 Mệnh đề 7–8: so với lời giải chính xác
 
 {t9}
 
-Mô tả: số lần từ chối sai là {fr} (Mệnh đề 7). Chấp nhận sai có xảy ra, chiếm {min(shares):.2f}–{max(shares):.2f}% số cạnh va chạm thật, tăng theo δ. Đó là các cạnh cắt qua một góc hoặc một cạnh của hộp (dây cung đi vào và ra qua hai mặt kề nhau; đi qua hai mặt đối diện thì dây cung dài ít nhất bằng cạnh hộp ≥ 5 > s): dây cung bị sót dài nhất bằng {max_chord:.3f}·s (< s, Mệnh đề 8a) và độ lấn sâu nhất bằng {max_depth:.3f}·(s/2) (≤ s/2, Mệnh đề 8b). Cận `s/2` không bị vượt; với các mẫu này nó cũng không bị chạm tới.
+Mô tả: số lần từ chối sai là {fr} (Mệnh đề 7). Chấp nhận sai có xảy ra, chiếm {min(shares):.2f}–{max(shares):.2f}% số cạnh va chạm thật, {trend}. Đó là các cạnh cắt qua một góc hoặc một cạnh của hộp (dây cung đi vào và ra qua hai mặt kề nhau; đi qua hai mặt đối diện thì dây cung dài ít nhất bằng cạnh hộp ≥ 5 > s): dây cung bị sót dài nhất bằng {max_chord:.3f}·s (< s, Mệnh đề 8a), độ lấn sâu nhất bằng {max_depth:.3f}·(s/2) (≤ s/2, Mệnh đề 8b) và không vượt {max_dc:.4f} lần nửa dây cung bị sót (≤ 1, Mệnh đề 8c). Giá trị {max_dc:.4f} sát `1/√2 ≈ 0.7071`, đúng mức tính tay cho một dây cung cắt góc vuông giữa hai mặt kề nhau dưới góc 45° (docs, Nhận xét sau Mệnh đề 8).
 
 ### 3.10 Hệ quả 2(i): xuyên tường
 
 {t10}
 
-Mô tả: khi `δ ≤ w`, số cạnh xuyên tường được chấp nhận là {acc_le} (kể cả trường hợp `δ = w`). Khi `δ > w` đã có cạnh xuyên tường được chấp nhận ({acc_text}), nên điều kiện `δ ≤ w` là chặt. Với tham số môi trường theo thiết kế, C1, C2, maze (w ≥ 4, δ = 0.5) và C3 (w ≥ 10, δ = 1) thỏa điều kiện với dư ít nhất 8 lần; kiểm lại trên môi trường thật khi có bộ sinh môi trường.
+Mô tả: khi `δ ≤ w`, số cạnh xuyên tường được chấp nhận là {acc_le} (kể cả trường hợp `δ = w`). Khi `0 < w < δ` đã có cạnh xuyên tường được chấp nhận ({acc_text}), nên điều kiện `δ ≤ w` là chặt. {zero_text} Với tham số môi trường theo thiết kế, C1, C2, maze (w ≥ 4, δ = 0.5) và C3 (w ≥ 10, δ = 1) thỏa điều kiện với dư ít nhất 8 lần; kiểm lại trên môi trường thật khi có bộ sinh môi trường.
 
 ### 3.11 Thời gian mỗi state check (phụ thuộc máy)
 
 {t11}
 
-Mô tả: đây là số đo thời gian trên máy ở mục 0, chỉ để tham khảo. Cùng số state check, `is_motion_valid` nhanh hơn vòng lặp gọi `is_state_valid` từng điểm khoảng {min(speed1):.0f}–{max(speed1):.0f} lần, và `is_motion_valid_batch` nhanh hơn khoảng {min(speed):.0f}–{max(speed):.0f} lần. Vì vậy thời gian và số check là hai thước đo khác nhau (Mệnh đề 10); bài so sánh planner theo cả hai.
+Mô tả: đây là số đo thời gian trên máy ở mục 0, chỉ để tham khảo. Cùng số state check, `is_motion_valid` nhanh hơn vòng lặp gọi `is_state_valid` từng điểm khoảng {min(speed1):.0f}–{max(speed1):.0f} lần, và `is_motion_valid_batch` nhanh hơn khoảng {min(speed):.0f}–{max(speed):.0f} lần. Thời gian của một state check phụ thuộc cách gọi, nên thời gian chạy và số check là hai thước đo khác nhau (Mệnh đề 10); bài so sánh planner theo cả hai. Bảng này đổi mỗi lần chạy lại script; các bảng khác cố định theo seed.
 """
 
 
@@ -274,9 +374,9 @@ Code: `src/sbp/core/types.py` (chỉ dùng numpy). Mọi phần khác import t�
 ```python
 from sbp.core.types import Box, Problem, Result, Planner, check_result
 
-b = Box([48, 0], [52, 40])                  # hộp đóng; ==, hash theo tọa độ; mảng chỉ đọc
+b = Box([48, 0], [52, 40])                  # hộp đóng; ==, hash theo tọa độ; bất biến
 p = Problem(name="demo", dim=2, lo=[0, 0], hi=[100, 100], start=[20, 50], goal=[80, 50],
-            goal_radius=5.0, obstacles=[b], seed=0)
+            goal_radius=5.0, obstacles=[b], seed=0)   # frozen; obstacles lưu thành tuple
 p.c_min                                     # 60.0: cận dưới của mọi chi phí
 LO, HI = p.obstacle_arrays()                # (m, d), dùng cho kiểm tra va chạm vector hóa
 
@@ -287,6 +387,8 @@ violations = check_result(r, p)             # [] nếu nhất quán; mỗi phầ
 
 - Planner: `__init__(problem, checker, rng, **params)`, `solve(time_budget=None, max_samples=None) -> Result`; thêm một dòng vào `trace` **mỗi khi** chi phí tốt nhất giảm.
 - Baseline không có trace: đặt `extra["no_trace"] = True` để `check_result` bỏ qua I2.
+- Không biết số mẫu (OMPL): ghi `n_samples = -1` ở `Result` **và** ở mọi dòng trace; trộn −1 với số đã biết bị báo vi phạm I2.
+- `Problem` không sửa được sau khi tạo; muốn biến thể thì tạo `Problem` mới. `meta` chỉ chứa giá trị Python thuần (str, int, float, bool, None, list, dict), không chứa mảng numpy.
 
 ```python
 from sbp.env.collision import CollisionChecker
@@ -313,7 +415,7 @@ SECTION5 = """## 5. Giới hạn
 - **Kiểm chứng ở mục 3 dùng kết quả giả**, dựng để nhất quán rồi cài lỗi; nó cho thấy `check_result` phát hiện được các loại lỗi đã liệt kê, không chứng minh phát hiện mọi lỗi có thể có. Kiểm chứng trên kết quả thật đến khi runner gọi `check_result` cho mọi lần chạy (đề xuất P2).
 - **Nhận xét 1 chỉ phác thảo** vì sao đích là điểm vẫn giữ completeness / optimality khi `x_goal` có khoảng trống; phát biểu đầy đủ thuộc phần từng planner.
 - **Cận `c_min` có thể lỏng** khi phải đi vòng (mục 3.2), nên gap trên C3 là cận trên thô.
-- **`Problem` không `frozen`** (giữ chữ ký đã thống nhất): mảng chỉ đọc nhưng trường vẫn gán lại được; dựa vào quy ước (đề xuất P5).
+- **Bất biến của `Problem` chặn sửa nhầm, không chặn cố ý**: `object.__setattr__(p, ...)` vẫn vượt được `frozen`, và `meta` (dict) vẫn sửa được tại chỗ; `meta` không đi vào oracle nên không làm sai Mệnh đề 1, nhưng có đi vào `==`.
 """
 
 

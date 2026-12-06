@@ -1,10 +1,10 @@
 dim,n_boxes,method,n_motions,n_state_checks,seconds,us_per_state_check
-2,25,sequential is_state_valid loop,1000,10051,0.248668,24.7406
-2,25,is_motion_valid,1000,10051,0.0574223,5.71309
-2,25,is_motion_valid_batch,1000,10051,0.0129039,1.28384
-3,25,sequential is_state_valid loop,1000,12990,0.323141,24.8762
-3,25,is_motion_valid,1000,12990,0.0565849,4.35604
-3,25,is_motion_valid_batch,1000,12990,0.0130594,1.00534
-4,25,sequential is_state_valid loop,1000,13524,0.37088,27.4239
-4,25,is_motion_valid,1000,13524,0.0555689,4.10891
-4,25,is_motion_valid_batch,1000,13524,0.0145009,1.07223
+2,25,sequential is_state_valid loop,1000,8944,0.238091,26.6202
+2,25,is_motion_valid,1000,8944,0.070387,7.86975
+2,25,is_motion_valid_batch,1000,8944,0.012444,1.39132
+3,25,sequential is_state_valid loop,1000,13716,0.375368,27.3672
+3,25,is_motion_valid,1000,13716,0.0699701,5.10135
+3,25,is_motion_valid_batch,1000,13716,0.0125802,0.917192
+4,25,sequential is_state_valid loop,1000,14309,0.369201,25.802
+4,25,is_motion_valid,1000,14309,0.0676992,4.73123
+4,25,is_motion_valid_batch,1000,14309,0.0131008,0.915564

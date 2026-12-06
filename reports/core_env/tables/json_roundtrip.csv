@@ -1,7 +1,10 @@
-dim,kind,n_results,n_strict_json,n_roundtrip_equal
-2,success,300,300,300
-2,failure,300,300,300
-3,success,300,300,300
-3,failure,300,300,300
-4,success,300,300,300
-4,failure,300,300,300
+dim,kind,n_results,n_strict_json,n_roundtrip_equal,n_same_verdict
+2,success,300,300,300,300
+2,failure,300,300,300,300
+2,non-finite,300,300,300,300
+3,success,300,300,300,300
+3,failure,300,300,300,300
+3,non-finite,300,300,300,300
+4,success,300,300,300,300
+4,failure,300,300,300,300
+4,non-finite,300,300,300,300
