@@ -37,7 +37,16 @@ Collision checker (theory.md section 2.3):
                             when delta <= w; crossings appear when delta > w (w = 0 included).
 11. motion_timing.csv       Seconds per state check, vectorised vs loop (machine dependent).
 
-12. run_info.csv            Python / numpy versions, platform, seed.
+Environments (theory.md section 2.4):
+
+13. envs_validity.csv       E1-E3: every instance listed in configs/envs.yaml (and the maze)
+                            rebuilds from its name; start and goal are free with clearance
+                            >= delta; obstacles are >= delta thick and inside the space; the
+                            straight line start-goal is blocked (C1, C2, maze). Exact geometry.
+14. envs_negative_controls.csv  The same checks on deliberately broken maps: each must be
+                            flagged, and an unbroken instance must not.
+
+15. run_info.csv            Python / numpy versions, platform, seed.
 
 Usage:
     python scripts/check_core_env.py
@@ -59,7 +68,7 @@ from scipy import stats
 
 from sbp import config
 from sbp.core.types import Box, Problem, Result, check_result
-from sbp.env import collision
+from sbp.env import collision, generators
 from sbp.env.collision import CollisionChecker, edge_lengths
 
 PART = "core_env"
@@ -729,6 +738,131 @@ def run_info() -> Rows:
              "platform": platform.platform(), "seed": config.SEED}]
 
 
+# --------------------------------------------------------------------------- 13-14. environments
+def _box_distance(x: np.ndarray, LO: np.ndarray, HI: np.ndarray) -> float:
+    """Exact Euclidean distance from x to the nearest closed box (inf without boxes)."""
+    if len(LO) == 0:
+        return math.inf
+    gap = np.maximum(np.maximum(LO - x, x - HI), 0.0)
+    return float(np.min(np.sqrt(np.sum(gap * gap, axis=1))))
+
+
+def _clearance(p: Problem, x: np.ndarray) -> float:
+    """Distance from x to the nearest obstacle or to the boundary of [lo, hi]."""
+    LO, HI = p.obstacle_arrays()
+    return min(_box_distance(x, LO, HI), float(np.min(x - p.lo)), float(np.min(p.hi - x)))
+
+
+def env_checks(p: Problem, delta: float) -> dict:
+    """The validity quantities of section 2.4 for one instance (exact geometry, no sampling).
+
+    min_thickness is measured on the part of each box inside [lo, hi]; straight_line_blocked
+    uses the exact segment-box test (chord_intervals), not the discretised motion check."""
+    LO, HI = p.obstacle_arrays()
+    if len(LO):
+        thick = float(np.min(np.minimum(HI, p.hi) - np.maximum(LO, p.lo)))
+        _, _, hit = chord_intervals(p.start[None, :], p.goal[None, :], LO, HI)
+        blocked = bool(hit.any())
+    else:
+        thick, blocked = math.inf, False
+    clear_s, clear_g = _clearance(p, p.start), _clearance(p, p.goal)
+    box_dist = min(_box_distance(p.start, LO, HI), _box_distance(p.goal, LO, HI))
+    return {
+        "n_obstacles": len(LO), "min_thickness": thick, "thickness_over_delta": thick / delta,
+        "boxes_inside": bool(np.all(LO >= p.lo) and np.all(HI <= p.hi)),
+        "clear_start": clear_s, "clear_goal": clear_g, "goal_ball_free": clear_g >= delta,
+        "box_dist_min": box_dist,
+        "straight_line_blocked": blocked, "c_min": p.c_min,
+    }
+
+
+def env_violations(c: dict, cls: str, delta: float) -> list[str]:
+    """Names of the section 2.4 requirements that the quantities ``c`` break."""
+    bad = []
+    if c["thickness_over_delta"] < 1.0:
+        bad.append("thickness")
+    if not c["boxes_inside"]:
+        bad.append("inside")
+    if c["clear_start"] < delta or not c["goal_ball_free"]:
+        bad.append("clearance")
+    if cls in ("C1", "C2", "maze2d") and not c["straight_line_blocked"]:
+        bad.append("straight_line")
+    if cls == "C3" and c["box_dist_min"] <= generators.C3_CLEARANCE:
+        # the filter drops every box whose 3-enlargement (a box) holds start or goal, so a
+        # kept box is more than 3 away in every norm, Euclidean included
+        bad.append("c3_clearance")
+    return bad
+
+
+def _env_deltas() -> dict:
+    return generators._load_config()["delta"]
+
+
+def run_envs_validity(rng: np.random.Generator) -> Rows:
+    """Section 2.4, E1-E3: every listed instance rebuilds from its name, has free start and
+    goal with clearance >= delta, obstacles at least delta thick and inside the space, and (C1,
+    C2, maze) a blocked straight line. ``rng`` is unused: the check is exact."""
+    print("[13] Section 2.4: validity of every listed instance")
+    deltas = _env_deltas()
+    names = (generators.list_problems("tune") + generators.list_problems("report")
+             + ["maze2d"])
+    rows: Rows = []
+    for name in names:
+        p = generators.get_problem(name)
+        cls = p.meta["cls"]
+        delta = deltas[cls]
+        c = env_checks(p, delta)
+        rows.append({
+            "name": name, "cls": cls, "split": ("tune" if name in generators.list_problems("tune")
+                                                else "report" if cls != "maze2d" else "-"),
+            "dim": p.dim, "delta": delta, **c,
+            "gap_center": p.meta.get("gap_center", ""),
+            "occupancy": p.meta.get("occupancy", ""),
+            "occupancy_se": p.meta.get("occupancy_se", ""),
+            "rebuild_equal": generators.get_problem(name) == p,
+            "violations": ";".join(env_violations(c, cls, delta)) or "none",
+        })
+    return rows
+
+
+def run_envs_negative_controls(rng: np.random.Generator) -> Rows:
+    """The checks of run_envs_validity on deliberately broken maps: each must be flagged (and
+    the unbroken control must not), otherwise "0 violations" above would prove nothing."""
+    print("[14] Section 2.4: negative controls")
+    sq = dict(dim=2, lo=[0.0, 0.0], hi=[100.0, 100.0], start=[20.0, 50.0], goal=[80.0, 50.0],
+              goal_radius=5.0, seed=0)
+    cube = dict(dim=3, lo=[0.0] * 3, hi=[100.0] * 3, start=[10.0] * 3, goal=[90.0] * 3,
+                goal_radius=10.0, seed=0)
+    good = generators.wall_gap(0.02, 100)
+    controls = [
+        ("unbroken C1 instance", "C1", 0.5, good, ""),
+        ("wall 0.4 thick, delta 0.5", "C1", 0.5,
+         Problem(name="thin", obstacles=[Box([49.8, 0.0], [50.2, 40.0]),
+                                         Box([49.8, 45.0], [50.2, 100.0])], **sq), "thickness"),
+        ("gap containing y = 50", "C1", 0.5,
+         Problem(name="axis_gap", obstacles=[Box([48.0, 0.0], [52.0, 49.0]),
+                                             Box([48.0, 51.0], [52.0, 100.0])], **sq),
+         "straight_line"),
+        ("C3 box next to start (filter skipped)", "C3", 1.0,
+         Problem(name="unfiltered", obstacles=[Box([11.0] * 3, [30.0] * 3)], **cube),
+         "c3_clearance"),
+        ("C3 box sticking out of the space", "C3", 1.0,
+         Problem(name="outside", obstacles=[Box([99.6, 40.0, 40.0], [115.0, 60.0, 60.0])],
+                 **cube), "thickness;inside"),
+        ("start inside an obstacle", "C2", 0.5,
+         Problem(name="start_in", dim=2, lo=[-24.0, -24.0], hi=[24.0, 24.0], start=[-20.0, 0.0],
+                 goal=[20.0, 0.0], goal_radius=5.0, seed=0,
+                 obstacles=[Box([-21.0, -10.0], [21.0, 10.0])]), "clearance"),
+    ]
+    rows: Rows = []
+    for label, cls, delta, p, expected in controls:
+        found = ";".join(env_violations(env_checks(p, delta), cls, delta))
+        rows.append({"control": label, "cls": cls, "delta": delta,
+                     "expected_violations": expected or "none", "detected": found or "none",
+                     "match": found == expected})
+    return rows
+
+
 # --------------------------------------------------------------------------- 4b. bookkeeping
 BOOK_BUGS = {
     "correct": "trace and Result use the same counters and clock",
@@ -839,7 +973,9 @@ RUNS: list[tuple[Callable[[np.random.Generator], Rows], str]] = [
     (run_discretization_error, "discretization_error.csv"),
     (run_wall_crossing, "wall_crossing.csv"),
     (run_motion_timing, "motion_timing.csv"),
-    (run_bookkeeping_faults, "bookkeeping_faults.csv"),        # last: earlier streams unchanged
+    (run_bookkeeping_faults, "bookkeeping_faults.csv"),        # appended: earlier streams unchanged
+    (run_envs_validity, "envs_validity.csv"),                   # appended after the above
+    (run_envs_negative_controls, "envs_negative_controls.csv"),
 ]
 
 

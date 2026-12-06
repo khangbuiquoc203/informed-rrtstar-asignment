@@ -1,0 +1,7 @@
+control,cls,delta,expected_violations,detected,match
+unbroken C1 instance,C1,0.5,none,none,True
+"wall 0.4 thick, delta 0.5",C1,0.5,thickness,thickness,True
+gap containing y = 50,C1,0.5,straight_line,straight_line,True
+C3 box next to start (filter skipped),C3,1,c3_clearance,c3_clearance,True
+C3 box sticking out of the space,C3,1,thickness;inside,thickness;inside,True
+start inside an obstacle,C2,0.5,clearance,clearance,True
