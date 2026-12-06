@@ -1,0 +1,8 @@
+variant,setup_s,budget_s,description,n_runs,n_success,n_flagged,share_flagged,share_ci95_low,share_ci95_high,p_flagged_at_least_once_in_runs,p_at_least_once_from_ci_low,runs,messages
+correct,,,trace and Result use the same counters and clock,200,200,0,0,0,0.0182753,0,0,100,
+two counters,,,"Result.n_state_checks counts motion points only, trace counts every check",200,200,8,0.04,0.0174248,0.077292,0.98313,0.827583,100,I2: trace[-1].checks (8)
+time clipped to budget,,0.05,"time_total = min(elapsed, budget), trace times unclipped",200,200,5,0.025,0.00816617,0.0573744,0.920483,0.559555,100,I2: trace[-1].t (5)
+two clocks,0.001,,"trace timed from planner construction, time_total from the start of solve",200,200,1,0.005,0.000126581,0.0275419,0.39423,0.0125791,100,I2: trace[-1].t (1)
+two clocks,0.004,,"trace timed from planner construction, time_total from the start of solve",200,200,6,0.03,0.0110875,0.0641506,0.952447,0.672064,100,I2: trace[-1].t (6)
+two clocks,0.02,,"trace timed from planner construction, time_total from the start of solve",200,200,20,0.1,0.0621594,0.150213,0.999973,0.998367,100,I2: trace[-1].t (20)
+two meanings of n_samples,,,"Result.n_samples counts accepted samples, trace counts every draw",200,200,27,0.135,0.0908871,0.190309,0.999999,0.999927,100,I2: trace[-1].n_samples (27)

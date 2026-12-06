@@ -74,8 +74,8 @@ Trọng Anh: FCITLite, profiling ──► mục Extensions
 | QK6 | `scripts/ablation_nn.py`, `scripts/plot_envs.py` | Ablation A1 (kd-tree vs brute-force), Hình 1 | `reports/ablation_nn/`, `reports/envs/` |
 | QK7 | `report/sections/01_intro.tex`, `02_problem.tex`, phần kd-tree của `04_analysis.tex` | Viết | Biên dịch được |
 
-- **Đã có:** QK1 — `src/sbp/core/types.py` (`Box`, `Problem`, `Result`, `Planner`, `check_result`); báo cáo `reports/core_env/summary.md` (mục 1–2: bài toán hình thức, cận dưới c_min, bất biến của kết quả và chứng minh; mục 3: kiểm chứng số; mục 6 là đề xuất, chờ nhóm duyệt).
-- **Còn lại:** QK2 (collision checker), QK3 (môi trường C1–C3), rồi QK4–QK7.
+- **Đã có:** QK1 — `src/sbp/core/types.py` (`Box`, `Problem`, `Result`, `Planner`, `check_result`); QK2 — `src/sbp/env/collision.py` (`CollisionChecker`: đếm check, kiểm tra cạnh theo `delta`, bản batch bằng gọi tuần tự). Báo cáo `reports/core_env/summary.md` (mục 1–2: bài toán hình thức, cận dưới c_min, bất biến của kết quả, bộ kiểm tra va chạm và chứng minh; mục 3: kiểm chứng số; mục 6 là đề xuất, chờ nhóm duyệt); giải thích từng bước ở `docs/prove_core_env_step_by_step.md`.
+- **Còn lại:** QK3 (môi trường C1–C3), rồi QK4–QK7.
 - **Giao cho:** cả nhóm `Problem`, `CollisionChecker`, `get_problem` (QK1–QK3); Hoàng Anh `KDTree` (QK4); Kiều Ngân `OMPLPlanner` để chạy qua runner (QK5).
 
 #### Hoàng Anh — RRT\*

@@ -1,6 +1,6 @@
 ## 1. Bài toán hình thức (→ báo cáo mục 2)
 
-> Phần 1–2 viết tay (`reports/core_env/theory.md`), chỉ chứa toán; không có con số thực nghiệm. Kết quả kiểm chứng số ở mục 3.
+> Phần 1–2 viết tay (`reports/core_env/theory.md`), chỉ chứa toán; không có con số thực nghiệm. Kết quả kiểm chứng số ở mục 3. Giải thích từng bước cho người đọc chỉ cần hình học cơ bản: `docs/prove_core_env_step_by_step.md`.
 
 **Ký hiệu.** Không gian cấu hình `X = [lo, hi] ⊂ ℝ^d`, `d ∈ {2, 3, 4}`. Vật cản `X_obs = ∪_{j=1}^{m} B_j`, mỗi `B_j = {x : lo_j ≤ x ≤ hi_j}` là hộp trục song song **đóng**. `X_free = X \ X_obs`. Điểm đầu `x_start`, điểm đích `x_goal`. Một **đường khả thi** là ánh xạ liên tục `σ: [0, 1] → X_free` với `σ(0) = x_start`, `σ(1) = x_goal`; tập các đường khả thi là `Σ`. Chi phí `c(σ)` là độ dài Euclid của `σ`. Ký hiệu `c_min = ‖x_goal − x_start‖` và `c* = inf_{σ ∈ Σ} c(σ)`.
 
@@ -13,14 +13,16 @@
 | Thành phần | Trong mã |
 |---|---|
 | `X = [lo, hi]` | `Problem.lo`, `Problem.hi`, `Problem.dim` |
-| `X_obs = ∪ B_j` (hộp đóng) | `Problem.obstacles: list[Box]`, `Box.contains` (mép tính là bên trong), `Problem.obstacle_arrays()` |
+| `X_obs = ∪ B_j` (hộp đóng) | `Problem.obstacles: tuple[Box, ...]`, `Box.contains` (mép tính là bên trong), `Problem.obstacle_arrays()` |
 | `x_start`, `x_goal` | `Problem.start`, `Problem.goal` |
 | vùng đích | điểm `goal` + bán kính thử nối `goal_radius` (Nhận xét 1) |
 | `c(σ)` | độ dài đường gấp khúc `Result.path` |
 | ngân sách | `Planner.solve(time_budget, max_samples)` |
 | tái lập | `Problem.seed`, `Problem.meta`; `rng` truyền vào planner |
 
-*Chứng minh.* Theo cách xây dựng. `X_free` được xác định hoàn toàn bởi `(lo, hi, obstacles)`: `x ∈ X_free ⇔ lo ≤ x ≤ hi` và `x ∉ B_j` với mọi `j`. Oracle (`CollisionChecker.is_state_valid`) chỉ đọc ba trường đó, nên hai `Problem` bằng nhau (`==`, so sánh theo tọa độ) cho cùng một oracle. Mảng trong `Box` và `Problem` được sao chép và đặt chỉ đọc, nên bài toán không thể bị đổi giữa các lần chạy. ∎
+*Chứng minh.* Theo cách xây dựng. `X_free` được xác định hoàn toàn bởi `(lo, hi, obstacles)`: `x ∈ X_free ⇔ lo ≤ x ≤ hi` và `x ∉ B_j` với mọi `j`. Oracle (`CollisionChecker`) đọc ba trường đó **một lần** khi được tạo, qua `lo`, `hi` và `obstacle_arrays()`; `obstacle_arrays()` dựng từ `obstacles` cũng một lần, trong `__post_init__`. Vì vậy mệnh đề "hai `Problem` bằng nhau (`==`, so theo tọa độ) cho cùng một oracle" chỉ đúng nếu không gì trong ba trường đó đổi được sau khi tạo. Điều này được bảo đảm bởi bốn lớp: (i) `Problem` và `Box` là dataclass `frozen`, nên gán lại trường báo `FrozenInstanceError`; (ii) `obstacles` lưu thành `tuple`, nên không thêm, bớt hay thay phần tử được; (iii) mọi mảng là bản sao có bộ nhớ là một đối tượng `bytes` (bất biến trong Python), nên không ghi được vào phần tử, và numpy từ chối bật lại cờ ghi (`setflags(write=True)`) trên bộ nhớ chỉ đọc mà mảng không sở hữu. Cờ chỉ đọc thông thường không đủ: trên mảng tự sở hữu bộ nhớ, `setflags(write=True)` bật lại được. (iv) `pickle` và `deepcopy` (ví dụ runner gửi bài toán sang tiến trình con) tạo lại `Box` và `Problem` qua constructor; cách mặc định sẽ khôi phục mảng thường, ghi được, và bỏ qua bước kiểm tra. Do đó giá trị `==` so sánh và giá trị oracle đọc là một, từ lúc tạo tới hết. `meta` không đi vào oracle. ∎
+
+*Phạm vi.* Bốn lớp trên chặn sửa **nhầm**, không chặn sửa **cố ý**: `object.__setattr__` vẫn vượt được `frozen`. Một planner hay runner viết bình thường không có lý do gọi nó.
 
 **Nhận xét 1 (đích là một điểm).** Định nghĩa probabilistic completeness và asymptotic optimality [Karaman & Frazzoli 2011, Định nghĩa 14, 24] dùng *vùng* đích. Nhóm dùng điểm `x_goal` và quy tắc: mỗi khi đỉnh mới `v` có `‖v − x_goal‖ ≤ goal_radius`, planner thử cạnh thẳng `v → x_goal`. Nếu `x_goal` có khoảng trống `δ > 0` (quả cầu `B(x_goal, δ) ⊂ X_free`) thì quy tắc này giữ các bảo đảm: với xác suất 1 sẽ có đỉnh rơi vào `B(x_goal, min(δ, goal_radius))`, và cạnh thẳng từ đó tới `x_goal` nằm trọn trong quả cầu lồi nên hợp lệ. Lợi ích: mọi lời giải kết thúc **đúng** tại `x_goal`, nên chi phí so được với `c*` và ellipse informed có đúng hai tiêu điểm. Lập luận đầy đủ cho từng planner thuộc phần RRT\* và Informed RRT\*.
 
@@ -40,7 +42,7 @@
 
 Ý nghĩa cho bài: (a) trên C3 không tính được `c*`, nên optimality gap báo theo `c_min` là **cận trên** của gap thật; (b) `c_min` là khoảng cách hai tiêu điểm của ellipse informed `{x : ‖x − x_start‖ + ‖x − x_goal‖ ≤ c_best}`, tập này khác rỗng khi và chỉ khi `c_best ≥ c_min`; (c) mọi kết quả có `cost < c_min` chắc chắn là lỗi cài đặt (bất biến I3).
 
-## 2. Kết quả của một lần chạy: đủ metric và tự kiểm (→ báo cáo mục 2, phần cài đặt)
+## 2. Cài đặt: kết quả một lần chạy và bộ kiểm tra va chạm (→ báo cáo mục 2, phần cài đặt)
 
 ### 2.1 Metric bắt buộc
 
@@ -62,13 +64,19 @@
 
 **Mệnh đề 4.** Một `Result` sinh ra bởi một planner cài đặt đúng thỏa:
 
-- **I1 (cờ thành công nhất quán).** `success ⇔ t_first < ∞ ⇔ checks_first ≥ 0 ⇔ cost < ∞ ⇔ path có ≥ 2 điểm`; các bộ đếm không âm; `checks_first ≤ n_state_checks`; `t_first ≤ time_total`.
-- **I2 (trace là bản ghi cải thiện).** Thời gian và số check trong `trace` không giảm, `best_cost` giảm ngặt; dòng đầu là `(t_first, ·, checks_first, ·)`; `best_cost` của dòng cuối bằng `cost`; `trace` rỗng khi thất bại.
+- **I1 (cờ thành công nhất quán).** `success ⇔ t_first < ∞ ⇔ checks_first ≥ 0 ⇔ cost < ∞ ⇔ path có ≥ 2 điểm`; các bộ đếm không âm, riêng `n_samples ≥ −1` (−1 nghĩa là không biết, như OMPL); `checks_first ≤ n_state_checks`; `0 ≤ t_first ≤ time_total`; `time_total` hữu hạn và `≥ 0`.
+- **I2 (trace là bản ghi cải thiện).** Mọi thời gian và `best_cost` trong `trace` hữu hạn; thời gian và số check không giảm, `best_cost` giảm ngặt; dòng đầu là `(t_first, ·, checks_first, ·)`; dòng cuối có `best_cost = cost` và không vượt giá trị cuối: `t ≤ time_total`, số check `≤ n_state_checks`; `trace` rỗng khi thất bại. Số mẫu: hoặc **không biết ở mọi nơi** (`n_samples = −1` ở `Result` và ở mọi dòng), hoặc **biết ở mọi nơi** (mọi dòng `≥ 0`, không giảm, dòng cuối `≤ n_samples`).
 - **I3 (đường là lời giải của bài toán).** `path[0] = x_start`, `path[−1] = x_goal`, độ dài `path` bằng `cost`, và `cost ≥ c_min`.
 
-*Chứng minh.* I1: theo định nghĩa các trường (một lời giải được ghi nhận khi và chỉ khi có đường nối start với goal; thời điểm, số check và chi phí của nó được ghi cùng lúc; bộ đếm chỉ tăng). I2: theo định nghĩa của `trace` (thêm một dòng mỗi khi `best_cost` giảm, tại thời điểm và số check hiện tại, hai đại lượng không giảm theo thời gian); dòng đầu chính là lời giải đầu; dòng cuối là lần giảm cuối, bằng chi phí cuối. I3: theo Nhận xét 1 lời giải kết thúc đúng tại `x_goal`; chi phí của đường gấp khúc là tổng độ dài các cạnh; `cost ≥ c_min` theo Mệnh đề 2. ∎
+Định nghĩa các trường (docstring của `Result`): mọi thời gian đo bằng giây trên **cùng một đồng hồ, gốc là lúc bắt đầu `solve`**, `time_total` là thời lượng cả lần gọi; `n_samples` đếm **mọi** mẫu vòng lặp chính rút ra, kể cả mẫu bị loại; các bộ đếm là giá trị lúc kết thúc; mỗi dòng của `trace` là các đại lượng đó **tại lúc ghi**. Một planner hoặc đếm được số mẫu, hoặc không (OMPL không cho biết); đó là tính chất của planner, không đổi giữa lúc ghi trace và lúc ghi `Result`.
+
+*Chứng minh.* I1: theo định nghĩa các trường (một lời giải được ghi nhận khi và chỉ khi có đường nối start với goal; thời điểm, số check và chi phí của nó được ghi cùng lúc; bộ đếm chỉ tăng). Thời gian đo từ gốc là lúc bắt đầu `solve` nên không âm, và lần gọi kết thúc sau một khoảng hữu hạn nên `time_total` hữu hạn. I2: theo định nghĩa của `trace` (thêm một dòng mỗi khi `best_cost` giảm, tại thời điểm và số check hiện tại, hai đại lượng không giảm theo thời gian); dòng đầu chính là lời giải đầu; dòng cuối là lần giảm cuối, bằng chi phí cuối. Mỗi dòng chụp lại thời gian, số mẫu và số check tại lúc ghi; ba đại lượng này chỉ tăng cho tới khi `solve` kết thúc, nên dòng cuối không vượt giá trị cuối. Số mẫu: nếu planner đếm được thì mọi dòng và `Result` ghi một số đếm, tức một số nguyên `≥ 0` không giảm; nếu không đếm được thì cả trace lẫn `Result` cùng ghi −1, vì việc đếm được hay không là của planner, không của từng dòng. Vậy trộn −1 với số đã biết, hoặc một giá trị `< −1`, không thể xảy ra với planner đúng. `best_cost` là độ dài một đường có các đỉnh đã qua `CollisionChecker`, mà bộ kiểm tra từ chối mọi trạng thái không hữu hạn (Mệnh đề 6, mục 2.3), nên `best_cost` hữu hạn; thời gian hữu hạn như ở I1. I3: theo Nhận xét 1 lời giải kết thúc đúng tại `x_goal`; chi phí của đường gấp khúc là tổng độ dài các cạnh; `cost ≥ c_min` theo Mệnh đề 2. ∎
 
 Ngoại lệ: baseline OMPL RRTstar / InformedRRTstar có thể không cung cấp trace; khi đó `extra["no_trace"] = True` và I2 được bỏ qua.
+
+**Nhận xét (giới hạn của phép so dòng cuối).** Sau lần cải thiện cuối, planner vẫn tiếp tục chạy, nên giữa dòng cuối và giá trị cuối chỉ có bất đẳng thức, không có đẳng thức. Một lỗi ghi sổ (ví dụ trace và `Result` đếm `n_samples` theo hai nghĩa khác nhau, hoặc đo thời gian từ hai gốc khác nhau) chỉ bị báo ở những lần chạy mà lần cải thiện cuối xảy ra đủ muộn. Vì lỗi ghi sổ có mặt ở **mọi** lần chạy, phép kiểm phát huy tác dụng trên cả tập 100 lần chạy, không phải trên từng lần: nếu mỗi lần bị báo với tỉ lệ q và các lần độc lập, xác suất ít nhất một lần bị báo là 1 − (1 − q)¹⁰⁰. Với lỗi nhỏ, q nhỏ và xác suất này có thể dưới một nửa (summary mục 3.3, phần "Độ nhạy của phép so dòng cuối"), nên đây là lưới an toàn, không thay cho việc đọc lại mã ghi sổ. Phần NaN thì khác: mọi phép so sánh với NaN đều sai, nên nếu không kiểm riêng tính hữu hạn thì một giá trị NaN làm các phép kiểm thứ tự im lặng; vì vậy I2 kiểm tính hữu hạn trước.
+
+**Lưu dạng JSON.** `to_dict` ghi `inf` thành `null`, `−inf` và `nan` thành chuỗi `"-inf"`, `"nan"`; `from_dict` khôi phục đúng từng giá trị. Nhờ vậy `check_result` cho cùng kết luận trước khi ghi và sau khi đọc lại (summary mục 3.4); nếu ghi cả `nan` lẫn `inf` thành `null` thì một `nan` sẽ đọc lại thành `inf` và kết luận đổi theo. Vì `null` mang nghĩa `inf`, `from_dict` báo `TypeError` khi **thiếu** một trường thay vì coi nó là `inf`. Bộ đếm trong trace phải là số nguyên; số thực như `5.7` bị từ chối, không bị cắt im lặng thành `5`.
 
 **Vì sao cần.** Lỗi điển hình của RRT\* là cập nhật chi phí sai khi rewire (quên cập nhật cây con), làm `best_cost` tăng hoặc `cost` lệch khỏi độ dài thật của `path`. I2 và I3 bắt các lỗi này **tự động trên mọi lần chạy**, không cần biết lời giải tối ưu. Hàm `check_result(result, problem)` trả về danh sách vi phạm, mỗi vi phạm mang nhãn I1/I2/I3; danh sách rỗng nghĩa là nhất quán.
 
@@ -77,3 +85,56 @@ Ngoại lệ: baseline OMPL RRTstar / InformedRRTstar có thể không cung cấ
 *Chứng minh.* Mỗi kiểm tra I1 là `O(1)`; I2 duyệt `trace` một lần (`np.diff` trên 4 mảng độ dài `|trace|`); I3 tính độ dài đường bằng một lần `np.diff` trên mảng `(k, d)` và hai khoảng cách `O(d)`. ∎
 
 So với một lần `solve` (ít nhất `|trace|` lần cải thiện và `k − 1` cạnh đã được kiểm tra va chạm), chi phí này không đáng kể, nên có thể gọi cho **mọi** lần chạy.
+
+### 2.3 Bộ kiểm tra va chạm
+
+Mọi planner (kể cả OMPL qua callback) hỏi oracle qua `CollisionChecker(problem, delta)` (`src/sbp/env/collision.py`). Kiểm tra cạnh `a → b` dài `L`: lấy `k = max(1, ⌈L/δ⌉)`, bước `s = L/k ≤ δ`, kiểm tra các điểm `p_i = (1 − t_i)·a + t_i·b`, `t_i = i/k`, `i = 1..k`; `a` được giả định hợp lệ (trong planner cây, `a` là một đỉnh đã được kiểm tra). Đây là cách kiểm tra cạnh rời rạc thông dụng [LaValle 2006, §5.3.4]; phần dưới chứng minh nó bảo đảm gì và không bảo đảm gì. Trên đoạn thẳng, `p_i` nằm ở độ dài cung `i·s`; ký hiệu `p_0 = a`.
+
+**Giới hạn số điểm.** Mã chỉ nhận `k ≤ 2^53` và báo `ValueError` nếu vượt (gồm cả `L/δ = ∞`, khi `b − a` tràn số). Lý do: mọi số nguyên tới `2^53` biểu diễn đúng trong float64, nên với `k ≤ 2^53` mọi chỉ số `i = 1..k` chuyển sang float không đổi, các `t_i = i/k` là `k` giá trị phân biệt và `t_k = 1` (Bổ đề 1). Quá `2^53` thì hai chỉ số kề nhau có thể thành cùng một float: 7 chỉ số liên tiếp ngay sau `2^53` chỉ cho 5 giá trị `t` khác nhau, tức có điểm bị bỏ và khoảng cách giữa hai điểm kiểm tra liên tiếp có thể vượt `δ` (Mệnh đề 7–8 không còn đúng). Quá `2^63` thì phép chuyển sang `int64` sai hẳn, ví dụ `δ = 10⁻³⁰⁰` cho `k = −2^63`: vòng kiểm tra không chạy lần nào, cạnh bị coi là hợp lệ và bộ đếm bị cộng một số âm. (Riêng phép `⌈·⌉` và phép chuyển của một float `≤ 2^63` thì vẫn chính xác; vấn đề nằm ở chỉ số `i`.) Mọi mệnh đề dưới đây giả định `1 ≤ k ≤ 2^53`. Ngưỡng này lớn hơn rất nhiều so với mọi cấu hình thật: kiểm tra `2^53` điểm đã mất hàng năm.
+
+**Mệnh đề 6 (oracle trạng thái đúng định nghĩa).** Với `x` hữu hạn có đúng `d` tọa độ, `is_state_valid(x) = True ⇔ x ∈ X_free`; với `x` có tọa độ NaN, ±∞ hoặc sai số chiều, hàm báo `ValueError`.
+
+*Chứng minh.* Theo §1, `x ∈ X_free ⇔ lo ≤ x ≤ hi` và `x ∉ B_j` với mọi `j`. Hộp đóng nên `x ∈ B_j ⇔ ∀l: LO_jl ≤ x_l ≤ HI_jl`. Mã tính đúng `bad = any_l(x_l < lo_l ∨ x_l > hi_l) ∨ any_j all_l(LO_jl ≤ x_l ≤ HI_jl)` và trả về `¬bad`. ∎
+
+Phần "báo lỗi với `x` không hữu hạn" là cần thiết: mọi phép so sánh với NaN đều sai, nên công thức `bad` coi `(NaN, 5)` là hợp lệ kể cả khi một hộp phủ kín `X`. Nhờ phần này mọi đỉnh của cây hữu hạn (dùng trong I2, Mệnh đề 4).
+
+**Bổ đề 1 (điểm cuối chính xác).** Trong số học IEEE 754 với `a, b` hữu hạn, điểm `p_k` tính bằng `(1 − t)·a + t·b` tại `t = k/k` bằng đúng `b` từng bit; dạng `a + t·(b − a)` thì không.
+
+*Chứng minh.* `k/k` là phép chia hai số nguyên dương nhỏ hơn `2^53`, kết quả `1` biểu diễn chính xác. Khi đó `1 − 1 = 0`, `0·a = ±0`, `1·b = b`, và `±0 + b = b` (bằng giá trị; nếu `b = 0` thì cùng là số không). Với dạng kia: `0.2 + (0.9 − 0.2)` cho `0.8999999999999999 ≠ 0.9` [Goldberg 1991]. ∎
+
+Hệ quả: nếu `b ∉ X_free` (kể cả `b` nằm đúng trên mặt hộp) thì cạnh bị từ chối. Vì vậy mọi đỉnh được thêm vào cây qua `is_motion_valid(a, b)` đều thật sự thuộc `X_free`; theo quy nạp trên thứ tự thêm đỉnh (gốc là `x_start ∈ X_free`), giả thiết "`a` hợp lệ" của Mệnh đề 8 đúng cho mọi cạnh về sau. Với dạng `a + t·(b − a)`, điểm được kiểm tra có thể lệch khỏi `b`, và một `b` nằm đúng trên mặt hộp có thể được nhận là hợp lệ.
+
+**Mệnh đề 7 (không từ chối sai).** Nếu đoạn `[a, b] ⊂ X_free` thì `is_motion_valid(a, b) = True`, với mọi `δ > 0`.
+
+*Chứng minh.* Mỗi `p_i` là tổ hợp lồi của `a` và `b` nên thuộc đoạn `[a, b] ⊂ X_free`; theo Mệnh đề 6 mọi lần kiểm tra trả về hợp lệ. ∎
+
+(Ở đây và trong Mệnh đề 8, `p_i` được xét như điểm chính xác; sai số làm tròn của `p_i` cỡ `10⁻¹⁴·‖b‖`, nhỏ hơn `δ` hàng chục bậc độ lớn.)
+
+**Mệnh đề 8 (bỏ sót bị chặn).** Giả sử `a ∈ X_free` và `is_motion_valid(a, b) = True`. Khi đó:
+
+- (a) với mọi hộp `B_j`, dây cung `[a, b] ∩ B_j` có độ dài `< s ≤ δ`;
+- (b) với mọi `x ∈ [a, b]`: `dist(x, X_free) ≤ s/2 ≤ δ/2`;
+- (c) với mọi hộp `B_j` và mọi `x` thuộc dây cung `[a, b] ∩ B_j`: `dist(x, ℝ^d \ B_j) ≤ ℓ_j / 2`, với `ℓ_j < s` là độ dài dây cung đó.
+
+*Chứng minh.* (a) Hộp và đoạn thẳng đều lồi nên giao của chúng là một đoạn; theo độ dài cung từ `a`, gọi nó là `[u₁, u₂] ⊂ [0, L]`. Vì `a ∉ B_j` nên `u₁ > 0`. Giả sử `u₂ − u₁ ≥ s`. Các điểm lưới `0, s, 2s, …, ks = L` cách đều `s` và phủ `[0, L]`, nên đoạn đóng `[u₁, u₂]` dài ít nhất `s` chứa một điểm lưới `i·s`; `i ≥ 1` vì `u₁ > 0`. Khi đó `p_i ∈ B_j`, kiểm tra thứ `i` thất bại và cạnh bị từ chối, mâu thuẫn. (b) Điểm `x` ở độ dài cung `u ∈ [0, L]` cách điểm lưới gần nhất `i·s` không quá `s/2`. Điểm `p_i` thuộc `X_free` (`i = 0` theo giả thiết, `i ≥ 1` vì cạnh được chấp nhận), nên `dist(x, X_free) ≤ ‖x − p_i‖ ≤ s/2`. (c) Theo (a), dây cung là đoạn `[u₁, u₂]` với `0 < u₁ ≤ u₂ < L` (`u₂ < L` vì `b ∉ B_j`). Các điểm của cạnh ngay trước `u₁` và ngay sau `u₂` nằm ngoài `B_j`, nên điểm `x` ở độ dài cung `u ∈ [u₁, u₂]` có `dist(x, ℝ^d \ B_j) ≤ min(u − u₁, u₂ − u) ≤ (u₂ − u₁)/2 = ℓ_j/2`. ∎
+
+(c) chặt hơn (b) theo từng hộp: phần cắt góc sâu nhất cũng chỉ bằng nửa dây cung bị sót.
+
+**Hệ quả 2.**
+
+- (i) **Không xuyên tường khi `δ ≤ w`.** Nếu cạnh được chấp nhận chứa hai điểm của `B_j` nằm trên hai mặt đối diện `x_l = LO_jl` và `x_l = HI_jl` thì dây cung dài ít nhất `w = HI_jl − LO_jl`; theo (a) phải có `w < s ≤ δ`. Vậy với `δ ≤ w`, không cạnh được chấp nhận nào đi xuyên qua bề dày `w`.
+- (ii) **Cận dưới của chi phí khi kiểm tra rời rạc.** Gọi `B_j^{δ/2} = {x : LO_j + δ/2 < x < HI_j − δ/2}` (hộp mở co lại `δ/2` mỗi phía, có thể rỗng) và `c*_{δ/2}` là chi phí tối ưu của bài toán dùng các hộp này. Mọi đường mà planner ghép từ các cạnh được chấp nhận, xuất phát từ `x_start ∈ X_free`, có chi phí `c ≥ c*_{δ/2}`. Do `c*_{δ/2} ≤ c*`, gap tính theo `c*` có thể **âm**, nhưng không nhỏ hơn `(c*_{δ/2} − c*) / c*`. Phát biểu này chỉ áp dụng cho đường mà mọi cạnh đã qua `is_motion_valid`; đường của OMPL được kiểm tra bằng trình kiểm tra cạnh của OMPL nên chưa được bao phủ.
+
+*Chứng minh.* (i) đã nêu. (ii) Nếu `x` trên đường thuộc `B_j^{δ/2}` thì mọi điểm ngoài `B_j` cách `x` hơn `δ/2`; vì `X_free` nằm ngoài `B_j` nên `dist(x, X_free) > δ/2`, trái với Mệnh đề 8(b). Vậy đường né mọi `B_j^{δ/2}`, tức khả thi trong bài toán co lại, và `c ≥ c*_{δ/2}`. Bài toán co lại có vật cản nhỏ hơn nên tập đường khả thi lớn hơn, do đó `c*_{δ/2} ≤ c*`. ∎
+
+Ý nghĩa cho bài: (a) không có `δ > 0` nào loại hết được việc cắt góc hộp (dây cung qua góc có thể ngắn tùy ý), nhưng phần cắt chỉ sâu tối đa `δ/2`; (b) quy tắc chọn `δ` đúng là `δ ≤ độ dày nhỏ nhất`: C1, C2, maze có tường dày ≥ 4 với `δ = 0.5`, C3 có cạnh hộp ≥ 10 với `δ = 1`, dư ít nhất 8 lần; (c) khi so với `c*` từ visibility graph (đường đi sát góc), một gap âm rất nhỏ không phải lỗi; kiểm tra đúng là `c ≥ c*_{δ/2}`.
+
+**Mệnh đề 9 (đếm như kiểm tra tuần tự).** (a) `is_motion_valid` cộng vào `n_state_checks` đúng số lần gọi oracle của vòng lặp `for i = 1..k: if p_i ∉ X_free: return False`, và cộng 1 vào `n_motion_checks`. (b) `is_motion_valid_batch(A, B)` trả về cùng kết quả và cộng cùng giá trị vào hai bộ đếm như gọi `is_motion_valid(A[r], B[r])` lần lượt với `r = 1..n`.
+
+*Chứng minh.* (a) Vòng lặp dừng ở chỉ số va chạm đầu `j` sau đúng `j` lần gọi, hoặc sau `k` lần nếu không có va chạm. Mã đánh giá theo khối liên tiếp `[s+1, s+c]` và dừng ở khối đầu tiên có điểm không hợp lệ, cộng `s + (vị trí đầu tiên trong khối) = j`; nếu không khối nào có va chạm thì cộng `k`. (b) Trước hết, `k_r` trùng nhau: cả hai bản tính độ dài bằng cùng hàm `edge_lengths`, cộng bình phương theo đúng thứ tự tọa độ rồi lấy căn; nhân, cộng và căn bậc hai đều được làm tròn đúng theo IEEE 754, nên kết quả trùng nhau từng bit. (Không dùng `np.linalg.norm`: với mảng 1-D nó gọi BLAS `dot`, với mảng 2-D nó dùng phép rút gọn, và thứ tự cộng của hai cách phụ thuộc thư viện.) Sau đó bản batch tính `t = idx/k_r` và `(1 − t)·A_r + t·B_r` bằng đúng các phép toán như bản đơn, nên các điểm trùng nhau từng bit và kết quả kiểm tra trùng nhau. Việc chia các cặp thành nhóm (hoặc đưa một cặp rất dài qua đường đơn) không đổi giá trị nào. Chỉ số va chạm đầu `j_r = min{i : p_i bad}` được tính bằng `minimum.reduceat` trên nhóm của cặp `r` (giá trị `k_r + 1` cho điểm hợp lệ), nên cặp hợp lệ ⇔ `j_r > k_r` và số check cộng thêm là `min(j_r, k_r)`, đúng như (a). Phép cộng giao hoán nên tổng hai bộ đếm bằng tổng của `n` lần gọi đơn. ∎
+
+**Mệnh đề 10 (độ phức tạp).** Với `m` hộp: `is_state_valid` tốn `O(m·d)`; `is_motion_valid` tốn `O(k·m·d)` thời gian và `O(min(k, 4096)·m·d)` bộ nhớ phụ; `is_motion_valid_batch` tốn `O(N·m·d)` thời gian với `N = Σ_r k_r`, và `O(min(N, 2^20)·d + 4096·m·d)` bộ nhớ phụ.
+
+*Chứng minh.* Mỗi điểm so với `2·m·d` cận (biên và hộp); các mảng tạm có kích thước (số điểm của khối) × `m` × `d`, khối tối đa 4096 điểm. Bản batch xử lý các cặp theo nhóm liên tiếp có tổng tối đa `2^20` điểm; mỗi nhóm tạo các mảng điểm và chỉ số kích thước (số điểm của nhóm) × `d` và một lần `reduceat` tuyến tính. Một cặp có hơn `2^20` điểm đi theo đường đơn, bộ nhớ như `is_motion_valid`. ∎
+
+Lưu ý: số check được đếm là thước đo của **mô hình oracle**; còn thời gian chạy phụ thuộc cách cài. Trong một khối, bản vector hóa đánh giá cả những điểm sau va chạm đầu (tối đa 4096 điểm thừa) nên thời gian không tỉ lệ đúng với số check. Vì vậy bài so sánh planner theo cả thời gian lẫn số check.
