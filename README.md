@@ -29,7 +29,7 @@ OMPL (chỉ dùng làm baseline) có Python bindings cho Linux, không có cho W
 
 ```bash
 pytest -q                            # unit test
-python scripts/check_core_env.py     # kiểm chứng kiểu dữ liệu chung và collision checker, ghi tables/ (khoảng 30 giây)
+python scripts/check_core_env.py     # kiểm chứng kiểu dữ liệu chung và collision checker, ghi tables/ (khoảng 1 phút)
 python scripts/build_core_env_summary.py   # dựng reports/core_env/summary.md từ tables/*.csv
 bash scripts/run_all.sh              # sinh lại toàn bộ kết quả, bảng và hình (đang xây dựng)
 ```
