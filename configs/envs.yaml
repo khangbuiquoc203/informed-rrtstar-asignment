@@ -1,0 +1,33 @@
+# Experiment environments: instance lists and motion-check step per class.
+# Read by sbp.env.generators.list_problems / get_problem; generator parameters are documented
+# in src/sbp/env/generators.py and reports/core_env/theory.md (section 2.4).
+
+# Motion-check step delta of the CollisionChecker for each class. Every obstacle of a class is
+# at least this thick (theory.md, Corollary 2(i) and section 2.4), so no accepted motion
+# crosses an obstacle.
+delta:
+  C1: 0.5
+  C2: 0.5
+  C3: 1.0
+  maze2d: 0.5
+
+# C1: wall with a gap (gap height = gap_ratio * 100).
+C1:
+  gap_ratios: [0.05, 0.04, 0.03, 0.02]
+  tune_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  report_seeds: [100, 101, 102, 103, 104]
+
+# C2: one central block, map side L = max(40 * width_ratio, 48).
+C2:
+  width_ratios: [1, 2, 3, 4, 5, 6]
+  tune_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  report_seeds: [100, 101, 102, 103, 104]
+
+# C3: random boxes in [0, 100]^d.
+# The C3 seeds are provisional: feasibility has not been checked yet. `validated` stays empty
+# until a feasibility check fills it in; until then every listed seed is used.
+C3:
+  dims: [3, 4]
+  tune_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  report_seeds: [100, 101, 102, 103, 104, 105, 106, 107, 108, 109]
+  validated: {3: [], 4: []}
