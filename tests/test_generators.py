@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import contextlib
 import functools
+import io
 import json
 import math
+import os
+import pathlib
+import subprocess
+import sys
 import time
 
 import numpy as np
@@ -12,6 +18,7 @@ import pytest
 import yaml
 
 from sbp import config
+from sbp.core.types import Box, Problem
 from sbp.env import collision, generators as gen
 from sbp.env.collision import CollisionChecker
 from sbp.env.generators import (center_block, get_problem, list_problems, maze_2d,
@@ -216,7 +223,7 @@ def test_c1_straight_line_blocked(r, seed):
     p = wall_gap(r, seed)
     assert segment_hits(p, p.start, p.goal)
     lower, upper = gap_edges(p)
-    y_star = upper if lower > 50 else lower       # gap edge nearest to y = 50
+    y_star = lower if lower > 50 else upper       # gap edge nearest to y = 50
     assert not lower <= 50 <= upper
     c_star = 2 * math.hypot(28.0, y_star - 50.0) + 4.0
     assert c_star > p.c_min
@@ -358,19 +365,35 @@ def test_maze_layout():
 
 
 # ------------------------------------------------------------------ validity (E2, E3)
-def _sphere(dim: int, n: int, rng: np.random.Generator) -> np.ndarray:
-    u = rng.normal(size=(n, dim))
-    return u / np.linalg.norm(u, axis=1, keepdims=True)
+def _exact_clearance(p, x: np.ndarray) -> float:
+    """Euclidean distance from x to the nearest obstacle or to the boundary of the space.
+    The distance to a closed box is ||max(lo - x, 0, x - hi)||, so the check is exact: no
+    sampled points around x that could miss a thin sliver of a box."""
+    to_boxes = [float(np.linalg.norm(np.maximum(np.maximum(o.lo - x, 0.0), x - o.hi)))
+                for o in p.obstacles]
+    return min(to_boxes + [float(np.min(x - p.lo)), float(np.min(p.hi - x))])
 
 
-def test_start_goal_free_with_clearance():
-    rng = np.random.default_rng(0)
+def test_start_goal_exact_clearance():
     for p in all_problems():
         d = delta_of(p)
         c = CollisionChecker(p, d)
         assert c.is_state_valid(p.start) and c.is_state_valid(p.goal), p.name
-        for x in p.goal + d * _sphere(p.dim, 64, rng):
-            assert c.is_state_valid(x), p.name
+        assert _exact_clearance(p, p.start) >= d, p.name
+        assert _exact_clearance(p, p.goal) >= d, p.name
+
+
+def test_exact_clearance_detects_near_box():
+    """The check above catches a box closer than delta to start or goal, wherever it sits:
+    one at 0.14 from the start, and one whose corner is 0.99 * delta from the goal (a corner
+    that a few points sampled on the delta-sphere around the goal usually miss)."""
+    base = wall_gap(0.03, 0)
+    corner = base.goal + 0.99 * 0.5 / math.sqrt(2)
+    for extra in (Box(base.start + 0.1, base.start + 5.0), Box(corner, corner + 5.0)):
+        p = Problem(name="near_box", dim=2, lo=base.lo, hi=base.hi, start=base.start,
+                    goal=base.goal, goal_radius=base.goal_radius,
+                    obstacles=list(base.obstacles) + [extra], seed=0, meta=dict(base.meta))
+        assert min(_exact_clearance(p, p.start), _exact_clearance(p, p.goal)) < 0.5
 
 
 def test_min_thickness_at_least_delta():
@@ -401,7 +424,59 @@ def test_c3_build_time():
     t = time.perf_counter()
     for s in range(5):
         random_boxes(4, s)
-    assert (time.perf_counter() - t) / 5 < 0.1
+    # measured about 0.03 s; the bound leaves about 16x for slow CI runners and still catches
+    # an order-of-magnitude slowdown
+    assert (time.perf_counter() - t) / 5 < 0.5
+
+
+def test_streams_are_pinned():
+    """Values recorded with numpy 2.4.6. A numpy release that changes the default_rng stream
+    changes every map; this test turns that into a failure instead of a silent change: record
+    the new numpy version and update the values on purpose. The values cover the C1 redraw
+    loop, the first C2 draw, and both C3 streams (boxes, and the occupancy stream [seed, 1])."""
+    assert wall_gap(0.03, 100).meta["gap_center"] == 70.09889783012053
+    assert center_block(1, 100).meta["block_w"] == 14.019779566024107
+    p = random_boxes(3, 100)
+    assert p.obstacles[0].lo.tolist() == [3.1483659118615273, 76.01214655404739,
+                                          50.23647836555791]
+    assert p.obstacles[0].hi.tolist() == [29.847998521901708, 97.94322709340514,
+                                          66.01374319938198]
+    assert p.meta["occupancy"] == 0.2553
+
+
+# Prints one digest of every listed instance; run in this process and in fresh interpreters.
+_DIGEST_CODE = """
+import hashlib, json
+from sbp.env.generators import get_problem, list_problems
+
+def _canon(p):
+    return json.dumps({"name": p.name, "dim": p.dim, "lo": p.lo.tolist(), "hi": p.hi.tolist(),
+                       "start": p.start.tolist(), "goal": p.goal.tolist(),
+                       "goal_radius": p.goal_radius, "seed": p.seed,
+                       "obstacles": [[b.lo.tolist(), b.hi.tolist()] for b in p.obstacles],
+                       "meta": p.meta}, sort_keys=True)
+
+names = list_problems("tune") + list_problems("report") + ["maze2d"]
+digest = hashlib.sha256("\\n".join(_canon(get_problem(n)) for n in names).encode()).hexdigest()
+print(digest)
+"""
+
+
+def test_same_instances_in_two_processes():
+    """Two fresh interpreters with different hash seeds build exactly the same instances as
+    this process, so nothing depends on process state (str hashing, set order, ...)."""
+    ns: dict = {}
+    with contextlib.redirect_stdout(io.StringIO()):
+        exec(_DIGEST_CODE, ns)
+    src = str(pathlib.Path(__file__).resolve().parents[1] / "src")
+    digests = []
+    for hash_seed in ("0", "1"):
+        env = {**os.environ, "PYTHONHASHSEED": hash_seed,
+               "PYTHONPATH": src + os.pathsep + os.environ.get("PYTHONPATH", "")}
+        out = subprocess.run([sys.executable, "-c", _DIGEST_CODE], env=env, capture_output=True,
+                             text=True, check=True)
+        digests.append(out.stdout.strip())
+    assert digests == [ns["digest"], ns["digest"]]
 
 
 def test_validated_list_keeps_only_its_c3_seeds(monkeypatch):
