@@ -15,6 +15,7 @@ import math
 from scipy import stats
 
 import informed_probability as IP
+from sbp.sampling.informed import COST_RTOL_BELOW, RTOL
 from _summary import Part, md_table
 
 P = Part("informed_probability", "`scripts/informed_probability.py`")
@@ -54,18 +55,29 @@ Nguồn: hằng số của `scripts/informed_probability.py`, cột cấu hình 
 
 
 def sensitivity(rows: list[dict]) -> str:
-    """Relative deviation each two-sided cell detects with probability ~1/2 (normal approximation)."""
-    z = float(stats.norm.isf(float(rows[0]["alpha_cell"]) / 2))
-    cells = [(z * math.sqrt((1 - float(r["p_eq3"])) / (int(r["n"]) * float(r["p_eq3"]))), r)
-             for r in rows if r["setting"] in ("S1", "S2")]
-    cells.sort(key=lambda t: t[0])
-    lo, hi = cells[0], cells[-1]
-    k = sum(dl <= 0.005 for dl, _ in cells)
+    """Relative deviations each two-sided cell detects with probability ~1/2, from exact binomial
+    critical values: the hit count is near its mean n p (1 + delta), so a mean on a critical value
+    k_hi (k_lo) gives power ~1/2 on that side. k_lo = 0 means no decrease is detectable."""
+    cells = []
+    for r in rows:
+        if r["setting"] not in ("S1", "S2"):
+            continue
+        n, p, a = int(r["n"]), float(r["p_eq3"]), float(r["alpha_cell"])
+        m = n * p
+        k_lo, k_hi = float(stats.binom.ppf(a / 2, n, p)), float(stats.binom.isf(a / 2, n, p))
+        cells.append(((k_hi - m) / m, (m - k_lo) / m if k_lo > 0 else None, r))
     name = lambda r: f"{r['setting']}, `d = {r['d']}`, `c/c_min = {r['ratio']}`"
-    return (f"- Độ nhạy: một ô hai phía phát hiện sai lệch tương đối `δ = z·√((1 − p)/(n·p))` với xác suất khoảng 1/2 "
-            f"(`z = {z:.3f}`), gần như chắc chắn khi lệch `2δ`. `δ` đi từ {_pct(lo[0], 2)} ({name(lo[1])}) tới "
-            f"{hi[0] * 100:.0f}% ({name(hi[1])}); {k}/{len(cells)} ô S1, S2 có `δ ≤ 0.5%`. Một công thức sai cùng tỷ lệ ở mọi ô "
-            f"bị cả họ phát hiện khi ô nhạy nhất phát hiện được, nên độ nhạy của họ là `δ` nhỏ nhất.")
+    best = min(cells, key=lambda t: t[0])
+    worst = max(cells, key=lambda t: t[0])
+    k = sum(dm is not None and max(dp, dm) <= 0.005 for dp, dm, _ in cells)
+    no_dec = [r for _, dm, r in cells if dm is None]
+    no_dec_txt = "; ".join(name(r) for r in no_dec) or "không có"
+    return (f"- Độ nhạy (giá trị tới hạn chính xác `k_lo`, `k_hi` của phân phối nhị thức ở mức `α` mỗi ô): một ô phát hiện "
+            f"sai lệch tương đối tăng `δ+ = (k_hi − np)/np` hoặc giảm `δ− = (np − k_lo)/np` với xác suất khoảng 1/2. "
+            f"`δ+` đi từ {_pct(best[0], 2)} ({name(best[2])}) tới {worst[0] * 100:.0f}% ({name(worst[2])}); "
+            f"{k}/{len(cells)} ô S1, S2 phát hiện được sai lệch 0.5% theo cả hai chiều. Ô có `k_lo = 0`, không phát hiện được "
+            f"sai lệch giảm nào: {no_dec_txt}. Một công thức sai cùng tỷ lệ ở mọi ô bị cả họ phát hiện khi ô nhạy nhất "
+            f"phát hiện được, nên độ nhạy của họ là `δ` nhỏ nhất.")
 
 
 def _cells(rows: list[dict], setting: str) -> list[dict]:
@@ -160,13 +172,13 @@ def draws_section(draws: list[dict]) -> str:
 Độ lệch lớn nhất giữa số lần rút đo được và công thức `λ(E)/λ(E∩X)` (direct), `λ(X)/λ(E∩X)` (rejection) là {_pct(worst, 2)}. Ở {exact}/{configs} cấu hình `E ⊂ X`, nên `λ(E∩X)/λ(X)` là giá trị đúng và `direct` cần đúng 1 lần rút; các cấu hình khác dùng ước lượng Monte Carlo. Theo định nghĩa, `auto` dùng `direct` khi `λ(E)/λ(X) < 1` và `rejection` khi ngược lại, nên dự đoán của nó là dự đoán của chế độ được chọn; bảng chỉ kiểm số lần rút đo được khớp dự đoán đó."""
 
 
-SECTION4 = """## 4. Bàn giao cho Informed RRT\\* (TA2) và ablation lấy mẫu (TA4)
+SECTION4 = f"""## 4. Bàn giao cho Informed RRT\\* (TA2) và ablation lấy mẫu (TA4)
 
 - **Cách dùng:** `InformedSampler(problem.start, problem.goal, problem.lo, problem.hi)` dựng một lần cho mỗi bài toán. Mỗi vòng lặp gọi `sample(rng, c_best, mode)` với rng của planner.
 - **Trước lời giải đầu** (`c_best = ∞`) và ở chế độ `uniform`, `InformedRRTStar._sample` nên gọi `super()._sample()`. Cây khi đó giống hệt RRT\\* cùng seed, kể cả khi RRT\\* có goal bias hoặc rút mẫu đều theo cách khác.
 - **`n_samples`** đếm số lần gọi `_sample()`, kể cả trước lời giải đầu. Tổng số lần rút bên trong (`sampler.draws`) ghi vào `extra["sampler_draws"]`; vì trước lời giải đầu `_sample()` gọi `super()._sample()` mà không qua sampler, bộ đếm này chỉ tính các lần rút sau lời giải đầu. Ablation cần so số lần rút trên số mẫu **sau** lời giải đầu, hoặc ghi cả hai bộ đếm.
 - **Ba chế độ** `direct`, `rejection`, `auto` cho cùng phân bố trên `E ∩ X` (Mệnh đề 3), nên ablation A3 so được thuần túy chi phí lấy mẫu; `uniform` (= RRT\\*) là đối chứng, lấy mẫu trên cả `X`.
-- **Đầu vào:** chi phí nhỏ hơn `c_min` quá dải làm tròn (tương đối `10⁻⁹`), kể cả `−∞`, và start/goal ngoài bản đồ đều báo `ValueError`; chế độ `uniform` bỏ qua chi phí."""
+- **Đầu vào:** chi phí nhỏ hơn `c_min` quá dải làm tròn (tương đối `{COST_RTOL_BELOW:g}`, bằng nửa dung sai `{RTOL:g}` của phép kiểm thành viên), kể cả `−∞`, và start/goal ngoài bản đồ đều báo `ValueError`; chế độ `uniform` bỏ qua chi phí."""
 
 SECTION5 = """## 5. Giới hạn
 
