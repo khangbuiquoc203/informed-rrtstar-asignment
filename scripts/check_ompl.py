@@ -3,7 +3,9 @@
 For 4 instances x 3 OMPL planners x 2 seeds it runs OMPLPlanner and verifies the claims of
 reports/ompl/theory.md:
 
-  P1 n_state_checks = state-callback checks + checks inside motion checks
+  P1 n_state_checks = state-callback checks + checks inside motion checks, where the checks of
+     each motion are recounted independently: a separate checker scans the motion's points
+     p_i = (1 - i/k) a + (i/k) b, i = 1..k, one at a time and stops at the first invalid one
   P2 n_motion_checks = motion checks requested by OMPL
   P3 every state-callback state other than start/goal is either the first state of the next
      motion check (RRT-Connect's goal tree: isValid(new) && checkMotion(new, near)) or invalid
@@ -60,8 +62,20 @@ def _valid(p, path):
             and all(c.is_motion_valid(path[i], path[i + 1]) for i in range(len(path) - 1)))
 
 
+def sequential_checks(ref: CollisionChecker, a, b) -> int:
+    """Checks a sequential scan of the motion a -> b spends (first invalid index, or k)."""
+    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    k = ref.n_points(a, b)
+    for i in range(1, k + 1):
+        t = i / k
+        if not ref.is_state_valid((1.0 - t) * a + t * b):
+            return i
+    return k
+
+
 def instrumented_run(p, name, seed, blind=False):
     chk = CollisionChecker(p, _delta(p))
+    ref = CollisionChecker(p, _delta(p))          # independent recount, its counters unused
     events, tally = [], {"motion_checks": 0}
     state_fn, motion_fn = chk.is_state_valid, chk.is_motion_valid
 
@@ -71,9 +85,9 @@ def instrumented_run(p, name, seed, blind=False):
         return ok
 
     def motion(a, b):
-        before = chk.n_state_checks
         ok = True if blind else motion_fn(a, b)
-        tally["motion_checks"] += chk.n_state_checks - before
+        if not blind:
+            tally["motion_checks"] += sequential_checks(ref, a, b)
         events.append(("M", np.array(a), ok))
         return ok
 
