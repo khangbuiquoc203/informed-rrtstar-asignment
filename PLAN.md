@@ -70,12 +70,13 @@ Trọng Anh: FCITLite, profiling ──► mục Extensions
 | QK2 | `src/sbp/env/collision.py` | `CollisionChecker`: đếm check, kiểm tra cạnh theo `delta`, bản batch | `tests/test_collision.py` qua |
 | QK3 | `src/sbp/env/generators.py`, `configs/envs.yaml` | C1, C2, C3, `maze_2d`, `get_problem`, `list_problems` | Cùng seed → cùng bản đồ; start/goal hợp lệ |
 | QK4 | `src/sbp/ds/kdtree.py` | `KDTree` (leaf bucket), `BruteForceNN` | Trùng brute-force trên 10⁴ điểm, d = 2, 4 |
-| QK5 | `src/sbp/baselines/ompl_planners.py`, `scripts/validate_c3.py` | Wrapper OMPL RRTConnect / RRTstar / InformedRRTstar; lọc seed C3 giải được | Trả `Result` đúng, đếm check qua QK2 |
-| QK6 | `scripts/ablation_nn.py`, `scripts/plot_envs.py` | Ablation A1 (kd-tree vs brute-force), Hình 1 | `reports/ablation_nn/`, `reports/envs/` |
+| QK5 | `src/sbp/baselines/ompl_planners.py`, `src/sbp/env/certificate.py`, `src/sbp/env/cstar.py` | Wrapper OMPL RRTConnect / RRTstar / InformedRRTstar; chứng chỉ khả thi cho seed C3 (độc lập planner, không lọc bằng planner); `c*` dạng đóng cho C1, C2, maze | Trả `Result` đúng, đếm check qua QK2 |
+| QK6 | `scripts/ablation_nn.py`, `scripts/plot_envs.py` | Ablation A1 (kd-tree vs brute-force), Hình 1 | `reports/kdtree/`, `reports/envs/` |
 | QK7 | `report/sections/01_intro.tex`, `02_problem.tex`, phần kd-tree của `04_analysis.tex` | Viết | Biên dịch được |
 
-- **Đã có:** QK1 — `src/sbp/core/types.py` (`Box`, `Problem`, `Result`, `Planner`, `check_result`); QK2 — `src/sbp/env/collision.py` (`CollisionChecker`: đếm check, kiểm tra cạnh theo `delta`, bản batch bằng gọi tuần tự); QK3 — `src/sbp/env/generators.py`, `configs/envs.yaml` (C1, C2, C3, `maze_2d`, `get_problem`, `list_problems`; seed C3 tạm thời, chưa kiểm khả thi). Báo cáo `reports/core_env/summary.md` (mục 1–2: bài toán hình thức, cận dưới c_min, bất biến của kết quả, bộ kiểm tra va chạm, môi trường và chứng minh; mục 3: kiểm chứng số; mục 6 là đề xuất, chờ nhóm duyệt); giải thích từng bước ở `docs/prove_core_env_step_by_step.md`.
-- **Còn lại:** kiểm tra khả thi cho seed C3 (PR riêng); công thức `c*` của C1, C2 và phần hình học informed của các môi trường (PR sau); rồi QK4–QK7.
+- **Đã có:** QK1 — `src/sbp/core/types.py` (`Box`, `Problem`, `Result`, `Planner`, `check_result`); QK2 — `src/sbp/env/collision.py` (`CollisionChecker`: đếm check, kiểm tra cạnh theo `delta`, bản batch bằng gọi tuần tự); QK3 — `src/sbp/env/generators.py`, `configs/envs.yaml` (C1, C2, C3, `maze_2d`, `get_problem`, `list_problems`). Báo cáo `reports/core_env/summary.md` (mục 1–2: bài toán hình thức, cận dưới c_min, bất biến của kết quả, bộ kiểm tra va chạm, môi trường và chứng minh; mục 3: kiểm chứng số; mục 6 là đề xuất, chờ nhóm duyệt); giải thích từng bước ở `docs/prove_core_env_step_by_step.md`.
+- **Branch `feat/kdtree-ompl` (QK4–QK6):** `src/sbp/ds/kdtree.py`; `src/sbp/baselines/ompl_planners.py` (mọi check của OMPL đi qua `CollisionChecker`; job `ompl` riêng trong CI); `src/sbp/env/certificate.py` (mọi seed C3 trong `configs/envs.yaml` được chứng nhận khả thi), `src/sbp/env/cstar.py` (`c*` dạng đóng); ablation A1 và Hình 1. Báo cáo `reports/kdtree/`, `reports/ompl/`, `reports/envs/` (`theory.md` viết tay, `summary.md` sinh từ bảng).
+- **Còn lại:** QK7.
 - **Giao cho:** cả nhóm `Problem`, `CollisionChecker`, `get_problem` (QK1–QK3); Hoàng Anh `KDTree` (QK4); Kiều Ngân `OMPLPlanner` để chạy qua runner (QK5).
 
 #### Hoàng Anh — RRT\*
