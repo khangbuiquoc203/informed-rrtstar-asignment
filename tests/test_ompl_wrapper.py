@@ -141,3 +141,13 @@ def test_n_nodes_positive(name):
     kw = {"time_budget": 1.0} if name == "RRTConnect" else {"max_samples": 200}
     _, res, _ = _solve(name, p, 4, **kw)
     assert res.n_nodes > 0
+
+
+def test_rrtconnect_t_first_is_solve_time():
+    # t_first is taken when OMPL's solve returns, not after copying the path and the tree out.
+    p = gen.get_problem("C1_gap0.03_s100")
+    _, res, _ = _solve("RRTConnect", p, 2, time_budget=5.0)
+    assert res.success
+    assert res.trace[0][0] == res.t_first and res.trace[0][2] == res.checks_first
+    assert 0 < res.t_first < res.time_total
+    assert res.checks_first == res.n_state_checks

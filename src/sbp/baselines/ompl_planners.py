@@ -60,9 +60,10 @@ class OMPLPlanner:
     ``OMPLPlanner(problem, checker, rng, *, name="RRTConnect", range=None)``;
     ``solve(time_budget=None, max_samples=None) -> Result``.
 
-    - RRTConnect stops at its first solution: ``trace = [(t, -1, checks, cost)]`` and
+    - RRTConnect stops at its first solution: ``trace = [(t, -1, checks, cost)]`` with ``t``
+      taken when OMPL's ``solve`` returns (before the path and tree are copied out), and
       ``n_samples = -1`` (OMPL's RRT-Connect exposes no iteration count), so it needs a
-      ``time_budget``.
+      ``time_budget``; ``max_samples`` is ignored for it.
     - RRTstar / InformedRRTstar run until the budget: one trace row per decrease of the best
       cost, ``n_samples`` = iterations (one sample each); ``max_samples`` stops after exactly
       that many iterations.
@@ -71,6 +72,7 @@ class OMPLPlanner:
     - ``Result.seed`` is the seed handed to OMPL (drawn from ``rng``, also in
       ``extra['ompl_seed']``); the runner keeps its own run seed. ``Result.planner`` is
       ``'OMPL-' + name`` so OMPL's RRT* is never confused with the project's.
+    - ``solve`` sets OMPL's log level to ``LOG_NONE``; the setting is process-wide.
     """
 
     def __init__(self, problem: Problem, checker: CollisionChecker,
@@ -167,6 +169,8 @@ class OMPLPlanner:
             return time_budget is not None and time.perf_counter() - t0 >= time_budget
 
         ss.solve(ob.PlannerTerminationCondition(stop))
+        t_solved = time.perf_counter() - t0
+        n_state_solved = chk.n_state_checks - s0
         success = bool(ss.haveExactSolutionPath())
 
         path = np.zeros((0, d))
@@ -186,7 +190,9 @@ class OMPLPlanner:
         if not success:
             trace = []
         elif not optimizing:
-            trace = [(time_total, -1, n_state, cost)]
+            trace = [(t_solved, -1, n_state_solved, cost)]
+        elif not trace:      # not expected (the stop condition reads bestCost after every iteration)
+            trace = [(t_solved, n_samples, n_state_solved, cost)]
         else:
             # the final path is the best solution; keep the last row equal to its length
             t_last, s_last, c_last, _ = trace[-1]
