@@ -48,6 +48,9 @@ def cert_section(cert: list[dict]) -> str:
                      f"{sum(float(r['seconds']) for r in g):.2f}"])
     worst = sorted((r for r in cert if r["certified"] == "True"), key=lambda r: -float(r["ratio"]))[:3]
     n_ok = sum(r["certified"] == "True" for r in cert)
+    cl = sorted((float(r["min_clearance"]), r["problem"]) for r in cert if r["certified"] == "True")
+    clear_min, clear_name = cl[0]
+    clear_med = statistics.median(v for v, _ in cl)
     return f"""### 4.1 Mệnh đề 1, Hệ quả 1: chứng chỉ khả thi của C3
 
 Nguồn: `tables/c3_certificates.csv` (một dòng mỗi instance: `upper_bound` = U, `ratio` = U / c_min).
@@ -56,7 +59,8 @@ Nguồn: `tables/c3_certificates.csv` (một dòng mỗi instance: `upper_bound`
 
 - {n_ok}/{len(cert)} instance được chứng nhận, nên mọi instance C3 dùng trong thí nghiệm đều khả thi (Mệnh đề 1). Một lần thất bại của planner trên C3 vì vậy là thất bại của planner, không phải của bản đồ.
 - U/c_min lớn nhất: {", ".join(f"`{r['problem']}` ({float(r['ratio']):.4f})" for r in worst)}. Theo Hệ quả 1, trên các instance này khoảng chứa gap rộng nhất. Ví dụ, với instance có U/c_min = ρ, một lời giải dài đúng U có gap thật trong `[0, ρ − 1]`.
-- U là cận trên của `c*` từ một đường lưới đã rút gọn, không phải `c*`. Hệ quả 1 dùng U để chặn gap từ dưới."""
+- U là cận trên của `c*` từ một đường lưới đã rút gọn, không phải `c*`. Hệ quả 1 dùng U để chặn gap từ dưới.
+- Khoảng hở chính xác (Bổ đề 2b) của các đường chứng nhận: nhỏ nhất {clear_min:.6f} (`{clear_name}`), trung vị {clear_med:.4f}. Lớn hơn sai số làm tròn nhiều bậc, nên cảnh báo làm tròn của Bổ đề 1 không áp dụng cho các đường này."""
 
 
 def cstar_section(cs: list[dict]) -> str:
@@ -71,12 +75,13 @@ def cstar_section(cs: list[dict]) -> str:
     above = all(float(r["cstar"]) > float(r["c_min"]) for r in cs)
     return f"""### 4.2 Mệnh đề 3–5: c* dạng đóng
 
-Nguồn: `tables/cstar_closed_form.csv`. Cột "chênh lệch" là `max |công thức − độ dài đường chạm góc|`; cột cuối là số đường chứng kiến (dời góc `margin`) có mọi đoạn qua cả `segment_free` và `is_motion_valid`.
+Nguồn: `tables/cstar_closed_form.csv`. Cột "chênh lệch" là `max |công thức − độ dài đường chạm góc|`: đó chỉ là phép kiểm nhất quán, vì công thức và đường chạm góc dùng chung cách đọc góc vật cản (với maze, công thức chính là độ dài đường đó). Cột cuối là số đường chứng kiến (dời góc `margin`) có mọi đoạn qua cả `segment_free` và `is_motion_valid`.
 
 {md_table(["lớp", "số instance", "c* nhỏ nhất", "c* lớn nhất", "chênh lệch", "đường chứng kiến hợp lệ"], rows)}
 
 - Công thức đóng trùng độ dài đường chạm góc ở mọi instance, tới 9 chữ số thập phân mà bảng ghi; đường dời góc khả thi ở mọi instance, đúng phần cận trên (Bổ đề 4) của Mệnh đề 3–5.
 - maze: `c* = {float(maze[0]['cstar']):.9f}` (Mệnh đề 5).
+- Kiểm độc lập tính tối ưu: unit test `test_closed_form_matches_independent_visibility_graph` dựng visibility graph qua các góc hộp dời ra ngoài `1e-7` (không dùng mã của `cstar.py`, mọi cạnh kiểm bằng `segment_free`) và yêu cầu `c* ≤ VG ≤ c* + 1e-6` trên mọi instance; dời một góc `1e-3` làm test thất bại ở mọi instance.
 - `c* > c_min` ở mọi instance: {"có" if above else "KHÔNG"} (không instance nào có đường thẳng start–goal khả thi)."""
 
 
@@ -144,7 +149,7 @@ Cho phần planner và thí nghiệm:
 
 SECTION6 = """## 6. Giới hạn
 
-- **Chứng chỉ chỉ chính xác trên số thực.** Phép kiểm đoạn–hộp làm tròn hai phép chia mỗi trục; một đoạn cách mặt hộp cỡ sai số làm tròn có thể bị phân loại sai (Bổ đề 1). Phần này không đo khoảng hở của các đường đã chứng nhận.
+- **Chứng chỉ chỉ chính xác trên số thực.** Phép kiểm đoạn–hộp làm tròn hai phép chia mỗi trục; một đoạn cách mặt hộp cỡ sai số làm tròn có thể bị phân loại sai (Bổ đề 1). Với các instance hiện có, khoảng hở đo được của mọi đường chứng nhận lớn hơn nhiều (mục 4.1); một instance mới cần xem lại cột `min_clearance`.
 - **Chứng chỉ một chiều** (Mệnh đề 2(a)): một instance C3 mới không được chứng nhận thì chưa kết luận được gì; lưới mịn hơn có thể chứng nhận được.
 - **`c*` chỉ biết cho các lớp 2-D.** Trên C3, gap chỉ có khoảng chứa của Hệ quả 1. Khoảng này rộng khi U/c_min lớn (mục 4.1).
 - **Mô hình mật độ sau lọc là xấp xỉ**: bước bỏ hộp gần start, goal phụ thuộc vị trí hộp, mô hình không tính điều này (Mệnh đề 8).

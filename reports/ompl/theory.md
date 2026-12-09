@@ -17,7 +17,7 @@ OMPL hỏi tính hợp lệ qua đúng hai cửa **[mã OMPL]**: `SpaceInformati
 
 *Chứng minh.* Bộ đếm của `CollisionChecker` chỉ đổi trong ba hàm: `is_state_valid` cộng 1 vào `n_state_checks`; `is_motion_valid` cộng số trạng thái đã đánh giá vào `n_state_checks` và 1 vào `n_motion_checks`; `is_motion_valid_batch` tương đương các lần gọi đơn (core_env, Mệnh đề 9). Trong `solve`, chỉ có hai hàm gọi lại kể trên gọi vào checker, và chúng gọi `is_state_valid` đúng một lần, `is_motion_valid` đúng một lần cho mỗi lần OMPL hỏi. Hàm dừng (`PlannerTerminationCondition`) chỉ *đọc* `n_state_checks` để ghi trace. `Result` ghi hiệu của bộ đếm giữa đầu và cuối `solve`, nên các lần dùng checker trước đó không bị tính vào. ∎
 
-Hệ quả: số check của OMPL và của planner nhóm cùng một định nghĩa, cùng lưới điểm trên mỗi cạnh, cùng quy tắc dừng sớm. Hai planner khác nhau ở số cạnh và độ dài cạnh chúng yêu cầu kiểm, tức ở thuật toán, chứ không ở cách đếm. Mệnh đề 1 được kiểm trên mọi lần chạy ở mục 3.1 (claim P1, P2), bằng cách ghi lại từng lần gọi của OMPL và cộng độc lập.
+Hệ quả: số check của OMPL và của planner nhóm cùng một định nghĩa, cùng lưới điểm trên mỗi cạnh, cùng quy tắc dừng sớm. Hai planner khác nhau ở số cạnh và độ dài cạnh chúng yêu cầu kiểm, tức ở thuật toán, chứ không ở cách đếm. Mệnh đề 1 được kiểm trên mọi lần chạy ở mục 3.1 (claim P1, P2), bằng cách ghi lại từng lần gọi của OMPL; số check của mỗi lần kiểm cạnh được đếm lại độc lập bằng một checker riêng, quét tuần tự từng điểm `p_1, …, p_k` và dừng ở điểm không hợp lệ đầu tiên, rồi cộng với số lần gọi state callback và so với bộ đếm.
 
 **Mệnh đề 2 (vì sao không dùng validator mặc định của OMPL).** Validator mặc định `DiscreteMotionValidator`, với độ phân giải đặt bằng `δ / (đường kính không gian)`, kiểm cùng tập điểm `{p_1, …, p_k}` như `is_motion_valid` nhưng theo thứ tự khác **[mã OMPL]**: `p_k = s2` trước, rồi các điểm trong theo kiểu chia đôi (giữa đoạn trước, rồi giữa từng nửa, …). Khi đó:
 
@@ -50,7 +50,7 @@ Claim P5 (mục 3.1) kiểm điều này cho RRT-Connect trong một tiến trì
 
 *Chứng minh.* (a) Theo quy tắc thêm dòng; `bestCost()` là chi phí tốt nhất hiện có. (b) Mỗi vòng lặp được theo sau bởi một lần gọi hàm dừng. (c) Đã nêu. ∎
 
-Hàm dừng chạy trong Python ở mỗi vòng lặp nên làm OMPL chậm đi; chi phí này nằm trong thời gian đo của OMPL. Các bảng của phần này không đo chi phí đó (xem mục 5).
+Hàm dừng chạy trong Python ở mỗi vòng lặp của cả ba planner (với RRT-Connect nó chỉ đọc đồng hồ, không đọc `bestCost()`), nên làm OMPL chậm đi; chi phí này nằm trong thời gian đo của OMPL, cộng thêm vào chi phí gọi Python ở mỗi lần kiểm trạng thái và kiểm cạnh. Các bảng của phần này không đo chi phí đó (xem mục 5).
 
 **Quy ước `Result` của `OMPLPlanner`.**
 
@@ -61,6 +61,6 @@ Hàm dừng chạy trong Python ở mỗi vòng lặp nên làm OMPL chậm đi;
 | `path`, `cost` | đường thô của OMPL (không làm mượt), hai đầu mút được đặt đúng bằng start, goal khi lệch không quá `1e-6`; `cost` = độ dài Euclid |
 | `n_samples` | RRT\*, Informed RRT\*: số vòng lặp (mỗi vòng một mẫu); RRT-Connect: `-1` (OMPL không công bố số vòng lặp) |
 | `n_nodes` | số đỉnh trong `PlannerData` sau khi chạy (cả hai cây với RRT-Connect) |
-| `trace` | RRT-Connect: một dòng `(time_total, −1, n_state_checks, cost)`; RRT\*: Mệnh đề 3 |
+| `trace` | RRT-Connect: một dòng `(t, −1, n_state_checks, cost)` với `t` đo ngay khi `solve` của OMPL trả về, trước khi chép đường và cây ra (nên `t_first < time_total`); RRT\*: Mệnh đề 3 |
 | `seed` | seed đưa cho OMPL (cũng ở `extra["ompl_seed"]`); runner giữ seed của lần chạy riêng |
 | `extra["range"]` | bước mở rộng thực tế; mặc định của OMPL (0) nghĩa là OMPL tự chọn theo kích thước không gian |

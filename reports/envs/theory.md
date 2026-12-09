@@ -12,11 +12,15 @@ C3 sinh hộp ngẫu nhiên nên không có gì bảo đảm instance có lời 
 
 *Chứng minh.* Điểm `a + t(b − a)`, `t ∈ [0, 1]`, thuộc hộp khi và chỉ khi với mọi trục `i`: `lo_i ≤ a_i + t·d_i ≤ hi_i`, với `d_i = b_i − a_i`. Nếu `d_i = 0`, điều kiện không phụ thuộc `t`: hoặc đúng với mọi `t` (khi `lo_i ≤ a_i ≤ hi_i`), hoặc không với `t` nào, và mã trả về `False` ngay trong trường hợp sau. Nếu `d_i ≠ 0`, điều kiện tương đương `t ∈ [min(u, v), max(u, v)]` với `u = (lo_i − a_i)/d_i`, `v = (hi_i − a_i)/d_i`. Đoạn cắt hộp khi và chỉ khi giao của `[0, 1]` với mọi khoảng đó khác rỗng; mã giữ giao `[t0, t1]` và trả về `False` đúng khi `t0 > t1`. Các khoảng đều đóng nên chạm (giao là một điểm) được tính là cắt. `segment_free`: `X` lồi, nên đoạn nằm trong `X` khi và chỉ khi hai đầu mút nằm trong `X`; cộng với việc không cắt hộp nào là đúng định nghĩa `[a, b] ⊂ X_free`. ∎
 
-Bổ đề 1 chính xác trên số thực. Trên máy, `u` và `v` bị làm tròn (hai phép chia mỗi trục), nên một đoạn chỉ cách mặt hộp cỡ sai số làm tròn có thể bị phân loại sai. Đường chứng nhận không có lý do nằm sát vật cản tới mức đó (tâm ô cách mọi vật cản ít nhất nửa cạnh ô), nhưng phần này không chứng minh điều đó cho các đoạn sau khi rút gọn.
+Bổ đề 1 chính xác trên số thực. Trên máy, `u` và `v` bị làm tròn (hai phép chia mỗi trục), nên một đoạn chỉ cách mặt hộp cỡ sai số làm tròn có thể bị phân loại sai. Tâm ô cách mọi vật cản ít nhất nửa cạnh ô, nhưng điều đó không tự chuyển sang các đoạn sau khi rút gọn. Vì vậy khoảng hở của từng đường chứng nhận được tính chính xác (`path_clearance`, Bổ đề 2b) và báo ở mục 4.1: nếu nó lớn hơn hẳn sai số làm tròn thì cảnh báo này không áp dụng cho đường đó.
 
 **Bổ đề 2 (đoạn giữa hai ô kề).** Nếu hai ô đóng `C`, `C'` kề nhau (chỉ số lệch nhau không quá 1 trên mọi trục) thì đoạn nối hai tâm nằm trong `C ∪ C'`. Nếu điểm `x` thuộc ô `C` thì đoạn nối `x` với tâm của `C` nằm trong `C`.
 
 *Chứng minh.* Gọi `m`, `m'` là hai tâm, `h` là vector cạnh ô; `m' − m = e ⊙ h` với `e ∈ {−1, 0, 1}^d`. Điểm `m + t·(e ⊙ h)` lệch khỏi `m` không quá `t·h_i ≤ h_i/2` trên trục `i` khi `t ≤ 1/2`, nên thuộc `C`; đối xứng, điểm đó thuộc `C'` khi `t ≥ 1/2`. Phần sau: ô là tập lồi. ∎
+
+**Bổ đề 2b (khoảng cách đoạn–hộp chính xác).** `segment_box_distance(a, b, lo, hi)` trả về `min_{t ∈ [0,1]} dist(a + t(b − a), [lo, hi])`.
+
+*Chứng minh.* `dist(x, [lo, hi])² = Σ_i g_i(x)²` với `g_i(x) = max(0, lo_i − x_i, x_i − hi_i)`. Trên đoạn, `x_i(t)` affine nên `g_i(x(t))` affine trên từng khoảng giữa các điểm `t` mà `x_i(t) = lo_i` hoặc `hi_i`; hợp tất cả các điểm đó với `{0, 1}` chia `[0, 1]` thành các khúc mà trên mỗi khúc mọi `g_i` đều affine, dạng `u_i + v_i t` (dấu của `x_i − lo_i`, `x_i − hi_i` không đổi trong khúc, nên lấy tại trung điểm). Tổng bình phương là hàm bậc hai lồi `Σ (u_i + v_i t)²`, cực tiểu tại `t = −(u·v)/(v·v)` (hoặc bất kỳ đâu nếu `v = 0`), kẹp vào khúc. Cực tiểu trên `[0, 1]` là cực tiểu của các cực tiểu từng khúc. Khi đoạn cắt hộp (Bổ đề 1), hàm trả về đúng 0. ∎
 
 **Mệnh đề 1 (chứng chỉ đúng).** Nếu `certify` trả về `certified = True` thì `path` là một đường gấp khúc từ `x_start` tới `x_goal` nằm trong `X_free`, và `U = length ≥ c*`. Vậy instance khả thi.
 
