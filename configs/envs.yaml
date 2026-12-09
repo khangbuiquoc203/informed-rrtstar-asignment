@@ -25,10 +25,12 @@ C2:
   report_seeds: [100, 101, 102, 103, 104]
 
 # C3: random boxes in [0, 100]^d.
-# The C3 seeds are provisional: feasibility has not been checked yet. `validated` stays empty
-# until a feasibility check fills it in; until then every listed seed is used.
+# Every C3 seed below has an exact feasibility certificate (scripts/certify_c3.py, table
+# reports/envs/tables/c3_certificates.csv); `validated` lists the certified seeds of each dim.
 C3:
   dims: [3, 4]
   tune_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
   report_seeds: [100, 101, 102, 103, 104, 105, 106, 107, 108, 109]
-  validated: {3: [], 4: []}
+  validated:
+    3: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109]
+    4: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109]
