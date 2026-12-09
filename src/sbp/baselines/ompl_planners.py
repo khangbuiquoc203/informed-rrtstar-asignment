@@ -22,8 +22,9 @@ Seeding: OMPL has one process-wide RNG seeder. ``solve`` draws a seed from the i
 
 Cost-time trace: OMPL's intermediate-solution callback cannot be bound from Python (its
 argument type is not converted), so the planner's termination condition, called once per
-iteration, reads ``bestCost()`` and appends a trace row whenever it decreases. This costs a
-few percent of the iterations (4-9 % measured) and is part of OMPL's measured time.
+iteration, reads ``bestCost()`` and appends a trace row whenever it decreases. This Python
+call per iteration slows OMPL down and is part of OMPL's measured time; its size is not part
+of the reported tables (reports/ompl/summary.md, section 5).
 
 OMPL is imported when a planner is built, so this module can be imported (and registered by
 the runner) on machines without OMPL; OMPL's Python package exists for Linux only.
