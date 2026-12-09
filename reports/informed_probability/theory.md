@@ -76,6 +76,8 @@ với đẳng thức khi và chỉ khi `λ(E(c) \ X) = 0`.
 
 *Hệ quả 3 (`E(c)` tràn khỏi bản đồ).* Khi `λ(E \ X) > 0`, Eq. 3 chỉ là cận trên và có thể lớn hơn 1. Khi đó nó không còn mô tả xác suất. Trên bản đồ buộc đi vòng, `c_best` lớn so với `c_min`, `E(c_best)` phủ phần lớn `X`, và lấy mẫu informed gần như không khác lấy mẫu đều.
 
+*Nhận xét (kiểm `E(c) ⊂ X`).* Với `X = [lo, hi]` là hộp, `E ⊂ X` khi và chỉ khi hộp bao song song trục của `E` nằm trong `X`. Viết `E = {m + C·L·u : ‖u‖ ≤ 1}`, `L = diag(a, b, …, b)`. Khi đó `max_{x∈E} (x − m)_i = max_{‖u‖≤1} ⟨L·Cᵀe_i, u⟩ = ‖L·Cᵀe_i‖` (Cauchy–Schwarz, đạt tại `u = L·Cᵀe_i/‖L·Cᵀe_i‖`), nên nửa bề rộng theo trục `i` là `√(Σ_j C_ij²·r_j²)` với `r = (a, b, …, b)`. Cận `Σ_j |C_ij|·r_j` (bất đẳng thức tam giác) chỉ đúng bằng giá trị này khi mỗi hàng của `C` có một phần tử khác 0, tức trục của `E` song song trục tọa độ (S1, S2). Ở S3, tiêu điểm nằm trên đường chéo, nên cận đó có thể báo "tràn" cho một `E` thật ra nằm gọn trong `X`.
+
 *Kiểm chứng:* `tables/informed_probability.csv` (mục 3.1–3.3), Hình 5.
 
 **Mệnh đề 5 (kỳ vọng số lần rút của từng chế độ).** Mỗi lần rút là một phép thử độc lập, thành công với xác suất `q`. Số lần rút tới mẫu được nhận đầu tiên có phân phối hình học với kỳ vọng `1/q`:
@@ -86,7 +88,9 @@ rejection:  q = λ(E ∩ X)/λ(X)   →  E[N] = λ(X)/λ(E ∩ X)
 auto:       E[N] = min(λ(E), λ(X)) / λ(E ∩ X).
 ```
 
-*Chứng minh.* Các lần rút độc lập cùng phân bố. Xác suất thành công của `direct` là xác suất một điểm đều trên `E` nằm trong `X`, của `rejection` là xác suất một điểm đều trên `X` nằm trong `E`. Kỳ vọng của phân phối hình học là `1/q`. Hai kỳ vọng có cùng mẫu số, nên `direct` rẻ hơn khi và chỉ khi `λ(E) < λ(X)`. Đó là quy tắc của `auto`, và cũng là quy tắc của `PathLengthDirectInfSampler` trong OMPL. ∎
+*Chứng minh.* Các lần rút độc lập cùng phân bố. Xác suất thành công của `direct` là xác suất một điểm đều trên `E` nằm trong `X`, của `rejection` là xác suất một điểm đều trên `X` nằm trong `E`. Kỳ vọng của phân phối hình học là `1/q`. Hai kỳ vọng có cùng mẫu số, nên `direct` cần ít lần rút hơn khi và chỉ khi `λ(E) < λ(X)`. Đó là quy tắc của `auto`, và cũng là quy tắc của `PathLengthDirectInfSampler` trong OMPL. ∎
+
+Mệnh đề 5 so **số lần rút**. Thời gian một lần rút của hai chế độ khác nhau và phụ thuộc cách cài đặt, nên `auto` tối ưu theo số lần rút, chưa chắc theo thời gian.
 
 **Độ phức tạp:**
 - dựng `C` (một SVD `d × d`) tốn `O(d³)`, một lần cho mỗi bài toán;
@@ -97,7 +101,7 @@ Sau lời giải đầu, `direct` có `E[N] = 1` khi `E ⊂ X`. Còn `rejection`
 *Kiểm chứng:* `tables/sampler_draws.csv` (mục 3.4), `test_expected_draws`.
 
 **Nhận xét (làm tròn khi `c_best → c_min`).**
-- **Chi phí dưới `c_min`:** chi phí tính bằng số thực dấu phẩy động của một đường gồm các đoạn thẳng hàng có thể nhỏ hơn `c_min` vài ulp. Khi đó `c² − c_min² < 0` và `√` cho NaN. Vì vậy bán trục ngang được chặn: `b = √max(c² − c_min², 0)/2`.
+- **Chi phí dưới `c_min`:** chi phí tính bằng số thực dấu phẩy động của một đường gồm các đoạn thẳng hàng có thể nhỏ hơn `c_min` vài ulp. Khi đó `c² − c_min² < 0` và `√` cho NaN. Vì vậy, trong dải làm tròn `[c_min·(1 − 10⁻⁹), c_min]`, bán trục ngang được chặn: `b = √max(c² − c_min², 0)/2`. Chi phí thấp hơn dải đó không thể là chi phí của một đường thật (Hệ quả 1 của `core_env`: `c_best ≥ c* ≥ c_min`), nên là lỗi ghi sổ; sampler báo lỗi thay vì lấy mẫu trên một tập sai.
 - **Mẫu trên đoạn suy biến:** với `b = 0` hoặc rất nhỏ, mẫu nằm trên (hoặc sát) đoạn `s–g`, nơi `f(x) = c_min` về mặt toán. Nhưng `f` tính bằng số thực có thể vượt `c` khoảng hai ulp. Phép kiểm thành viên vì thế dùng `f(x) ≤ c·(1 + 10⁻¹²)`, một dung sai nhỏ hơn mọi sai khác có nghĩa về chi phí.
 - **Rejection khi `c = c_min`:** `λ(E) = 0`, nên `q = 0` (hoặc cực nhỏ với dung sai) và `E[N] = ∞`. Chế độ `rejection` vì thế dừng và báo lỗi sau một số lần rút giới hạn, thay vì lặp vô hạn hoặc lặng lẽ đổi sang chế độ khác.
 - **Trong các instance của dự án:** `c_best ≥ c* ≥ c_min` (`reports/core_env/theory.md`, Hệ quả 1). Trường hợp `c_best ≈ c_min` chỉ xảy ra khi đoạn `s–g` gần như tự do. Các lớp môi trường được dựng để đoạn này bị vật cản chặn, nên các xử lý trên chỉ là phòng ngừa.

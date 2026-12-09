@@ -10,6 +10,10 @@ Usage:
 
 from __future__ import annotations
 
+import math
+
+from scipy import stats
+
 import informed_probability as IP
 from _summary import Part, md_table
 
@@ -41,9 +45,27 @@ Nguồn: hằng số của `scripts/informed_probability.py`, cột cấu hình 
   - S1, S2: kiểm định nhị thức chính xác hai phía, H0: `p = p_Eq3`, Bonferroni cho {len(IP.DIMS) * len(IP.RATIOS)} ô với mức họ `{IP.ALPHA_FAMILY}`, tức `α = {rows[0]["alpha_cell"]}` mỗi ô;
   - S3: kiểm định một phía `p_mc > p_Eq3`, tự động đạt khi `p_Eq3 ≥ 1`.
 
+  Mỗi thiết lập là một họ kiểm định; tính cả ba thiết lập, xác suất báo động giả không quá `{3 * IP.ALPHA_FAMILY:.4g}`.
+{sensitivity(rows)}
+
   Khoảng tin cậy Clopper–Pearson 95%.
-- Số lần rút (mục 3.4): `d ∈ {{{", ".join(str(d) for d in IP.DRAW_DIMS)}}}`, `c/c_min ∈ {{{", ".join(str(r) for r in IP.DRAW_RATIOS)}}}`, miền S3; mỗi dòng {draws[0]["k"]} mẫu được nhận. `λ(E ∩ X)/λ(X)` ước lượng bằng {IP.DRAW_VOL_N} điểm, ngưỡng lệch {IP.DRAW_TOLERANCE:.0%}.
+- Số lần rút (mục 3.4): `d ∈ {{{", ".join(str(d) for d in IP.DRAW_DIMS)}}}`, `c/c_min ∈ {{{", ".join(str(r) for r in IP.DRAW_RATIOS)}}}`, miền S3; mỗi dòng {draws[0]["k"]} mẫu được nhận. `λ(E ∩ X)/λ(X)` bằng đúng `λ(E)/λ(X)` khi `E ⊂ X`, ngược lại ước lượng bằng {IP.DRAW_VOL_N} điểm; ngưỡng lệch {IP.DRAW_TOLERANCE:.0%}.
 - Bảng tất định: chạy lại cho cùng file từng byte (cùng phiên bản numpy)."""
+
+
+def sensitivity(rows: list[dict]) -> str:
+    """Relative deviation each two-sided cell detects with probability ~1/2 (normal approximation)."""
+    z = float(stats.norm.isf(float(rows[0]["alpha_cell"]) / 2))
+    cells = [(z * math.sqrt((1 - float(r["p_eq3"])) / (int(r["n"]) * float(r["p_eq3"]))), r)
+             for r in rows if r["setting"] in ("S1", "S2")]
+    cells.sort(key=lambda t: t[0])
+    lo, hi = cells[0], cells[-1]
+    k = sum(dl <= 0.005 for dl, _ in cells)
+    name = lambda r: f"{r['setting']}, `d = {r['d']}`, `c/c_min = {r['ratio']}`"
+    return (f"- Độ nhạy: một ô hai phía phát hiện sai lệch tương đối `δ = z·√((1 − p)/(n·p))` với xác suất khoảng 1/2 "
+            f"(`z = {z:.3f}`), gần như chắc chắn khi lệch `2δ`. `δ` đi từ {_pct(lo[0], 2)} ({name(lo[1])}) tới "
+            f"{hi[0] * 100:.0f}% ({name(hi[1])}); {k}/{len(cells)} ô S1, S2 có `δ ≤ 0.5%`. Một công thức sai cùng tỷ lệ ở mọi ô "
+            f"bị cả họ phát hiện khi ô nhạy nhất phát hiện được, nên độ nhạy của họ là `δ` nhỏ nhất.")
 
 
 def _cells(rows: list[dict], setting: str) -> list[dict]:
@@ -107,6 +129,9 @@ def s3_section(rows: list[dict]) -> str:
             for r in s3]
     above = [r for r in s3 if float(r["p_eq3"]) > 1]
     outside = [r for r in s3 if r["e_inside_x"] == "False"]
+    inside = [r for r in s3 if r["e_inside_x"] == "True"]
+    inside_txt = "".join(f" Ở ô `d = {r['d']}`, `c/c_min = {r['ratio']}`, `E(c) ⊂ X` nên Eq. 3 là đẳng thức; sai số tương đối "
+                         f"{_pct(float(r['rel_err']), 3)}." for r in inside)
     viol = [r for r in s3 if r["passed"] != "True"]
     r_above = min(float(r["ratio"]) for r in above) if above else None
     exact = above and {id(r) for r in above} == {id(r) for r in s3 if float(r["ratio"]) >= r_above}
@@ -116,7 +141,7 @@ def s3_section(rows: list[dict]) -> str:
 
 {md_table(["d", "c/c_min", "Eq. 3", "Monte Carlo", "E(c) ⊂ X", "Kiểm định"], body)}
 
-- `E(c)` tràn khỏi bản đồ ở {len(outside)}/{len(s3)} ô, nên Eq. 3 chỉ là cận trên. Cận lớn hơn 1 ở {len(above)}/{len(s3)} ô ({above_txt}).
+- `E(c)` tràn khỏi bản đồ ở {len(outside)}/{len(s3)} ô, nên Eq. 3 chỉ là cận trên.{inside_txt} Cận lớn hơn 1 ở {len(above)}/{len(s3)} ô ({above_txt}).
 - Monte Carlo vượt cận một cách có ý nghĩa ở {len(viol)}/{len(s3)} ô.
 - Khi start và goal nằm gần góc bản đồ và `c_best` còn xa `c_min`, tập informed chiếm phần lớn bản đồ; lợi ích của lấy mẫu informed chỉ xuất hiện khi `c_best` tiến gần `c_min` (giả thuyết H3 của thí nghiệm chính)."""
 
@@ -126,23 +151,22 @@ def draws_section(draws: list[dict]) -> str:
              f"{float(r['draws_measured']):.3f}", f"{float(r['draws_predicted']):.3f}", f"{float(r['rel_dev']):+.3f}"]
             for r in draws]
     worst = max(abs(float(r["rel_dev"])) for r in draws)
-    groups = {(r["d"], r["ratio"]): {} for r in draws}
-    for r in draws:
-        groups[(r["d"], r["ratio"])][r["mode"]] = float(r["draws_predicted"])
-    auto_min = sum(g["auto"] == min(g["direct"], g["rejection"]) for g in groups.values())
+    exact = len({(r["d"], r["ratio"]) for r in draws if r["p_in_E"] == r["vol_ratio_E_X"]})
+    configs = len({(r["d"], r["ratio"]) for r in draws})
     return f"""### 3.4 Số lần rút mỗi mẫu được nhận (Mệnh đề 5)
 
 {md_table(["d", "c/c_min", "chế độ", "λ(E)/λ(X)", "λ(E∩X)/λ(X)", "đo", "dự đoán", "lệch"], body)}
 
-Độ lệch lớn nhất giữa số lần rút đo được và công thức `λ(E)/λ(E∩X)` (direct), `λ(X)/λ(E∩X)` (rejection) là {_pct(worst, 2)}. Số lần rút dự đoán của `auto` bằng giá trị nhỏ hơn trong hai chế độ ở {auto_min}/{len(groups)} cấu hình (direct khi `λ(E)/λ(X) < 1`, rejection khi ngược lại)."""
+Độ lệch lớn nhất giữa số lần rút đo được và công thức `λ(E)/λ(E∩X)` (direct), `λ(X)/λ(E∩X)` (rejection) là {_pct(worst, 2)}. Ở {exact}/{configs} cấu hình `E ⊂ X`, nên `λ(E∩X)/λ(X)` là giá trị đúng và `direct` cần đúng 1 lần rút; các cấu hình khác dùng ước lượng Monte Carlo. Theo định nghĩa, `auto` dùng `direct` khi `λ(E)/λ(X) < 1` và `rejection` khi ngược lại, nên dự đoán của nó là dự đoán của chế độ được chọn; bảng chỉ kiểm số lần rút đo được khớp dự đoán đó."""
 
 
 SECTION4 = """## 4. Bàn giao cho Informed RRT\\* (TA2) và ablation lấy mẫu (TA4)
 
 - **Cách dùng:** `InformedSampler(problem.start, problem.goal, problem.lo, problem.hi)` dựng một lần cho mỗi bài toán. Mỗi vòng lặp gọi `sample(rng, c_best, mode)` với rng của planner.
 - **Trước lời giải đầu** (`c_best = ∞`) và ở chế độ `uniform`, `InformedRRTStar._sample` nên gọi `super()._sample()`. Cây khi đó giống hệt RRT\\* cùng seed, kể cả khi RRT\\* có goal bias hoặc rút mẫu đều theo cách khác.
-- **`n_samples`** đếm số lần gọi `_sample()`. Tổng số lần rút bên trong (`sampler.draws`) ghi vào `extra["sampler_draws"]`, để ablation so được chi phí lấy mẫu.
-- **Bốn chế độ** cho cùng phân bố trên `E ∩ X` (Mệnh đề 3), nên ablation A3 so được thuần túy chi phí lấy mẫu: `direct`, `rejection`, `uniform` (= RRT\\*), `auto`."""
+- **`n_samples`** đếm số lần gọi `_sample()`, kể cả trước lời giải đầu. Tổng số lần rút bên trong (`sampler.draws`) ghi vào `extra["sampler_draws"]`; vì trước lời giải đầu `_sample()` gọi `super()._sample()` mà không qua sampler, bộ đếm này chỉ tính các lần rút sau lời giải đầu. Ablation cần so số lần rút trên số mẫu **sau** lời giải đầu, hoặc ghi cả hai bộ đếm.
+- **Ba chế độ** `direct`, `rejection`, `auto` cho cùng phân bố trên `E ∩ X` (Mệnh đề 3), nên ablation A3 so được thuần túy chi phí lấy mẫu; `uniform` (= RRT\\*) là đối chứng, lấy mẫu trên cả `X`.
+- **Đầu vào:** chi phí nhỏ hơn `c_min` quá dải làm tròn (tương đối `10⁻⁹`), kể cả `−∞`, và start/goal ngoài bản đồ đều báo `ValueError`; chế độ `uniform` bỏ qua chi phí."""
 
 SECTION5 = """## 5. Giới hạn
 
