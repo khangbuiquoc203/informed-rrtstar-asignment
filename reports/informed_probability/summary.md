@@ -1,4 +1,4 @@
-# Xác suất rơi vào tập informed theo số chiều — 2026-12-09, commit 06ea67e
+# Xác suất rơi vào tập informed theo số chiều — 2026-12-09, commit f0dd561
 
 > Mọi con số ở mục 0, 3 được sinh bởi `scripts/build_informed_probability_summary.py` từ `reports/informed_probability/tables/*.csv` (do `scripts/informed_probability.py` tạo ra). Mục 1–2 (lý thuyết, chứng minh) viết tay ở `reports/informed_probability/theory.md`.
 
@@ -17,8 +17,11 @@ Nguồn: hằng số của `scripts/informed_probability.py`, cột cấu hình 
   - S1, S2: kiểm định nhị thức chính xác hai phía, H0: `p = p_Eq3`, Bonferroni cho 21 ô với mức họ `0.0013`, tức `α = 6.19047619e-05` mỗi ô;
   - S3: kiểm định một phía `p_mc > p_Eq3`, tự động đạt khi `p_Eq3 ≥ 1`.
 
+  Mỗi thiết lập là một họ kiểm định; tính cả ba thiết lập, xác suất báo động giả không quá `0.0039`.
+- Độ nhạy: một ô hai phía phát hiện sai lệch tương đối `δ = z·√((1 − p)/(n·p))` với xác suất khoảng 1/2 (`z = 4.005`), gần như chắc chắn khi lệch `2δ`. `δ` đi từ 0.21% (S1, `d = 2`, `c/c_min = 1.05`) tới 303% (S2, `d = 8`, `c/c_min = 1.05`); 8/42 ô S1, S2 có `δ ≤ 0.5%`. Một công thức sai cùng tỷ lệ ở mọi ô bị cả họ phát hiện khi ô nhạy nhất phát hiện được, nên độ nhạy của họ là `δ` nhỏ nhất.
+
   Khoảng tin cậy Clopper–Pearson 95%.
-- Số lần rút (mục 3.4): `d ∈ {2, 3, 4}`, `c/c_min ∈ {1.02, 1.2, 1.6}`, miền S3; mỗi dòng 4000 mẫu được nhận. `λ(E ∩ X)/λ(X)` ước lượng bằng 1000000 điểm, ngưỡng lệch 10%.
+- Số lần rút (mục 3.4): `d ∈ {2, 3, 4}`, `c/c_min ∈ {1.02, 1.2, 1.6}`, miền S3; mỗi dòng 4000 mẫu được nhận. `λ(E ∩ X)/λ(X)` bằng đúng `λ(E)/λ(X)` khi `E ⊂ X`, ngược lại ước lượng bằng 1000000 điểm; ngưỡng lệch 10%.
 - Bảng tất định: chạy lại cho cùng file từng byte (cùng phiên bản numpy).
 
 ## 1. Tập informed và bài toán lấy mẫu (→ báo cáo: phân tích thuật toán)
@@ -99,6 +102,8 @@ với đẳng thức khi và chỉ khi `λ(E(c) \ X) = 0`.
 
 *Hệ quả 3 (`E(c)` tràn khỏi bản đồ).* Khi `λ(E \ X) > 0`, Eq. 3 chỉ là cận trên và có thể lớn hơn 1. Khi đó nó không còn mô tả xác suất. Trên bản đồ buộc đi vòng, `c_best` lớn so với `c_min`, `E(c_best)` phủ phần lớn `X`, và lấy mẫu informed gần như không khác lấy mẫu đều.
 
+*Nhận xét (kiểm `E(c) ⊂ X`).* Với `X = [lo, hi]` là hộp, `E ⊂ X` khi và chỉ khi hộp bao song song trục của `E` nằm trong `X`. Viết `E = {m + C·L·u : ‖u‖ ≤ 1}`, `L = diag(a, b, …, b)`. Khi đó `max_{x∈E} (x − m)_i = max_{‖u‖≤1} ⟨L·Cᵀe_i, u⟩ = ‖L·Cᵀe_i‖` (Cauchy–Schwarz, đạt tại `u = L·Cᵀe_i/‖L·Cᵀe_i‖`), nên nửa bề rộng theo trục `i` là `√(Σ_j C_ij²·r_j²)` với `r = (a, b, …, b)`. Cận `Σ_j |C_ij|·r_j` (bất đẳng thức tam giác) chỉ đúng bằng giá trị này khi mỗi hàng của `C` có một phần tử khác 0, tức trục của `E` song song trục tọa độ (S1, S2). Ở S3, tiêu điểm nằm trên đường chéo, nên cận đó có thể báo "tràn" cho một `E` thật ra nằm gọn trong `X`.
+
 *Kiểm chứng:* `tables/informed_probability.csv` (mục 3.1–3.3), Hình 5.
 
 **Mệnh đề 5 (kỳ vọng số lần rút của từng chế độ).** Mỗi lần rút là một phép thử độc lập, thành công với xác suất `q`. Số lần rút tới mẫu được nhận đầu tiên có phân phối hình học với kỳ vọng `1/q`:
@@ -109,7 +114,9 @@ rejection:  q = λ(E ∩ X)/λ(X)   →  E[N] = λ(X)/λ(E ∩ X)
 auto:       E[N] = min(λ(E), λ(X)) / λ(E ∩ X).
 ```
 
-*Chứng minh.* Các lần rút độc lập cùng phân bố. Xác suất thành công của `direct` là xác suất một điểm đều trên `E` nằm trong `X`, của `rejection` là xác suất một điểm đều trên `X` nằm trong `E`. Kỳ vọng của phân phối hình học là `1/q`. Hai kỳ vọng có cùng mẫu số, nên `direct` rẻ hơn khi và chỉ khi `λ(E) < λ(X)`. Đó là quy tắc của `auto`, và cũng là quy tắc của `PathLengthDirectInfSampler` trong OMPL. ∎
+*Chứng minh.* Các lần rút độc lập cùng phân bố. Xác suất thành công của `direct` là xác suất một điểm đều trên `E` nằm trong `X`, của `rejection` là xác suất một điểm đều trên `X` nằm trong `E`. Kỳ vọng của phân phối hình học là `1/q`. Hai kỳ vọng có cùng mẫu số, nên `direct` cần ít lần rút hơn khi và chỉ khi `λ(E) < λ(X)`. Đó là quy tắc của `auto`, và cũng là quy tắc của `PathLengthDirectInfSampler` trong OMPL. ∎
+
+Mệnh đề 5 so **số lần rút**. Thời gian một lần rút của hai chế độ khác nhau và phụ thuộc cách cài đặt, nên `auto` tối ưu theo số lần rút, chưa chắc theo thời gian.
 
 **Độ phức tạp:**
 - dựng `C` (một SVD `d × d`) tốn `O(d³)`, một lần cho mỗi bài toán;
@@ -120,7 +127,7 @@ Sau lời giải đầu, `direct` có `E[N] = 1` khi `E ⊂ X`. Còn `rejection`
 *Kiểm chứng:* `tables/sampler_draws.csv` (mục 3.4), `test_expected_draws`.
 
 **Nhận xét (làm tròn khi `c_best → c_min`).**
-- **Chi phí dưới `c_min`:** chi phí tính bằng số thực dấu phẩy động của một đường gồm các đoạn thẳng hàng có thể nhỏ hơn `c_min` vài ulp. Khi đó `c² − c_min² < 0` và `√` cho NaN. Vì vậy bán trục ngang được chặn: `b = √max(c² − c_min², 0)/2`.
+- **Chi phí dưới `c_min`:** chi phí tính bằng số thực dấu phẩy động của một đường gồm các đoạn thẳng hàng có thể nhỏ hơn `c_min` vài ulp. Khi đó `c² − c_min² < 0` và `√` cho NaN. Vì vậy, trong dải làm tròn `[c_min·(1 − 10⁻⁹), c_min]`, bán trục ngang được chặn: `b = √max(c² − c_min², 0)/2`. Chi phí thấp hơn dải đó không thể là chi phí của một đường thật (Hệ quả 1 của `core_env`: `c_best ≥ c* ≥ c_min`), nên là lỗi ghi sổ; sampler báo lỗi thay vì lấy mẫu trên một tập sai.
 - **Mẫu trên đoạn suy biến:** với `b = 0` hoặc rất nhỏ, mẫu nằm trên (hoặc sát) đoạn `s–g`, nơi `f(x) = c_min` về mặt toán. Nhưng `f` tính bằng số thực có thể vượt `c` khoảng hai ulp. Phép kiểm thành viên vì thế dùng `f(x) ≤ c·(1 + 10⁻¹²)`, một dung sai nhỏ hơn mọi sai khác có nghĩa về chi phí.
 - **Rejection khi `c = c_min`:** `λ(E) = 0`, nên `q = 0` (hoặc cực nhỏ với dung sai) và `E[N] = ∞`. Chế độ `rejection` vì thế dừng và báo lỗi sau một số lần rút giới hạn, thay vì lặp vô hạn hoặc lặng lẽ đổi sang chế độ khác.
 - **Trong các instance của dự án:** `c_best ≥ c* ≥ c_min` (`reports/core_env/theory.md`, Hệ quả 1). Trường hợp `c_best ≈ c_min` chỉ xảy ra khi đoạn `s–g` gần như tự do. Các lớp môi trường được dựng để đoạn này bị vật cản chặn, nên các xử lý trên chỉ là phòng ngừa.
@@ -167,7 +174,7 @@ Mỗi ô ghi `p_Eq3 / p_mc`.
 
 | d | c/c_min | Eq. 3 | Monte Carlo | E(c) ⊂ X | Kiểm định |
 |---|---|---|---|---|---|
-| 2 | 1.05 | 0.4277 | 42.77% | không | đạt |
+| 2 | 1.05 | 0.4277 | 42.77% | có | đạt |
 | 2 | 1.2 | 1.013 | 82.39% | không | đạt |
 | 2 | 1.5 | 2.134 | 100% | không | đạt |
 | 3 | 1.05 | 0.2135 | 21.34% | không | đạt |
@@ -189,7 +196,7 @@ Mỗi ô ghi `p_Eq3 / p_mc`.
 | 8 | 1.2 | 1.895 | 70.09% | không | đạt |
 | 8 | 1.5 | 91.56 | 100% | không | đạt |
 
-- `E(c)` tràn khỏi bản đồ ở 21/21 ô, nên Eq. 3 chỉ là cận trên. Cận lớn hơn 1 ở 14/21 ô (đúng các ô có `c/c_min ≥ 1.2`).
+- `E(c)` tràn khỏi bản đồ ở 20/21 ô, nên Eq. 3 chỉ là cận trên. Ở ô `d = 2`, `c/c_min = 1.05`, `E(c) ⊂ X` nên Eq. 3 là đẳng thức; sai số tương đối -0.00552%. Cận lớn hơn 1 ở 14/21 ô (đúng các ô có `c/c_min ≥ 1.2`).
 - Monte Carlo vượt cận một cách có ý nghĩa ở 0/21 ô.
 - Khi start và goal nằm gần góc bản đồ và `c_best` còn xa `c_min`, tập informed chiếm phần lớn bản đồ; lợi ích của lấy mẫu informed chỉ xuất hiện khi `c_best` tiến gần `c_min` (giả thuyết H3 của thí nghiệm chính).
 
@@ -197,18 +204,18 @@ Mỗi ô ghi `p_Eq3 / p_mc`.
 
 | d | c/c_min | chế độ | λ(E)/λ(X) | λ(E∩X)/λ(X) | đo | dự đoán | lệch |
 |---|---|---|---|---|---|---|---|
-| 2 | 1.02 | direct | 0.261 | 0.261 | 1.000 | 1.000 | -0.000 |
-| 2 | 1.02 | rejection | 0.261 | 0.261 | 3.846 | 3.835 | +0.003 |
-| 2 | 1.02 | auto | 0.261 | 0.261 | 1.000 | 1.000 | -0.000 |
+| 2 | 1.02 | direct | 0.261 | 0.261 | 1.000 | 1.000 | +0.000 |
+| 2 | 1.02 | rejection | 0.261 | 0.261 | 3.846 | 3.834 | +0.003 |
+| 2 | 1.02 | auto | 0.261 | 0.261 | 1.000 | 1.000 | +0.000 |
 | 2 | 1.2 | direct | 1.01 | 0.823 | 1.226 | 1.230 | -0.004 |
 | 2 | 1.2 | rejection | 1.01 | 0.823 | 1.228 | 1.214 | +0.011 |
 | 2 | 1.2 | auto | 1.01 | 0.823 | 1.214 | 1.214 | -0.000 |
 | 2 | 1.6 | direct | 2.54 | 1 | 2.574 | 2.543 | +0.012 |
 | 2 | 1.6 | rejection | 2.54 | 1 | 1.000 | 1.000 | +0.000 |
 | 2 | 1.6 | auto | 2.54 | 1 | 1.000 | 1.000 | +0.000 |
-| 3 | 1.02 | direct | 0.0817 | 0.0821 | 1.000 | 0.995 | +0.005 |
-| 3 | 1.02 | rejection | 0.0817 | 0.0821 | 12.363 | 12.175 | +0.015 |
-| 3 | 1.02 | auto | 0.0817 | 0.0821 | 1.000 | 0.995 | +0.005 |
+| 3 | 1.02 | direct | 0.0817 | 0.0817 | 1.000 | 1.000 | +0.000 |
+| 3 | 1.02 | rejection | 0.0817 | 0.0817 | 12.363 | 12.235 | +0.010 |
+| 3 | 1.02 | auto | 0.0817 | 0.0817 | 1.000 | 1.000 | +0.000 |
 | 3 | 1.2 | direct | 1.05 | 0.756 | 1.407 | 1.386 | +0.015 |
 | 3 | 1.2 | rejection | 1.05 | 0.756 | 1.327 | 1.323 | +0.003 |
 | 3 | 1.2 | auto | 1.05 | 0.756 | 1.316 | 1.323 | -0.005 |
@@ -216,7 +223,7 @@ Mỗi ô ghi `p_Eq3 / p_mc`.
 | 3 | 1.6 | rejection | 4.95 | 1 | 1.000 | 1.000 | +0.000 |
 | 3 | 1.6 | auto | 4.95 | 1 | 1.000 | 1.000 | +0.000 |
 | 4 | 1.02 | direct | 0.0268 | 0.0268 | 1.000 | 1.000 | +0.000 |
-| 4 | 1.02 | rejection | 0.0268 | 0.0268 | 36.605 | 37.277 | -0.018 |
+| 4 | 1.02 | rejection | 0.0268 | 0.0268 | 36.605 | 37.290 | -0.018 |
 | 4 | 1.02 | auto | 0.0268 | 0.0268 | 1.000 | 1.000 | +0.000 |
 | 4 | 1.2 | direct | 1.13 | 0.726 | 1.553 | 1.561 | -0.005 |
 | 4 | 1.2 | rejection | 1.13 | 0.726 | 1.390 | 1.377 | +0.010 |
@@ -225,14 +232,15 @@ Mỗi ô ghi `p_Eq3 / p_mc`.
 | 4 | 1.6 | rejection | 10.1 | 1 | 1.000 | 1.000 | +0.000 |
 | 4 | 1.6 | auto | 10.1 | 1 | 1.000 | 1.000 | +0.000 |
 
-Độ lệch lớn nhất giữa số lần rút đo được và công thức `λ(E)/λ(E∩X)` (direct), `λ(X)/λ(E∩X)` (rejection) là 1.8%. Số lần rút dự đoán của `auto` bằng giá trị nhỏ hơn trong hai chế độ ở 9/9 cấu hình (direct khi `λ(E)/λ(X) < 1`, rejection khi ngược lại).
+Độ lệch lớn nhất giữa số lần rút đo được và công thức `λ(E)/λ(E∩X)` (direct), `λ(X)/λ(E∩X)` (rejection) là 1.8%. Ở 3/9 cấu hình `E ⊂ X`, nên `λ(E∩X)/λ(X)` là giá trị đúng và `direct` cần đúng 1 lần rút; các cấu hình khác dùng ước lượng Monte Carlo. Theo định nghĩa, `auto` dùng `direct` khi `λ(E)/λ(X) < 1` và `rejection` khi ngược lại, nên dự đoán của nó là dự đoán của chế độ được chọn; bảng chỉ kiểm số lần rút đo được khớp dự đoán đó.
 
 ## 4. Bàn giao cho Informed RRT\* (TA2) và ablation lấy mẫu (TA4)
 
 - **Cách dùng:** `InformedSampler(problem.start, problem.goal, problem.lo, problem.hi)` dựng một lần cho mỗi bài toán. Mỗi vòng lặp gọi `sample(rng, c_best, mode)` với rng của planner.
 - **Trước lời giải đầu** (`c_best = ∞`) và ở chế độ `uniform`, `InformedRRTStar._sample` nên gọi `super()._sample()`. Cây khi đó giống hệt RRT\* cùng seed, kể cả khi RRT\* có goal bias hoặc rút mẫu đều theo cách khác.
-- **`n_samples`** đếm số lần gọi `_sample()`. Tổng số lần rút bên trong (`sampler.draws`) ghi vào `extra["sampler_draws"]`, để ablation so được chi phí lấy mẫu.
-- **Bốn chế độ** cho cùng phân bố trên `E ∩ X` (Mệnh đề 3), nên ablation A3 so được thuần túy chi phí lấy mẫu: `direct`, `rejection`, `uniform` (= RRT\*), `auto`.
+- **`n_samples`** đếm số lần gọi `_sample()`, kể cả trước lời giải đầu. Tổng số lần rút bên trong (`sampler.draws`) ghi vào `extra["sampler_draws"]`; vì trước lời giải đầu `_sample()` gọi `super()._sample()` mà không qua sampler, bộ đếm này chỉ tính các lần rút sau lời giải đầu. Ablation cần so số lần rút trên số mẫu **sau** lời giải đầu, hoặc ghi cả hai bộ đếm.
+- **Ba chế độ** `direct`, `rejection`, `auto` cho cùng phân bố trên `E ∩ X` (Mệnh đề 3), nên ablation A3 so được thuần túy chi phí lấy mẫu; `uniform` (= RRT\*) là đối chứng, lấy mẫu trên cả `X`.
+- **Đầu vào:** chi phí nhỏ hơn `c_min` quá dải làm tròn (tương đối `10⁻⁹`), kể cả `−∞`, và start/goal ngoài bản đồ đều báo `ValueError`; chế độ `uniform` bỏ qua chi phí.
 
 ## 5. Giới hạn
 
