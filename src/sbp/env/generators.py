@@ -67,12 +67,38 @@ def _check_seed(seed: Any) -> int:
     return int(seed)
 
 
-def _check_name_number(text: str, value: float, what: str) -> None:
-    """Refuse a parameter that its text in the instance name does not represent exactly
-    (e.g. gap_ratio 0.025 would be named 0.03 and rebuilt as a different map)."""
-    if float(text) != value:
-        raise ValueError(f"{what} = {value!r} is written {text!r} in the instance name, which "
-                         f"reads back as {float(text)!r}; use a value the name represents exactly")
+def _ratio_text(value: Any, spec: str, what: str) -> tuple[float, str]:
+    """Return ``(float(value), its text in the instance name)``; refuse a parameter that the
+    text does not represent exactly (e.g. gap_ratio 0.025 would be named 0.03 and rebuilt as a
+    different map). The value is turned into a Python float first, so a numpy float32 such as
+    np.float32(0.03) = 0.029999999329... is refused too instead of being compared in float32."""
+    v = float(value)
+    text = format(v, spec)
+    if float(text) != v:
+        raise ValueError(f"{what} = {value!r} (= {v!r} as a float) is written {text!r} in the "
+                         f"instance name, which reads back as {float(text)!r}; use a value the "
+                         f"name represents exactly")
+    return v, text
+
+
+def _c1_name(gap_ratio: Any, seed: Any) -> tuple[float, int, str]:
+    """Checked parameters and name of a C1 instance (shared by wall_gap and list_problems).
+    The range is checked on the value as given, before it is turned into a float."""
+    if not 0.0 < gap_ratio <= C1_H_MAX / 100.0:
+        raise ValueError(f"gap_ratio must be in (0, 0.05], got {gap_ratio!r}")
+    seed = _check_seed(seed)
+    r, text = _ratio_text(gap_ratio, ".2f", "gap_ratio")
+    return r, seed, f"C1_gap{text}_s{seed}"
+
+
+def _c2_name(width_ratio: Any, seed: Any) -> tuple[float, int, str]:
+    """Checked parameters and name of a C2 instance (shared by center_block and list_problems).
+    The range is checked on the value as given, before it is turned into a float."""
+    if not width_ratio > 0:
+        raise ValueError(f"width_ratio must be > 0, got {width_ratio!r}")
+    seed = _check_seed(seed)
+    r, text = _ratio_text(width_ratio, "g", "width_ratio")
+    return r, seed, f"C2_w{text}_s{seed}"
 
 
 def _inside_any(P: np.ndarray, LO: np.ndarray, HI: np.ndarray) -> np.ndarray:
@@ -119,26 +145,22 @@ def wall_gap(gap_ratio: float, seed: int, *, delta_hint: float = 0.5) -> Problem
     ``delta_hint`` is the motion-check step meant for this map; it must not exceed the wall
     thickness 4 (Corollary 2(i)). Raises ValueError for gap_ratio outside (0, 0.05].
     """
-    if not 0.0 < gap_ratio <= C1_H_MAX / 100.0:
-        raise ValueError(f"gap_ratio must be in (0, 0.05], got {gap_ratio!r}")
+    r, seed, name = _c1_name(gap_ratio, seed)
     if not 0.0 < delta_hint <= C1_WALL[1] - C1_WALL[0]:
         raise ValueError(f"delta_hint must be in (0, 4] (the wall thickness), got {delta_hint!r}")
-    seed = _check_seed(seed)
-    text = f"{gap_ratio:.2f}"
-    _check_name_number(text, gap_ratio, "gap_ratio")
     rng = np.random.default_rng(seed)
     lo_ex, hi_ex = C1_EXCLUSION
     y = rng.uniform(20.0, 80.0)
     while lo_ex < y < hi_ex:
         y = rng.uniform(20.0, 80.0)
     y = float(y)
-    h = 100.0 * float(gap_ratio)
+    h = 100.0 * r
     x0, x1 = C1_WALL
     walls = [Box([x0, 0.0], [x1, y - h / 2]), Box([x0, y + h / 2], [x1, 100.0])]
     return Problem(
-        name=f"C1_gap{text}_s{seed}", dim=2, lo=[0.0, 0.0], hi=[100.0, 100.0],
+        name=name, dim=2, lo=[0.0, 0.0], hi=[100.0, 100.0],
         start=[20.0, 50.0], goal=[80.0, 50.0], goal_radius=5.0, obstacles=walls, seed=seed,
-        meta={"cls": "C1", "goal_radius": 5.0, "gap_ratio": float(gap_ratio), "gap_height": h,
+        meta={"cls": "C1", "goal_radius": 5.0, "gap_ratio": r, "gap_height": h,
               "gap_center": y, "margin": C1_MARGIN, "h_max": C1_H_MAX,
               "exclusion": [lo_ex, hi_ex]})
 
@@ -152,18 +174,14 @@ def center_block(width_ratio: float, seed: int) -> Problem:
     corridor of width >= 14 above and below the block. ``meta['actual_ratio'] = L / 40`` is the
     ratio really used (1.2 for width_ratio = 1).
     """
-    if not width_ratio > 0:
-        raise ValueError(f"width_ratio must be > 0, got {width_ratio!r}")
-    seed = _check_seed(seed)
-    text = f"{width_ratio:g}"
-    _check_name_number(text, width_ratio, "width_ratio")
+    r, seed, name = _c2_name(width_ratio, seed)
     w = float(np.random.default_rng(seed).uniform(4.0, 16.0))
-    L = max(C2_D_GOAL * float(width_ratio), C2_D_GOAL + 8.0)
+    L = max(C2_D_GOAL * r, C2_D_GOAL + 8.0)
     return Problem(
-        name=f"C2_w{text}_s{seed}", dim=2, lo=[-L / 2, -L / 2], hi=[L / 2, L / 2],
+        name=name, dim=2, lo=[-L / 2, -L / 2], hi=[L / 2, L / 2],
         start=[-20.0, 0.0], goal=[20.0, 0.0], goal_radius=5.0,
         obstacles=[Box([-w / 2, -10.0], [w / 2, 10.0])], seed=seed,
-        meta={"cls": "C2", "goal_radius": 5.0, "width_ratio": float(width_ratio),
+        meta={"cls": "C2", "goal_radius": 5.0, "width_ratio": r,
               "block_w": w, "L": L, "actual_ratio": L / C2_D_GOAL})
 
 
@@ -258,16 +276,33 @@ def get_problem(name: str) -> Problem:
 
 def list_problems(split: str) -> list[str]:
     """Instance names of ``split`` ("tune" or "report") from configs/envs.yaml, ordered by
-    class, then ratio or dimension, then seed. The two splits share no instance. For C3, a
-    non-empty ``validated`` list of a dimension keeps only the seeds it contains."""
+    class, then ratio or dimension, then seed. For C3, a non-empty ``validated`` list of a
+    dimension keeps only the seeds it contains.
+
+    The config is checked, so an edited envs.yaml cannot silently list wrong names: names are
+    made by the generators' own checks (a ratio the name cannot represent is refused), the
+    tune and report seeds of a class must not overlap, C3 dims must be 3 or 4, ``validated``
+    keys must be listed dims, and the result has no duplicate. Raises ValueError otherwise."""
     if split not in SPLITS:
         raise ValueError(f"split must be one of {SPLITS}, got {split!r}")
     cfg = _load_config()
+    for cls in ("C1", "C2", "C3"):
+        if set(cfg[cls]["tune_seeds"]) & set(cfg[cls]["report_seeds"]):
+            raise ValueError(f"envs.yaml: {cls} tune_seeds and report_seeds overlap")
     key = f"{split}_seeds"
-    names = [f"C1_gap{r:.2f}_s{s}" for r in cfg["C1"]["gap_ratios"] for s in cfg["C1"][key]]
-    names += [f"C2_w{r:g}_s{s}" for r in cfg["C2"]["width_ratios"] for s in cfg["C2"][key]]
+    names = [_c1_name(r, s)[2] for r in cfg["C1"]["gap_ratios"] for s in cfg["C1"][key]]
+    names += [_c2_name(r, s)[2] for r in cfg["C2"]["width_ratios"] for s in cfg["C2"][key]]
+    dims = cfg["C3"]["dims"]
+    for d in dims:
+        if isinstance(d, bool) or d not in C3_SPEC:
+            raise ValueError(f"envs.yaml: C3 dim must be one of {sorted(C3_SPEC)}, got {d!r}")
     validated = cfg["C3"].get("validated") or {}
-    for d in cfg["C3"]["dims"]:
+    for d in validated:
+        if isinstance(d, bool) or not isinstance(d, int) or d not in dims:
+            raise ValueError(f"envs.yaml: C3 validated key {d!r} is not one of the dims {dims}")
+    for d in dims:
         keep = validated.get(d) or []
-        names += [f"C3_d{d}_s{s}" for s in cfg["C3"][key] if not keep or s in keep]
+        names += [f"C3_d{d}_s{_check_seed(s)}" for s in cfg["C3"][key] if not keep or s in keep]
+    if len(set(names)) != len(names):
+        raise ValueError("envs.yaml lists the same instance twice")
     return names

@@ -95,6 +95,46 @@ def test_unrepresentable_ratio_raises():
         center_block(1.2345678, 0)
 
 
+def test_float32_ratio_refused():
+    """np.float32(0.03) is 0.0299999993...: it would be named 0.03 and rebuilt as another map.
+    Under numpy 2 a comparison with a Python float happens in float32, so the check must turn
+    the value into a Python float first."""
+    with pytest.raises(ValueError, match="name"):
+        wall_gap(np.float32(0.03), 0)
+    with pytest.raises(ValueError, match="name"):
+        center_block(np.float32(1.1), 0)
+
+
+def test_numpy_ratio_types_accepted():
+    """Ratios the name represents exactly are accepted whatever their numeric type."""
+    assert center_block(np.float32(1.5), 3) == center_block(1.5, 3)
+    assert wall_gap(np.float64(0.03), 7) == wall_gap(0.03, 7)
+    assert wall_gap(np.float64(0.03), 7).name == "C1_gap0.03_s7"
+    assert center_block(2, 7) == center_block(2.0, 7)
+
+
+@pytest.mark.parametrize("make, args, error, match", [
+    (wall_gap, ("0.03", 0), TypeError, "not supported"),
+    (wall_gap, (math.nan, 0), ValueError, r"\(0, 0\.05\]"),
+    (wall_gap, (0.06, 0), ValueError, r"\(0, 0\.05\]"),
+    (wall_gap, (0.0, 0), ValueError, r"\(0, 0\.05\]"),
+    (wall_gap, (0.025, 0), ValueError, "name"),
+    (wall_gap, (0.03, -1), ValueError, "seed"),
+    (wall_gap, (0.03, True), ValueError, "seed"),
+    (wall_gap, (0.03, 1.5), ValueError, "seed"),
+    (center_block, (0, 0), ValueError, "> 0"),
+    (center_block, (-1, 0), ValueError, "> 0"),
+    (center_block, (math.nan, 0), ValueError, "> 0"),
+    (center_block, ("2", 0), TypeError, "not supported"),
+    (center_block, (1.2345678, 0), ValueError, "name"),
+    (center_block, (2, "3"), ValueError, "seed"),
+])
+def test_bad_ratio_error_types(make, args, error, match):
+    """Each bad input is refused with the same error, for the same reason, as before."""
+    with pytest.raises(error, match=match):
+        make(*args)
+
+
 @pytest.mark.parametrize("seed", [-1, 1.5, True, "3"])
 def test_bad_seed_raises(seed):
     with pytest.raises(ValueError, match="seed"):
@@ -114,6 +154,42 @@ def test_config_is_not_shared_mutable_state():
     cfg = gen._load_config()
     cfg["C1"]["gap_ratios"].append(0.5)
     assert 0.5 not in gen._load_config()["C1"]["gap_ratios"]
+
+
+def _set(path: str, value):
+    """Config edit: set cfg[a][b] = value for path "a.b"."""
+    a, b = path.split(".")
+
+    def edit(cfg):
+        cfg[a][b] = value
+    return edit
+
+
+@pytest.mark.parametrize("edit", [
+    _set("C1.gap_ratios", [0.025]),                 # named 0.03, rebuilt as another map
+    _set("C1.gap_ratios", [0.025, 0.03]),           # same name twice
+    _set("C1.gap_ratios", [0.03, 0.03]),            # listed twice
+    _set("C2.report_seeds", [9, 100]),              # 9 is also a tune seed
+    _set("C3.validated", {"3": [0], 4: []}),        # string key would be ignored
+    _set("C3.validated", {True: [0]}),              # bool key
+    _set("C1.tune_seeds", [1.0]),                   # not an integer seed
+    _set("C1.gap_ratios", [0.5]),                   # outside (0, 0.05]
+    _set("C3.dims", [5]),                           # no such C3 class
+], ids=["ratio_rounded", "ratio_collides", "ratio_twice", "seed_overlap", "validated_str_key",
+        "validated_bool_key", "seed_float", "ratio_out_of_range", "dim_5"])
+def test_list_problems_rejects_bad_config(edit, monkeypatch):
+    """A mistake in envs.yaml is reported when the instances are listed, not silently turned
+    into a wrong or duplicated instance list."""
+    cfg = gen._load_config()
+    edit(cfg)
+    monkeypatch.setattr(gen, "_read_config", lambda: cfg)
+    with pytest.raises(ValueError):
+        list_problems("tune") + list_problems("report")
+
+
+def test_listed_names_rebuild_with_same_name():
+    for name in list_problems("tune") + list_problems("report"):
+        assert get_problem(name).name == name
 
 
 # ------------------------------------------------------------------ C1 geometry
