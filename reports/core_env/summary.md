@@ -1,4 +1,4 @@
-# Nền chung: bài toán, kiểu dữ liệu, bộ kiểm tra va chạm và môi trường — 2026-12-09, commit 50bdd00
+# Nền chung: bài toán, kiểu dữ liệu, bộ kiểm tra va chạm và môi trường — 2026-12-09, commit 4637b0b
 
 > Mọi con số ở mục 0, 3 được sinh bởi `scripts/build_core_env_summary.py` từ `reports/core_env/tables/*.csv` (do `scripts/check_core_env.py` tạo ra). Mục 1–2 (lý thuyết, chứng minh) viết tay ở `reports/core_env/theory.md`; mục 6–7 (đề xuất chờ duyệt, tài liệu tham khảo) ở `reports/core_env/proposals.md`.
 
@@ -142,7 +142,7 @@ Hệ quả: nếu `b ∉ X_free` (kể cả `b` nằm đúng trên mặt hộp) 
 **Hệ quả 2.**
 
 - (i) **Không xuyên tường khi `δ ≤ w`.** Nếu cạnh được chấp nhận chứa hai điểm của `B_j` nằm trên hai mặt đối diện `x_l = LO_jl` và `x_l = HI_jl` thì dây cung dài ít nhất `w = HI_jl − LO_jl`; theo (a) phải có `w < s ≤ δ`. Vậy với `δ ≤ w`, không cạnh được chấp nhận nào đi xuyên qua bề dày `w`.
-- (ii) **Cận dưới của chi phí khi kiểm tra rời rạc.** Gọi `B_j^{δ/2} = {x : LO_j + δ/2 < x < HI_j − δ/2}` (hộp mở co lại `δ/2` mỗi phía, có thể rỗng) và `c*_{δ/2}` là chi phí tối ưu của bài toán dùng các hộp này. Mọi đường mà planner ghép từ các cạnh được chấp nhận, xuất phát từ `x_start ∈ X_free`, có chi phí `c ≥ c*_{δ/2}`. Do `c*_{δ/2} ≤ c*`, gap tính theo `c*` có thể **âm**, nhưng không nhỏ hơn `(c*_{δ/2} − c*) / c*`. Phát biểu này chỉ áp dụng cho đường mà mọi cạnh đã qua `is_motion_valid`; đường của OMPL được kiểm tra bằng trình kiểm tra cạnh của OMPL nên chưa được bao phủ.
+- (ii) **Cận dưới của chi phí khi kiểm tra rời rạc.** Gọi `B_j^{δ/2} = {x : LO_j + δ/2 < x < HI_j − δ/2}` (hộp mở co lại `δ/2` mỗi phía, có thể rỗng) và `c*_{δ/2}` là chi phí tối ưu của bài toán dùng các hộp này. Mọi đường mà planner ghép từ các cạnh được chấp nhận, xuất phát từ `x_start ∈ X_free`, có chi phí `c ≥ c*_{δ/2}`. Do `c*_{δ/2} ≤ c*`, gap tính theo `c*` có thể **âm**, nhưng không nhỏ hơn `(c*_{δ/2} − c*) / c*`. Phát biểu này áp dụng cho đường mà mọi cạnh đã qua `is_motion_valid`, kể cả đường của OMPL: `OMPLPlanner` kiểm mọi cạnh qua `is_motion_valid` (`reports/ompl/theory.md`, Mệnh đề 1 và Hệ quả 1).
 
 *Chứng minh.* (i) đã nêu. (ii) Nếu `x` trên đường thuộc `B_j^{δ/2}` thì mọi điểm ngoài `B_j` cách `x` hơn `δ/2`; vì `X_free` nằm ngoài `B_j` nên `dist(x, X_free) > δ/2`, trái với Mệnh đề 8(b). Vậy đường né mọi `B_j^{δ/2}`, tức khả thi trong bài toán co lại, và `c ≥ c*_{δ/2}`. Bài toán co lại có vật cản nhỏ hơn nên tập đường khả thi lớn hơn, do đó `c*_{δ/2} ≤ c*`. ∎
 
@@ -198,7 +198,7 @@ Vậy khoảng trống ít nhất là 20 (C1), 4 (C2), hơn 3 (C3) và 10 (maze)
 
 *Chứng minh.* (a) `y_g ∉ (42.5, 57.5)` nên `|y_g − 50| ≥ 7.5`; khe là `(y_g − h/2, y_g + h/2)` với `h ≤ 5`, nên mép gần 50 nhất cách 50 ít nhất `7.5 − 2.5 = 5`. (b) Theo (a), `y = 50` không thuộc bao đóng của khe, nên điểm `(50, 50)` nằm trong một tường đóng; đoạn start–goal đi qua điểm đó. Xét một đường khả thi `σ`. Start có `x = 20 < 48` và goal có `x = 80 > 52`, nên theo tính liên tục có `t₁` nhỏ nhất với `σ(t₁)` nằm trên đường thẳng `x = 48`, có `t₂` lớn nhất với `σ(t₂)` nằm trên đường thẳng `x = 52`, và `t₁ < t₂`. Hai điểm này nằm trên mặt tường nhưng thuộc `X_free`, nên tung độ của chúng nằm trong khe; theo (a), `|y − 50| ≥ 5`. Đoạn `[0, t₁]` dài ít nhất `‖σ(t₁) − x_start‖ ≥ √(28² + 5²)`, đoạn `[t₂, 1]` dài ít nhất `‖x_goal − σ(t₂)‖ ≥ √(28² + 5²)`, còn đoạn `[t₁, t₂]` đi từ `x = 48` tới `x = 52` nên dài ít nhất 4. Ba đoạn không chồng nhau, nên `c(σ) ≥ 2·√(28² + 5²) + 4 ≈ 60.886`. Lấy cận dưới trên mọi đường khả thi được cận cho `c*`. Cận này không làm chặt hơn được nếu không dùng vị trí khe: khi mép khe gần 50 nhất cách 50 đúng 5 (ví dụ `y_g = 57.5`, `h = 5`), đường gấp khúc start → `(48, 55)` → `(52, 55)` → goal, lệch một chút vào trong khe, dài tiến tới đúng giá trị đó. (c) Khoảng bị loại dài 15 trên đoạn dài 60; số lần rút có phân bố hình học với tham số `3/4`; xác suất có điều kiện của mỗi tập con đo được của phần còn lại tỉ lệ với độ dài của nó. (d) `y_g ∈ [20, 80]` và `h/2 ≤ 2.5`, nên hai đoạn tường cao ít nhất 17.5. ∎
 
-Công thức chính xác của `c*` cho C1 và C2 thuộc phần sau; Mệnh đề 14(b) chỉ cần cho thấy không instance C1 nào có `c* = c_min`, tức mọi instance đều đo đúng tác động của khe hẹp.
+Công thức chính xác của `c*` cho C1, C2 và maze ở `reports/envs/theory.md` (Mệnh đề 3–5); Mệnh đề 14(b) chỉ cần cho thấy không instance C1 nào có `c* = c_min`, tức mọi instance đều đo đúng tác động của khe hẹp.
 
 **Mệnh đề 15 (thiết kế có kiểm soát).** Với cùng seed, tâm khe `y_g` (C1) như nhau ở mọi `gap_ratio`, và bề rộng hộp `w` (C2) như nhau ở mọi `width_ratio`. Do đó dọc trục `gap_ratio` chỉ chiều cao khe thay đổi, và dọc trục `width_ratio` chỉ kích thước không gian thay đổi (start, goal và vật cản giữ nguyên).
 
@@ -206,7 +206,7 @@ Công thức chính xác của `c*` cho C1 và C2 thuộc phần sau; Mệnh đ�
 
 Trục số chiều của C3 không có tính chất này: d = 3 và d = 4 dùng số hộp và cỡ hộp khác nhau, chọn để tỷ lệ thể tích bị chiếm xấp xỉ nhau, nên hai số chiều được so ở cùng mật độ vật cản chứ không trên cùng một bản đồ.
 
-*Phạm vi.* Không chứng minh được C3 luôn có lời giải: hộp ngẫu nhiên có thể chắn kín mọi đường. Danh sách seed C3 trong `configs/envs.yaml` vì vậy là tạm thời cho tới khi có kiểm tra khả thi; một planner thất bại trên C3 không tự động là lỗi của planner. Vùng đích của C2 ở `width_ratio = 1` (`L = 48`) lòi ra ngoài `X`: quả cầu bán kính 5 quanh `(20, 0)` vượt biên `x = 24` một đoạn 1; phần nằm ngoài là hình viên phân có diện tích `25·acos(0.8) − 4·3 ≈ 4.09`, tức khoảng 5.2% diện tích quả cầu. Điều này không làm đổi `c*` (c\* tính tới điểm goal, và đường tối ưu đi vào quả cầu tại `x ≤ 16.2`), không trái Mệnh đề 12 (goal cách biên 4 ≥ δ), và planner chỉ lấy mẫu trong `X` nên không sinh ra điểm nào ở phần lòi ra ngoài. Với `width_ratio ≥ 1.25`, quả cầu nằm trọn trong `X`. Vì vậy, ở Mệnh đề 15, "start, goal và vật cản giữ nguyên" vẫn đúng, chỉ phần vùng đích nằm trong `X` là khác ở tỷ lệ 1. Kiểm chứng số của Mệnh đề 11–14: mục 3.12–3.13 của `summary.md`; unit test: `tests/test_generators.py`.
+*Phạm vi.* Không chứng minh được C3 luôn có lời giải: hộp ngẫu nhiên có thể chắn kín mọi đường. Vì vậy mỗi seed C3 trong `configs/envs.yaml` có một chứng chỉ khả thi chính xác, độc lập với mọi planner (`src/sbp/env/certificate.py`, `reports/envs/theory.md` Mệnh đề 1); seed nằm ngoài danh sách `validated` chưa được chứng nhận, và một planner thất bại trên các seed đó không tự động là lỗi của planner. Vùng đích của C2 ở `width_ratio = 1` (`L = 48`) lòi ra ngoài `X`: quả cầu bán kính 5 quanh `(20, 0)` vượt biên `x = 24` một đoạn 1; phần nằm ngoài là hình viên phân có diện tích `25·acos(0.8) − 4·3 ≈ 4.09`, tức khoảng 5.2% diện tích quả cầu. Điều này không làm đổi `c*` (c\* tính tới điểm goal, và đường tối ưu đi vào quả cầu tại `x ≤ 16.2`), không trái Mệnh đề 12 (goal cách biên 4 ≥ δ), và planner chỉ lấy mẫu trong `X` nên không sinh ra điểm nào ở phần lòi ra ngoài. Với `width_ratio ≥ 1.25`, quả cầu nằm trọn trong `X`. Vì vậy, ở Mệnh đề 15, "start, goal và vật cản giữ nguyên" vẫn đúng, chỉ phần vùng đích nằm trong `X` là khác ở tỷ lệ 1. Kiểm chứng số của Mệnh đề 11–14: mục 3.12–3.13 của `summary.md`; unit test: `tests/test_generators.py`.
 
 ## 3. Kiểm chứng số
 
@@ -524,7 +524,7 @@ for name in list_problems("report"):        # "tune" để chỉnh tham số; ha
 - Tên instance: `C1_gap0.03_s100`, `C2_w2_s100`, `C3_d4_s100`, `maze2d`. Runner chỉ cần ghi tên vào JSONL; `get_problem(tên)` dựng lại đúng bài toán.
 - δ của từng lớp chỉ ghi ở `configs/envs.yaml`; mọi vật cản dày ít nhất δ của lớp đó (Mệnh đề 13).
 - C1: tâm khe không bao giờ nằm trong `(42.5, 57.5)`, nên đường tối ưu luôn phải đi qua khe và bẻ góc (Mệnh đề 14). Tâm khe chỉ phụ thuộc seed (Mệnh đề 15).
-- C3: seed trong `configs/envs.yaml` là tạm thời (chưa kiểm khả thi); `meta` có `occupancy`, `n_boxes_kept`.
+- C3: mọi seed trong `configs/envs.yaml` có chứng chỉ khả thi chính xác (`reports/envs/summary.md`, mục 4.1); `meta` có `occupancy`, `n_boxes_kept`.
 - Chạy lại kiểm chứng: `python scripts/check_core_env.py` rồi `python scripts/build_core_env_summary.py`.
 
 ## 5. Giới hạn
@@ -536,7 +536,7 @@ for name in list_problems("report"):        # "tune" để chỉnh tham số; ha
 - **Kiểm chứng ở mục 3 dùng kết quả giả**, dựng để nhất quán rồi cài lỗi; nó cho thấy `check_result` phát hiện được các loại lỗi đã liệt kê, không chứng minh phát hiện mọi lỗi có thể có. Kiểm chứng trên kết quả thật đến khi runner gọi `check_result` cho mọi lần chạy (đề xuất P2).
 - **Nhận xét 1 chỉ phác thảo** vì sao đích là điểm vẫn giữ completeness / optimality khi `x_goal` có khoảng trống; phát biểu đầy đủ thuộc phần từng planner.
 - **Cận `c_min` có thể lỏng** khi phải đi vòng (mục 3.2), nên gap trên C3 là cận trên thô.
-- **C3 chưa được kiểm khả thi**: không chứng minh được hộp ngẫu nhiên luôn chừa đường đi (mục 2.4, Phạm vi). Cho tới khi có kiểm tra khả thi, một lần thất bại trên C3 có thể do bản đồ vô nghiệm.
+- **Khả thi của C3 chỉ biết cho các seed đã chứng nhận**: không chứng minh được hộp ngẫu nhiên luôn chừa đường đi (mục 2.4, Phạm vi). Mọi seed trong `configs/envs.yaml` có chứng chỉ (`reports/envs/summary.md`, mục 4.1); một seed C3 mới phải được chứng nhận trước khi dùng.
 - **Vùng đích của C2 ở tỷ lệ 1 lòi ra ngoài bản đồ**: với `L = 48`, quả cầu đích bán kính 5 quanh `(20, 0)` vượt biên `x = 24` một đơn vị; 5.2% diện tích của nó nằm ngoài `X` (mục 2.4, Phạm vi). `c*` không đổi vì được tính tới điểm goal, và goal vẫn cách biên 4 ≥ δ nên Nhận xét 1 vẫn đúng. Từ tỷ lệ 2 trở lên, quả cầu đích nằm trọn trong `X`.
 - **Khe hẹp nhất của C1 rộng hơn với planner kiểm tra rời rạc**: cạnh được chấp nhận có thể lấn vào tường tối đa δ/2 mỗi bên (Mệnh đề 8), nên với khe cao 2 và δ = 0.5, khe hiệu dụng có thể rộng tới 2.5. Chi phí khi đó vẫn không nhỏ hơn `c*_{δ/2}` (Hệ quả 2(ii)).
 - **Bất biến của `Problem` chặn sửa nhầm, không chặn cố ý**: `object.__setattr__(p, ...)` vẫn vượt được `frozen`, và `meta` (dict) vẫn sửa được tại chỗ; `meta` không đi vào oracle nên không làm sai Mệnh đề 1, nhưng có đi vào `==`.
