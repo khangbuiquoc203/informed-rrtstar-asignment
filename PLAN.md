@@ -100,7 +100,7 @@ Trọng Anh: FCITLite, profiling ──► mục Extensions
 |---|---|---|---|
 | TA1 | `src/sbp/sampling/informed.py` | `sample_unit_ball`, `rotation_to_world`, `InformedSampler`, `in_informed_set` | Mẫu trong ellipse; CᵀC = I, det C = 1; KS cho ‖x_ball‖^d |
 | TA2 | `src/sbp/planners/informed_rrt_star.py` | Kế thừa `RRTStar`, chỉ ghi đè `_sample`; mode direct / rejection / uniform / auto | mode uniform trùng RRT\* cùng seed |
-| TA3 | `scripts/informed_probability.py` | Monte Carlo xác suất rơi vào tập informed theo d, so với Eq. 3 | Mọi ô qua kiểm định nhị thức chính xác (Bonferroni, mức họ 0.0013), phát hiện sai lệch công thức ≥ 0.5%; `reports/informed_probability/` |
+| TA3 | `scripts/informed_probability.py` | Monte Carlo xác suất rơi vào tập informed theo d, so với Eq. 3 | Mọi ô qua kiểm định nhị thức chính xác (Bonferroni trong mỗi thiết lập, mức họ 0.0013); độ nhạy theo từng ô và theo cả họ ghi trong summary; `reports/informed_probability/` |
 | TA4 | `scripts/ablation_sampling.py` | Ablation A3 (direct vs rejection vs uniform vs auto) | `reports/ablation_sampling/` (Hình A3) |
 | TA5 | `src/sbp/extensions/fcit_lite.py` | FCITLite (batch, nối đầy đủ, hàng đợi cạnh cục bộ, lazy) | Giải C1–C3; môi trường rỗng → c_min |
 | TA6 | `scripts/profile_collision.py` | cProfile: tỷ trọng collision / nearest / rewire | `reports/profiling/` (Bảng E1) |
