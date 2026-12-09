@@ -470,9 +470,10 @@ cc.n_state_checks, cc.n_motion_checks       # đọc khi ghi Result; cc.reset_co
 ```python
 import yaml
 from sbp import config
+from sbp.env.collision import CollisionChecker
 from sbp.env.generators import get_problem, list_problems
 
-delta = yaml.safe_load(open(config.CONFIG_DIR / "envs.yaml"))["delta"]   # δ của từng lớp
+delta = yaml.safe_load(open(config.CONFIG_DIR / "envs.yaml", encoding="utf-8"))["delta"]   # δ của từng lớp
 for name in list_problems("report"):        # "tune" để chỉnh tham số; hai tập không giao nhau
     p = get_problem(name)                   # dựng lại đúng bài toán từ tên
     cc = CollisionChecker(p, delta[p.meta["cls"]])
@@ -495,6 +496,7 @@ SECTION5 = """## 5. Giới hạn
 - **Nhận xét 1 chỉ phác thảo** vì sao đích là điểm vẫn giữ completeness / optimality khi `x_goal` có khoảng trống; phát biểu đầy đủ thuộc phần từng planner.
 - **Cận `c_min` có thể lỏng** khi phải đi vòng (mục 3.2), nên gap trên C3 là cận trên thô.
 - **C3 chưa được kiểm khả thi**: không chứng minh được hộp ngẫu nhiên luôn chừa đường đi (mục 2.4, Phạm vi). Cho tới khi có kiểm tra khả thi, một lần thất bại trên C3 có thể do bản đồ vô nghiệm.
+- **Vùng đích của C2 ở tỷ lệ 1 lòi ra ngoài bản đồ**: với `L = 48`, quả cầu đích bán kính 5 quanh `(20, 0)` vượt biên `x = 24` một đơn vị; 5.2% diện tích của nó nằm ngoài `X` (mục 2.4, Phạm vi). `c*` không đổi vì được tính tới điểm goal, và goal vẫn cách biên 4 ≥ δ nên Nhận xét 1 vẫn đúng. Từ tỷ lệ 2 trở lên, quả cầu đích nằm trọn trong `X`.
 - **Khe hẹp nhất của C1 rộng hơn với planner kiểm tra rời rạc**: cạnh được chấp nhận có thể lấn vào tường tối đa δ/2 mỗi bên (Mệnh đề 8), nên với khe cao 2 và δ = 0.5, khe hiệu dụng có thể rộng tới 2.5. Chi phí khi đó vẫn không nhỏ hơn `c*_{δ/2}` (Hệ quả 2(ii)).
 - **Bất biến của `Problem` chặn sửa nhầm, không chặn cố ý**: `object.__setattr__(p, ...)` vẫn vượt được `frozen`, và `meta` (dict) vẫn sửa được tại chỗ; `meta` không đi vào oracle nên không làm sai Mệnh đề 1, nhưng có đi vào `==`.
 """

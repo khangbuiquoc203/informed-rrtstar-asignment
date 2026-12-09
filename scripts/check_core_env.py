@@ -804,8 +804,9 @@ def run_envs_validity(rng: np.random.Generator) -> Rows:
     C2, maze) a blocked straight line. ``rng`` is unused: the check is exact."""
     print("[13] Section 2.4: validity of every listed instance")
     deltas = _env_deltas()
-    names = (generators.list_problems("tune") + generators.list_problems("report")
-             + ["maze2d"])
+    tune = generators.list_problems("tune")
+    names = tune + generators.list_problems("report") + ["maze2d"]
+    tune = set(tune)
     rows: Rows = []
     for name in names:
         p = generators.get_problem(name)
@@ -813,7 +814,7 @@ def run_envs_validity(rng: np.random.Generator) -> Rows:
         delta = deltas[cls]
         c = env_checks(p, delta)
         rows.append({
-            "name": name, "cls": cls, "split": ("tune" if name in generators.list_problems("tune")
+            "name": name, "cls": cls, "split": ("tune" if name in tune
                                                 else "report" if cls != "maze2d" else "-"),
             "dim": p.dim, "delta": delta, **c,
             "gap_center": p.meta.get("gap_center", ""),
