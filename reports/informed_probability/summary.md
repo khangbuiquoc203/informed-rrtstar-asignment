@@ -1,4 +1,4 @@
-# Xác suất rơi vào tập informed theo số chiều — 2026-12-09, commit f0dd561
+# Xác suất rơi vào tập informed theo số chiều — 2026-12-09, commit 56ee96a
 
 > Mọi con số ở mục 0, 3 được sinh bởi `scripts/build_informed_probability_summary.py` từ `reports/informed_probability/tables/*.csv` (do `scripts/informed_probability.py` tạo ra). Mục 1–2 (lý thuyết, chứng minh) viết tay ở `reports/informed_probability/theory.md`.
 
@@ -18,7 +18,7 @@ Nguồn: hằng số của `scripts/informed_probability.py`, cột cấu hình 
   - S3: kiểm định một phía `p_mc > p_Eq3`, tự động đạt khi `p_Eq3 ≥ 1`.
 
   Mỗi thiết lập là một họ kiểm định; tính cả ba thiết lập, xác suất báo động giả không quá `0.0039`.
-- Độ nhạy: một ô hai phía phát hiện sai lệch tương đối `δ = z·√((1 − p)/(n·p))` với xác suất khoảng 1/2 (`z = 4.005`), gần như chắc chắn khi lệch `2δ`. `δ` đi từ 0.21% (S1, `d = 2`, `c/c_min = 1.05`) tới 303% (S2, `d = 8`, `c/c_min = 1.05`); 8/42 ô S1, S2 có `δ ≤ 0.5%`. Một công thức sai cùng tỷ lệ ở mọi ô bị cả họ phát hiện khi ô nhạy nhất phát hiện được, nên độ nhạy của họ là `δ` nhỏ nhất.
+- Độ nhạy (giá trị tới hạn chính xác `k_lo`, `k_hi` của phân phối nhị thức ở mức `α` mỗi ô): một ô phát hiện sai lệch tương đối tăng `δ+ = (k_hi − np)/np` hoặc giảm `δ− = (np − k_lo)/np` với xác suất khoảng 1/2. `δ+` đi từ 0.21% (S1, `d = 2`, `c/c_min = 1.05`) tới 414% (S2, `d = 8`, `c/c_min = 1.05`); 8/42 ô S1, S2 phát hiện được sai lệch 0.5% theo cả hai chiều. Ô có `k_lo = 0`, không phát hiện được sai lệch giảm nào: S2, `d = 8`, `c/c_min = 1.05`. Một công thức sai cùng tỷ lệ ở mọi ô bị cả họ phát hiện khi ô nhạy nhất phát hiện được, nên độ nhạy của họ là `δ` nhỏ nhất.
 
   Khoảng tin cậy Clopper–Pearson 95%.
 - Số lần rút (mục 3.4): `d ∈ {2, 3, 4}`, `c/c_min ∈ {1.02, 1.2, 1.6}`, miền S3; mỗi dòng 4000 mẫu được nhận. `λ(E ∩ X)/λ(X)` bằng đúng `λ(E)/λ(X)` khi `E ⊂ X`, ngược lại ước lượng bằng 1000000 điểm; ngưỡng lệch 10%.
@@ -102,7 +102,7 @@ với đẳng thức khi và chỉ khi `λ(E(c) \ X) = 0`.
 
 *Hệ quả 3 (`E(c)` tràn khỏi bản đồ).* Khi `λ(E \ X) > 0`, Eq. 3 chỉ là cận trên và có thể lớn hơn 1. Khi đó nó không còn mô tả xác suất. Trên bản đồ buộc đi vòng, `c_best` lớn so với `c_min`, `E(c_best)` phủ phần lớn `X`, và lấy mẫu informed gần như không khác lấy mẫu đều.
 
-*Nhận xét (kiểm `E(c) ⊂ X`).* Với `X = [lo, hi]` là hộp, `E ⊂ X` khi và chỉ khi hộp bao song song trục của `E` nằm trong `X`. Viết `E = {m + C·L·u : ‖u‖ ≤ 1}`, `L = diag(a, b, …, b)`. Khi đó `max_{x∈E} (x − m)_i = max_{‖u‖≤1} ⟨L·Cᵀe_i, u⟩ = ‖L·Cᵀe_i‖` (Cauchy–Schwarz, đạt tại `u = L·Cᵀe_i/‖L·Cᵀe_i‖`), nên nửa bề rộng theo trục `i` là `√(Σ_j C_ij²·r_j²)` với `r = (a, b, …, b)`. Cận `Σ_j |C_ij|·r_j` (bất đẳng thức tam giác) chỉ đúng bằng giá trị này khi mỗi hàng của `C` có một phần tử khác 0, tức trục của `E` song song trục tọa độ (S1, S2). Ở S3, tiêu điểm nằm trên đường chéo, nên cận đó có thể báo "tràn" cho một `E` thật ra nằm gọn trong `X`.
+*Nhận xét (kiểm `E(c) ⊂ X`).* Với `X = [lo, hi]` là hộp, `E ⊂ X` khi và chỉ khi hộp bao song song trục của `E` nằm trong `X`. Viết `E = {m + C·L·u : ‖u‖ ≤ 1}`, `L = diag(a, b, …, b)`. Khi đó `max_{x∈E} (x − m)_i = max_{‖u‖≤1} ⟨L·Cᵀe_i, u⟩ = ‖L·Cᵀe_i‖` (Cauchy–Schwarz, đạt tại `u = L·Cᵀe_i/‖L·Cᵀe_i‖`), nên nửa bề rộng theo trục `i` là `√(Σ_j C_ij²·r_j²)` với `r = (a, b, …, b)`. Cận `Σ_j |C_ij|·r_j` (bất đẳng thức tam giác) chỉ đúng bằng giá trị này khi mỗi hàng của `C` có một phần tử khác 0, tức trục của `E` song song trục tọa độ (S1, S2), hoặc khi `b = 0`. Ở S3, tiêu điểm nằm trên đường chéo, nên cận đó có thể báo "tràn" cho một `E` thật ra nằm gọn trong `X`.
 
 *Kiểm chứng:* `tables/informed_probability.csv` (mục 3.1–3.3), Hình 5.
 
@@ -127,7 +127,7 @@ Sau lời giải đầu, `direct` có `E[N] = 1` khi `E ⊂ X`. Còn `rejection`
 *Kiểm chứng:* `tables/sampler_draws.csv` (mục 3.4), `test_expected_draws`.
 
 **Nhận xét (làm tròn khi `c_best → c_min`).**
-- **Chi phí dưới `c_min`:** chi phí tính bằng số thực dấu phẩy động của một đường gồm các đoạn thẳng hàng có thể nhỏ hơn `c_min` vài ulp. Khi đó `c² − c_min² < 0` và `√` cho NaN. Vì vậy, trong dải làm tròn `[c_min·(1 − 10⁻⁹), c_min]`, bán trục ngang được chặn: `b = √max(c² − c_min², 0)/2`. Chi phí thấp hơn dải đó không thể là chi phí của một đường thật (Hệ quả 1 của `core_env`: `c_best ≥ c* ≥ c_min`), nên là lỗi ghi sổ; sampler báo lỗi thay vì lấy mẫu trên một tập sai.
+- **Chi phí dưới `c_min`:** chi phí tính bằng số thực dấu phẩy động của một đường gồm các đoạn thẳng hàng có thể nhỏ hơn `c_min` vài ulp. Khi đó `c² − c_min² < 0` và `√` cho NaN. Vì vậy, trong dải làm tròn `[c_min·(1 − ε), c_min]` với `ε = 5·10⁻¹³`, bán trục ngang được chặn: `b = √max(c² − c_min², 0)/2`. `ε` bằng nửa dung sai `10⁻¹²` của phép kiểm thành viên (mục dưới): với `c ≥ c_min·(1 − ε)` thì `c·(1 + 10⁻¹²) ≥ c_min·(1 + ε − ε·10⁻¹²)`, lớn hơn hẳn `f(x)` của một điểm trên đoạn suy biến (vượt `c_min` vài ulp), nên mẫu `direct` trong dải luôn qua phép kiểm. Chi phí thấp hơn dải đó không thể là chi phí của một đường thật (Hệ quả 1 của `core_env`: `c_best ≥ c* ≥ c_min`), nên là lỗi ghi sổ; sampler báo lỗi thay vì lấy mẫu trên một tập sai.
 - **Mẫu trên đoạn suy biến:** với `b = 0` hoặc rất nhỏ, mẫu nằm trên (hoặc sát) đoạn `s–g`, nơi `f(x) = c_min` về mặt toán. Nhưng `f` tính bằng số thực có thể vượt `c` khoảng hai ulp. Phép kiểm thành viên vì thế dùng `f(x) ≤ c·(1 + 10⁻¹²)`, một dung sai nhỏ hơn mọi sai khác có nghĩa về chi phí.
 - **Rejection khi `c = c_min`:** `λ(E) = 0`, nên `q = 0` (hoặc cực nhỏ với dung sai) và `E[N] = ∞`. Chế độ `rejection` vì thế dừng và báo lỗi sau một số lần rút giới hạn, thay vì lặp vô hạn hoặc lặng lẽ đổi sang chế độ khác.
 - **Trong các instance của dự án:** `c_best ≥ c* ≥ c_min` (`reports/core_env/theory.md`, Hệ quả 1). Trường hợp `c_best ≈ c_min` chỉ xảy ra khi đoạn `s–g` gần như tự do. Các lớp môi trường được dựng để đoạn này bị vật cản chặn, nên các xử lý trên chỉ là phòng ngừa.
@@ -240,7 +240,7 @@ Mỗi ô ghi `p_Eq3 / p_mc`.
 - **Trước lời giải đầu** (`c_best = ∞`) và ở chế độ `uniform`, `InformedRRTStar._sample` nên gọi `super()._sample()`. Cây khi đó giống hệt RRT\* cùng seed, kể cả khi RRT\* có goal bias hoặc rút mẫu đều theo cách khác.
 - **`n_samples`** đếm số lần gọi `_sample()`, kể cả trước lời giải đầu. Tổng số lần rút bên trong (`sampler.draws`) ghi vào `extra["sampler_draws"]`; vì trước lời giải đầu `_sample()` gọi `super()._sample()` mà không qua sampler, bộ đếm này chỉ tính các lần rút sau lời giải đầu. Ablation cần so số lần rút trên số mẫu **sau** lời giải đầu, hoặc ghi cả hai bộ đếm.
 - **Ba chế độ** `direct`, `rejection`, `auto` cho cùng phân bố trên `E ∩ X` (Mệnh đề 3), nên ablation A3 so được thuần túy chi phí lấy mẫu; `uniform` (= RRT\*) là đối chứng, lấy mẫu trên cả `X`.
-- **Đầu vào:** chi phí nhỏ hơn `c_min` quá dải làm tròn (tương đối `10⁻⁹`), kể cả `−∞`, và start/goal ngoài bản đồ đều báo `ValueError`; chế độ `uniform` bỏ qua chi phí.
+- **Đầu vào:** chi phí nhỏ hơn `c_min` quá dải làm tròn (tương đối `5e-13`, bằng nửa dung sai `1e-12` của phép kiểm thành viên), kể cả `−∞`, và start/goal ngoài bản đồ đều báo `ValueError`; chế độ `uniform` bỏ qua chi phí.
 
 ## 5. Giới hạn
 
