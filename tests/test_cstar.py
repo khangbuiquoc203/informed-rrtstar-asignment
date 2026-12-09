@@ -1,5 +1,6 @@
 """Tests for sbp.env.cstar: closed-form c* of C1, C2, maze2d and the paths reaching it."""
 
+import heapq
 import math
 
 import numpy as np
@@ -65,3 +66,44 @@ def test_other_class_raises():
         closed_form_cstar(gen.get_problem("C3_d3_s100"))
     with pytest.raises(ValueError):
         witness_path(gen.get_problem("C1_gap0.03_s100"), -1.0)
+
+
+VG_EPS = 1e-7
+
+
+def _visibility_graph_cost(p, eps=VG_EPS):
+    """Independent oracle: shortest start-goal path through box corners pushed eps outward.
+
+    Shares no code with sbp.env.cstar. Every edge is checked with the exact segment test, so the
+    path found is collision-free (its length is >= c*), and its corners lie within eps*sqrt(2)
+    of the corners of the optimal path. Corners outside X (walls that touch the map boundary)
+    are dropped, so no edge can run along a box face lying on the boundary.
+    """
+    nodes = [np.asarray(p.start, dtype=float), np.asarray(p.goal, dtype=float)]
+    for o in p.obstacles:
+        for cx in (o.lo[0] - eps, o.hi[0] + eps):
+            for cy in (o.lo[1] - eps, o.hi[1] + eps):
+                x = np.array([cx, cy])
+                if np.all(x > p.lo) and np.all(x < p.hi):
+                    nodes.append(x)
+    dist = [math.inf] * len(nodes)
+    dist[0], heap = 0.0, [(0.0, 0)]
+    while heap:
+        d, u = heapq.heappop(heap)
+        if d > dist[u]:
+            continue
+        for v in range(len(nodes)):
+            if v != u and segment_free(p, nodes[u], nodes[v]):
+                nd = d + float(np.linalg.norm(nodes[u] - nodes[v]))
+                if nd < dist[v]:
+                    dist[v] = nd
+                    heapq.heappush(heap, (nd, v))
+    return dist[1]
+
+
+@pytest.mark.parametrize("name", NAMES_2D)
+def test_closed_form_matches_independent_visibility_graph(name):
+    p = gen.get_problem(name)
+    c, vg = closed_form_cstar(p), _visibility_graph_cost(p)
+    assert vg >= c - 1e-9            # a feasible path cannot beat c*: the formula is not too large
+    assert vg <= c + 10 * VG_EPS     # and the formula is not too small
