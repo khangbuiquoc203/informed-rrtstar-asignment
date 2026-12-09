@@ -1,4 +1,4 @@
-# Nền chung: bài toán, kiểu dữ liệu và bộ kiểm tra va chạm — 2026-12-06, commit 5a09830
+# Nền chung: bài toán, kiểu dữ liệu, bộ kiểm tra va chạm và môi trường — 2026-12-09, commit 50bdd00
 
 > Mọi con số ở mục 0, 3 được sinh bởi `scripts/build_core_env_summary.py` từ `reports/core_env/tables/*.csv` (do `scripts/check_core_env.py` tạo ra). Mục 1–2 (lý thuyết, chứng minh) viết tay ở `reports/core_env/theory.md`; mục 6–7 (đề xuất chờ duyệt, tài liệu tham khảo) ở `reports/core_env/proposals.md`.
 
@@ -157,6 +157,56 @@ Hệ quả: nếu `b ∉ X_free` (kể cả `b` nằm đúng trên mặt hộp) 
 *Chứng minh.* Mỗi điểm so với `2·m·d` cận (biên và hộp); các mảng tạm có kích thước (số điểm của khối) × `m` × `d`, khối tối đa 4096 điểm. Bản batch xử lý các cặp theo nhóm liên tiếp có tổng tối đa `2^20` điểm; mỗi nhóm tạo các mảng điểm và chỉ số kích thước (số điểm của nhóm) × `d` và một lần `reduceat` tuyến tính. Một cặp có hơn `2^20` điểm đi theo đường đơn, bộ nhớ như `is_motion_valid`. ∎
 
 Lưu ý: số check được đếm là thước đo của **mô hình oracle**; còn thời gian chạy phụ thuộc cách cài. Trong một khối, bản vector hóa đánh giá cả những điểm sau va chạm đầu (tối đa 4096 điểm thừa) nên thời gian không tỉ lệ đúng với số check. Vì vậy bài so sánh planner theo cả thời gian lẫn số check.
+
+### 2.4 Môi trường thí nghiệm
+
+Bốn lớp bài toán do `src/sbp/env/generators.py` sinh ra; tham số và danh sách instance ở `configs/envs.yaml`. Bước kiểm tra cạnh của từng lớp: `δ = 0.5` cho C1, C2 và maze, `δ = 1` cho C3. Mọi vật cản là hộp đóng.
+
+| Lớp | Không gian | start → goal | Vật cản |
+|---|---|---|---|
+| C1 | `[0,100]²` | `(20,50) → (80,50)` | tường `x ∈ [48,52]` có một khe cao `h = 100·gap_ratio`, tâm khe `y_g`, `0 < gap_ratio ≤ 0.05` |
+| C2 | `[−L/2, L/2]²`, `L = max(40·width_ratio, 48)` | `(−20,0) → (20,0)` | một hộp `[−w/2, w/2] × [−10, 10]`, `w ~ U[4,16]` |
+| C3 | `[0,100]^d`, `d ∈ {3, 4}` | `10·𝟙 → 90·𝟙` | `m` hộp cạnh `U[a,b]` (d = 3: m = 30, `[10,30]`; d = 4: m = 40, `[15,40]`), nằm trọn trong không gian; bỏ hộp nới rộng 3 đơn vị mà chứa start hoặc goal |
+| maze | `[0,100] × [0,60]` | `(10,30) → (90,30)` | `[26,30]×[0,47]`, `[48,52]×[13,60]`, `[70,74]×[0,47]` |
+
+Tâm khe C1: rút `y_g ~ U[20, 80]`, rút lại chừng nào `y_g ∈ (42.5, 57.5) = 50 ± (h_max/2 + m)`, với `h_max = 5` và lề `m = 5`. Khoảng loại trừ không phụ thuộc `gap_ratio`.
+
+**Mệnh đề 11 (tái lập, tên là định danh).** Mỗi hàm sinh là hàm tất định của `(tham số, seed)`. Với mọi instance hợp lệ `p`: `get_problem(p.name) == p`. Một tham số mà tên không biểu diễn đúng (ví dụ `gap_ratio = 0.025`, tên ghi `0.03`) bị từ chối.
+
+*Chứng minh.* Mọi số ngẫu nhiên lấy từ `default_rng(seed)` tạo bên trong hàm (ước lượng thể tích C3 dùng luồng riêng `default_rng([seed, 1])`), theo một thứ tự rút cố định; không có trạng thái toàn cục, nên đầu ra chỉ phụ thuộc `(tham số, seed)`. Ở C3, hộp bị loại vẫn tiêu thụ đúng phần số của nó, nên thứ tự rút không phụ thuộc kết quả lọc. Tên ghi lớp, tham số và seed; hàm sinh kiểm `float(chuỗi trong tên) = tham số` trước khi dựng, nên đọc ngược tên cho lại đúng các đối số đã dùng, và `get_problem` gọi lại cùng hàm với cùng đối số. `get_problem` còn từ chối mọi tên khác với tên chuẩn của bài toán nó dựng (ví dụ seed viết `007`), nên hai tên khác nhau không thể cho cùng một bài toán theo hai cách viết. ∎
+
+**Mệnh đề 12 (start và goal có khoảng trống).** Với mọi tham số hợp lệ và mọi seed, khoảng cách từ start và từ goal tới vật cản gần nhất và tới biên của `X` lớn hơn hoặc bằng `δ` của lớp. Do đó `B(x_goal, δ) ⊂ X_free`, tức giả thiết của Nhận xét 1 thỏa.
+
+*Chứng minh.* Theo từng lớp:
+
+- C1: tường gần nhất ở `x = 48` (từ start) hoặc `x = 52` (từ goal), cách 28; biên cách 20.
+- C2: hộp nằm trong `|x| ≤ 8`, cách start và goal ít nhất 12; biên ở `|x| = L/2 ≥ 24`, cách ít nhất 4.
+- C3: hộp được giữ thì hộp nới `[lo − 3, hi + 3]` không chứa start, tức có một tọa độ `l` với `x_l < lo_l − 3` hoặc `x_l > hi_l + 3`; khoảng cách Euclid tới hộp vì vậy lớn hơn 3. Biên cách 10.
+- maze: tường gần nhất cách 16, biên cách 10.
+
+Vậy khoảng trống ít nhất là 20 (C1), 4 (C2), hơn 3 (C3) và 10 (maze), đều lớn hơn `δ` của lớp (0.5 hoặc 1). Một điểm cách goal không quá `δ` thì nằm trong `X` và ngoài mọi hộp, nên `B(x_goal, δ) ⊂ X_free`. ∎
+
+**Mệnh đề 13 (không xuyên vật cản).** Mọi vật cản có cạnh ngắn nhất lớn hơn hoặc bằng `δ` của lớp. Theo Hệ quả 2(i), không cạnh nào được `is_motion_valid` chấp nhận đi xuyên qua bề dày của một vật cản.
+
+*Chứng minh.* C1: tường dày 4 theo `x`; hai đoạn tường cao `y_g − h/2 ≥ 20 − 2.5` và `100 − y_g − h/2 ≥ 17.5`. maze: ba tường dày 4, cao 47. C2: `w ≥ 4`, cao 20. C3: mọi cạnh `≥ a ≥ 10`. Cạnh ngắn nhất vì vậy là 4, 4, 4 và 10, đều lớn hơn hoặc bằng `δ`. Ở C3, hộp nằm trọn trong `X` (góc dưới `∈ [0, 100 − cạnh]`), nên phần hộp trong không gian chính là cả hộp; nếu cho hộp nhô ra ngoài biên thì phần còn lại trong `X` có thể mỏng tùy ý, và điều kiện của Hệ quả 2(i) không còn bảo đảm được. ∎
+
+**Mệnh đề 14 (C1: đường tối ưu luôn phải bẻ góc).** Với mọi `gap_ratio ∈ (0, 0.05]` và mọi seed:
+- (a) mép khe gần nhất cách đường `y = 50` ít nhất `7.5 − h/2 ≥ 5`;
+- (b) đoạn thẳng start–goal va chạm, và `c* ≥ 2·√(28² + 5²) + 4 ≈ 60.89 > 60 = c_min`;
+- (c) mỗi lần rút bị loại với xác suất `1/4`, nên số lần rút trung bình là `4/3` và vòng rút dừng với xác suất 1; `y_g` có phân bố đều trên `[20, 42.5] ∪ [57.5, 80]`;
+- (d) hai đoạn tường đều khác rỗng.
+
+*Chứng minh.* (a) `y_g ∉ (42.5, 57.5)` nên `|y_g − 50| ≥ 7.5`; khe là `(y_g − h/2, y_g + h/2)` với `h ≤ 5`, nên mép gần 50 nhất cách 50 ít nhất `7.5 − 2.5 = 5`. (b) Theo (a), `y = 50` không thuộc bao đóng của khe, nên điểm `(50, 50)` nằm trong một tường đóng; đoạn start–goal đi qua điểm đó. Xét một đường khả thi `σ`. Start có `x = 20 < 48` và goal có `x = 80 > 52`, nên theo tính liên tục có `t₁` nhỏ nhất với `σ(t₁)` nằm trên đường thẳng `x = 48`, có `t₂` lớn nhất với `σ(t₂)` nằm trên đường thẳng `x = 52`, và `t₁ < t₂`. Hai điểm này nằm trên mặt tường nhưng thuộc `X_free`, nên tung độ của chúng nằm trong khe; theo (a), `|y − 50| ≥ 5`. Đoạn `[0, t₁]` dài ít nhất `‖σ(t₁) − x_start‖ ≥ √(28² + 5²)`, đoạn `[t₂, 1]` dài ít nhất `‖x_goal − σ(t₂)‖ ≥ √(28² + 5²)`, còn đoạn `[t₁, t₂]` đi từ `x = 48` tới `x = 52` nên dài ít nhất 4. Ba đoạn không chồng nhau, nên `c(σ) ≥ 2·√(28² + 5²) + 4 ≈ 60.886`. Lấy cận dưới trên mọi đường khả thi được cận cho `c*`. Cận này không làm chặt hơn được nếu không dùng vị trí khe: khi mép khe gần 50 nhất cách 50 đúng 5 (ví dụ `y_g = 57.5`, `h = 5`), đường gấp khúc start → `(48, 55)` → `(52, 55)` → goal, lệch một chút vào trong khe, dài tiến tới đúng giá trị đó. (c) Khoảng bị loại dài 15 trên đoạn dài 60; số lần rút có phân bố hình học với tham số `3/4`; xác suất có điều kiện của mỗi tập con đo được của phần còn lại tỉ lệ với độ dài của nó. (d) `y_g ∈ [20, 80]` và `h/2 ≤ 2.5`, nên hai đoạn tường cao ít nhất 17.5. ∎
+
+Công thức chính xác của `c*` cho C1 và C2 thuộc phần sau; Mệnh đề 14(b) chỉ cần cho thấy không instance C1 nào có `c* = c_min`, tức mọi instance đều đo đúng tác động của khe hẹp.
+
+**Mệnh đề 15 (thiết kế có kiểm soát).** Với cùng seed, tâm khe `y_g` (C1) như nhau ở mọi `gap_ratio`, và bề rộng hộp `w` (C2) như nhau ở mọi `width_ratio`. Do đó dọc trục `gap_ratio` chỉ chiều cao khe thay đổi, và dọc trục `width_ratio` chỉ kích thước không gian thay đổi (start, goal và vật cản giữ nguyên).
+
+*Chứng minh.* Vòng rút của `y_g` chỉ dùng `default_rng(seed)` và hai hằng số `42.5`, `57.5`; `gap_ratio` chỉ xuất hiện sau đó, khi dựng hai tường. `w` là số đầu tiên rút từ `default_rng(seed)`; `width_ratio` chỉ vào `L`. ∎
+
+Trục số chiều của C3 không có tính chất này: d = 3 và d = 4 dùng số hộp và cỡ hộp khác nhau, chọn để tỷ lệ thể tích bị chiếm xấp xỉ nhau, nên hai số chiều được so ở cùng mật độ vật cản chứ không trên cùng một bản đồ.
+
+*Phạm vi.* Không chứng minh được C3 luôn có lời giải: hộp ngẫu nhiên có thể chắn kín mọi đường. Danh sách seed C3 trong `configs/envs.yaml` vì vậy là tạm thời cho tới khi có kiểm tra khả thi; một planner thất bại trên C3 không tự động là lỗi của planner. Vùng đích của C2 ở `width_ratio = 1` (`L = 48`) lòi ra ngoài `X`: quả cầu bán kính 5 quanh `(20, 0)` vượt biên `x = 24` một đoạn 1; phần nằm ngoài là hình viên phân có diện tích `25·acos(0.8) − 4·3 ≈ 4.09`, tức khoảng 5.2% diện tích quả cầu. Điều này không làm đổi `c*` (c\* tính tới điểm goal, và đường tối ưu đi vào quả cầu tại `x ≤ 16.2`), không trái Mệnh đề 12 (goal cách biên 4 ≥ δ), và planner chỉ lấy mẫu trong `X` nên không sinh ra điểm nào ở phần lòi ra ngoài. Với `width_ratio ≥ 1.25`, quả cầu nằm trọn trong `X`. Vì vậy, ở Mệnh đề 15, "start, goal và vật cản giữ nguyên" vẫn đúng, chỉ phần vùng đích nằm trong `X` là khác ở tỷ lệ 1. Kiểm chứng số của Mệnh đề 11–14: mục 3.12–3.13 của `summary.md`; unit test: `tests/test_generators.py`.
 
 ## 3. Kiểm chứng số
 
@@ -368,25 +418,61 @@ Mô tả: số lần từ chối sai là 0 (Mệnh đề 7). Chấp nhận sai c
 | 4 | 2 | có | 20000 | 0 (0.0%) |
 | 4 | 4 | có | 20000 | 0 (0.0%) |
 
-Mô tả: khi `δ ≤ w`, số cạnh xuyên tường được chấp nhận là 0 (kể cả trường hợp `δ = w`). Khi `0 < w < δ` đã có cạnh xuyên tường được chấp nhận (w = 1, δ = 2: 17.3%; w = 1, δ = 4: 45.3%; w = 2, δ = 4: 16.9%), nên điều kiện `δ ≤ w` là chặt. Tường dày 0 (hộp có `lo = hi` trên một trục, `Box` cho phép) bị xuyên ở 100.0% số cạnh với mọi δ: không δ nào thỏa `δ ≤ w`, nên bộ sinh môi trường không được tạo hộp như vậy. Với tham số môi trường theo thiết kế, C1, C2, maze (w ≥ 4, δ = 0.5) và C3 (w ≥ 10, δ = 1) thỏa điều kiện với dư ít nhất 8 lần; kiểm lại trên môi trường thật khi có bộ sinh môi trường.
+Mô tả: khi `δ ≤ w`, số cạnh xuyên tường được chấp nhận là 0 (kể cả trường hợp `δ = w`). Khi `0 < w < δ` đã có cạnh xuyên tường được chấp nhận (w = 1, δ = 2: 17.3%; w = 1, δ = 4: 45.3%; w = 2, δ = 4: 16.9%), nên điều kiện `δ ≤ w` là chặt. Tường dày 0 (hộp có `lo = hi` trên một trục, `Box` cho phép) bị xuyên ở 100.0% số cạnh với mọi δ: không δ nào thỏa `δ ≤ w`, nên bộ sinh môi trường không được tạo hộp như vậy. Với tham số môi trường theo thiết kế, C1, C2, maze (w ≥ 4, δ = 0.5) và C3 (w ≥ 10, δ = 1) thỏa điều kiện với dư ít nhất 8 lần; mục 3.12 kiểm lại trên mọi instance thật.
 
 ### 3.11 Thời gian mỗi state check (phụ thuộc máy)
 
 | d | Cách gọi | State check | Giây | µs / state check |
 |---|---|---|---|---|
-| 2 | sequential is_state_valid loop | 8944 | 0.238 | 26.62 |
-| 2 | is_motion_valid | 8944 | 0.070 | 7.87 |
-| 2 | is_motion_valid_batch | 8944 | 0.012 | 1.39 |
-| 3 | sequential is_state_valid loop | 13716 | 0.375 | 27.37 |
-| 3 | is_motion_valid | 13716 | 0.070 | 5.10 |
-| 3 | is_motion_valid_batch | 13716 | 0.013 | 0.92 |
-| 4 | sequential is_state_valid loop | 14309 | 0.369 | 25.80 |
-| 4 | is_motion_valid | 14309 | 0.068 | 4.73 |
-| 4 | is_motion_valid_batch | 14309 | 0.013 | 0.92 |
+| 2 | sequential is_state_valid loop | 8944 | 0.262 | 29.31 |
+| 2 | is_motion_valid | 8944 | 0.067 | 7.53 |
+| 2 | is_motion_valid_batch | 8944 | 0.012 | 1.32 |
+| 3 | sequential is_state_valid loop | 13716 | 0.410 | 29.91 |
+| 3 | is_motion_valid | 13716 | 0.068 | 4.97 |
+| 3 | is_motion_valid_batch | 13716 | 0.013 | 0.98 |
+| 4 | sequential is_state_valid loop | 14309 | 0.364 | 25.47 |
+| 4 | is_motion_valid | 14309 | 0.067 | 4.71 |
+| 4 | is_motion_valid_batch | 14309 | 0.013 | 0.89 |
 
-Mô tả: đây là số đo thời gian trên máy ở mục 0, chỉ để tham khảo. Cùng số state check, `is_motion_valid` nhanh hơn vòng lặp gọi `is_state_valid` từng điểm khoảng 3–5 lần, và `is_motion_valid_batch` nhanh hơn khoảng 19–30 lần. Thời gian của một state check phụ thuộc cách gọi, nên thời gian chạy và số check là hai thước đo khác nhau (Mệnh đề 10); bài so sánh planner theo cả hai. Bảng này đổi mỗi lần chạy lại script; các bảng khác cố định theo seed.
+Mô tả: đây là số đo thời gian trên máy ở mục 0, chỉ để tham khảo. Cùng số state check, `is_motion_valid` nhanh hơn vòng lặp gọi `is_state_valid` từng điểm khoảng 4–6 lần, và `is_motion_valid_batch` nhanh hơn khoảng 22–30 lần. Thời gian của một state check phụ thuộc cách gọi, nên thời gian chạy và số check là hai thước đo khác nhau (Mệnh đề 10); bài so sánh planner theo cả hai. Bảng này đổi mỗi lần chạy lại script; các bảng khác cố định theo seed.
 
-## 4. Bàn giao: kiểu dữ liệu chung và bộ kiểm tra va chạm
+
+Mục 3.12–3.13 kiểm các môi trường (`src/sbp/env/generators.py`, `configs/envs.yaml`; mục 2.4). Nguồn: `tables/envs_validity.csv`, `envs_negative_controls.csv`. Unit test tương ứng: `tests/test_generators.py`. Mọi phép kiểm ở đây là hình học chính xác (khoảng cách Euclid tới hộp, giao đoạn–hộp theo phương pháp slab), không qua kiểm tra rời rạc.
+
+### 3.12 Mệnh đề 11–14: mọi instance trong `configs/envs.yaml`
+
+| Lớp | Instance | min bề dày / δ | min khoảng trống start | min khoảng trống goal | Đường thẳng bị chặn | Dựng lại từ tên đúng | Instance vi phạm |
+|---|---|---|---|---|---|---|---|
+| C1 | 60 | 8.00 | 20 | 20 | 60 / 60 | 60 / 60 | 0 |
+| C2 | 90 | 10.06 | 4 | 4 | 90 / 90 | 90 / 90 | 0 |
+| C3 | 40 | 10.01 | 3.13 | 4.83 | 40 / 40 | 40 / 40 | 0 |
+| maze2d | 1 | 8.00 | 10 | 10 | 1 / 1 | 1 / 1 | 0 |
+
+Mô tả: trên 191 instance (tập chỉnh tham số, tập báo cáo và maze), số instance vi phạm là 0. Bề dày nhỏ nhất của vật cản không dưới 8.0 lần δ (Mệnh đề 13); khoảng trống của start và goal tới vật cản và biên không dưới 3.13 (Mệnh đề 12, δ ≤ 1); mọi instance dựng lại đúng từ tên (Mệnh đề 11). Ở C1, đường thẳng start–goal bị chặn ở mọi instance, và tâm khe gần đường `y = 50` nhất cách 7.51 (≥ 7.5, Mệnh đề 14). Khoảng cách từ start/goal tới hộp gần nhất ở C3 lớn hơn 3, đúng luật lọc.
+
+C3, tỷ lệ thể tích bị chiếm (ước lượng Monte Carlo trong `meta` của từng instance):
+
+| d | Instance | Hộp giữ lại | Tỷ lệ bị chiếm | Trung bình | Sai số chuẩn lớn nhất | min khoảng cách start/goal tới hộp |
+|---|---|---|---|---|---|---|
+| 3 | 20 | 28–30 | 17.2–25.5% | 20.8% | 0.31% | 3.13 |
+| 4 | 20 | 40–40 | 16.5–21.5% | 18.7% | 0.29% | 7.96 |
+
+Mô tả: số liệu chỉ để mô tả các bản đồ; so với dự đoán giải tích thuộc phần sau.
+
+### 3.13 Đối chứng âm
+
+| Bản đồ cố ý sai | Lớp | δ | Vi phạm mong đợi | Phát hiện | Khớp |
+|---|---|---|---|---|---|
+| unbroken C1 instance | C1 | 0.5 | none | none | có |
+| wall 0.4 thick, delta 0.5 | C1 | 0.5 | thickness | thickness | có |
+| gap containing y = 50 | C1 | 0.5 | straight_line | straight_line | có |
+| C3 box next to start (filter skipped) | C3 | 1 | c3_clearance | c3_clearance | có |
+| C3 box sticking out of the space | C3 | 1 | thickness;inside | thickness;inside | có |
+| start inside an obstacle | C2 | 0.5 | clearance | clearance | có |
+
+Mô tả: cùng các phép kiểm của mục 3.12 chạy trên các bản đồ cố ý sai; 6 / 6 hàng cho đúng vi phạm mong đợi, kể cả bản đồ đúng (không báo nhầm). Vậy "0 vi phạm" ở mục 3.12 là kết quả của phép kiểm có khả năng phát hiện từng loại lỗi, không phải của phép kiểm không bao giờ báo.
+
+## 4. Bàn giao: kiểu dữ liệu chung, bộ kiểm tra va chạm và môi trường
 
 Code: `src/sbp/core/types.py` (chỉ dùng numpy). Mọi phần khác import từ đây.
 
@@ -422,6 +508,23 @@ cc.n_state_checks, cc.n_motion_checks       # đọc khi ghi Result; cc.reset_co
 
 - Mọi planner nhận `checker` từ ngoài vào (runner tạo, một checker mới cho mỗi lần chạy) và **chỉ** kiểm tra va chạm qua nó, để số check so được giữa các planner.
 - Khi thêm đỉnh mới `b` qua `is_motion_valid(a, b)` thì không cần gọi riêng `is_state_valid(b)`: điểm cuối đã được kiểm tra chính xác (Bổ đề 1).
+
+```python
+import yaml
+from sbp import config
+from sbp.env.collision import CollisionChecker
+from sbp.env.generators import get_problem, list_problems
+
+delta = yaml.safe_load(open(config.CONFIG_DIR / "envs.yaml", encoding="utf-8"))["delta"]   # δ của từng lớp
+for name in list_problems("report"):        # "tune" để chỉnh tham số; hai tập không giao nhau
+    p = get_problem(name)                   # dựng lại đúng bài toán từ tên
+    cc = CollisionChecker(p, delta[p.meta["cls"]])
+```
+
+- Tên instance: `C1_gap0.03_s100`, `C2_w2_s100`, `C3_d4_s100`, `maze2d`. Runner chỉ cần ghi tên vào JSONL; `get_problem(tên)` dựng lại đúng bài toán.
+- δ của từng lớp chỉ ghi ở `configs/envs.yaml`; mọi vật cản dày ít nhất δ của lớp đó (Mệnh đề 13).
+- C1: tâm khe không bao giờ nằm trong `(42.5, 57.5)`, nên đường tối ưu luôn phải đi qua khe và bẻ góc (Mệnh đề 14). Tâm khe chỉ phụ thuộc seed (Mệnh đề 15).
+- C3: seed trong `configs/envs.yaml` là tạm thời (chưa kiểm khả thi); `meta` có `occupancy`, `n_boxes_kept`.
 - Chạy lại kiểm chứng: `python scripts/check_core_env.py` rồi `python scripts/build_core_env_summary.py`.
 
 ## 5. Giới hạn
@@ -433,6 +536,9 @@ cc.n_state_checks, cc.n_motion_checks       # đọc khi ghi Result; cc.reset_co
 - **Kiểm chứng ở mục 3 dùng kết quả giả**, dựng để nhất quán rồi cài lỗi; nó cho thấy `check_result` phát hiện được các loại lỗi đã liệt kê, không chứng minh phát hiện mọi lỗi có thể có. Kiểm chứng trên kết quả thật đến khi runner gọi `check_result` cho mọi lần chạy (đề xuất P2).
 - **Nhận xét 1 chỉ phác thảo** vì sao đích là điểm vẫn giữ completeness / optimality khi `x_goal` có khoảng trống; phát biểu đầy đủ thuộc phần từng planner.
 - **Cận `c_min` có thể lỏng** khi phải đi vòng (mục 3.2), nên gap trên C3 là cận trên thô.
+- **C3 chưa được kiểm khả thi**: không chứng minh được hộp ngẫu nhiên luôn chừa đường đi (mục 2.4, Phạm vi). Cho tới khi có kiểm tra khả thi, một lần thất bại trên C3 có thể do bản đồ vô nghiệm.
+- **Vùng đích của C2 ở tỷ lệ 1 lòi ra ngoài bản đồ**: với `L = 48`, quả cầu đích bán kính 5 quanh `(20, 0)` vượt biên `x = 24` một đơn vị; 5.2% diện tích của nó nằm ngoài `X` (mục 2.4, Phạm vi). `c*` không đổi vì được tính tới điểm goal, và goal vẫn cách biên 4 ≥ δ nên Nhận xét 1 vẫn đúng. Từ tỷ lệ 2 trở lên, quả cầu đích nằm trọn trong `X`.
+- **Khe hẹp nhất của C1 rộng hơn với planner kiểm tra rời rạc**: cạnh được chấp nhận có thể lấn vào tường tối đa δ/2 mỗi bên (Mệnh đề 8), nên với khe cao 2 và δ = 0.5, khe hiệu dụng có thể rộng tới 2.5. Chi phí khi đó vẫn không nhỏ hơn `c*_{δ/2}` (Hệ quả 2(ii)).
 - **Bất biến của `Problem` chặn sửa nhầm, không chặn cố ý**: `object.__setattr__(p, ...)` vẫn vượt được `frozen`, và `meta` (dict) vẫn sửa được tại chỗ; `meta` không đi vào oracle nên không làm sai Mệnh đề 1, nhưng có đi vào `==`.
 
 ## 6. Đề xuất — chờ nhóm duyệt
@@ -456,6 +562,8 @@ cc.n_state_checks, cc.n_motion_checks       # đọc khi ghi Result; cc.reset_co
 **P8 — Đối chiếu OMPL khi viết wrapper (QK5).** Callback validity của OMPL gọi `is_state_valid`, nên số check của OMPL được đếm cùng cách. Còn cần: (a) đặt độ phân giải sao cho OMPL kiểm tra cùng số điểm `⌈L/δ⌉` mỗi cạnh; (b) đối chiếu thứ tự kiểm tra của trình kiểm tra cạnh của OMPL (có thể kiểm tra điểm cuối trước). Nếu thứ tự khác, số check chỉ lệch trên các cạnh va chạm; ghi vào mục Giới hạn của phần baseline.
 
 **Tóm tắt (để nhóm quyết):** `null` cho vô cực trong JSONL; runner gọi `check_result` cho mọi lần chạy và ghi `violations`; đích là điểm với `goal_radius = η`; gap trên C3 ghi là cận trên; giữ `δ` hiện tại với quy tắc `δ ≤ độ dày nhỏ nhất`; cho phép gap âm nhỏ và kiểm tra `c ≥ c*_{δ/2}`.
+
+**P9 — Runner lấy δ từ `configs/envs.yaml` (cho runner).** δ của từng lớp chỉ ghi ở một nơi, khóa `delta` của `configs/envs.yaml`; mọi vật cản của lớp dày ít nhất δ đó, nên không cạnh nào xuyên vật cản (Mệnh đề 13, mục 3.12). Đề xuất runner tạo `CollisionChecker(p, delta[p.meta["cls"]])` thay vì tự đặt δ, để mọi planner dùng cùng δ trên cùng lớp. Nếu nhóm muốn gọn hơn, có thể thêm hàm `delta_for(name)` vào `sbp.env.generators`; đây là thêm vào interface nên cần nhóm đồng ý.
 
 ## 7. Tài liệu tham khảo
 

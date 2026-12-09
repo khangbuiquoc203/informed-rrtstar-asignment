@@ -235,7 +235,9 @@ Mô tả: trên {tot} kết quả bị cài lỗi ({len(single) + len(not_single
 
 Mô tả: {js_strict} / {js_tot} bản ghi ghi được thành JSON chuẩn (không có `Infinity`/`NaN`); {js_ok} / {js_tot} bản ghi đọc lại đúng từng giá trị (so từng trường, nan bằng nan), và {js_verdict} / {js_tot} lần `check_result` cho cùng kết luận trước khi ghi và sau khi đọc lại. Quy ước: `inf` ghi là `null`, `-inf` và `nan` ghi là chuỗi `"-inf"`, `"nan"`. Phép so sánh dùng giá trị chứ không dùng `to_dict() == to_dict()`, vì cách sau coi `nan` và `inf` là như nhau nếu cả hai cùng được ghi thành `null`. Đường rỗng ghi là `[]` và đọc lại có shape (0, 0): `[]` không mang số chiều.
 
-{section3_collision()}"""
+{section3_collision()}
+
+{section3_envs()}"""
 
 
 def section3_collision() -> str:
@@ -357,7 +359,7 @@ Mô tả: số lần từ chối sai là {fr} (Mệnh đề 7). Chấp nhận sa
 
 {t10}
 
-Mô tả: khi `δ ≤ w`, số cạnh xuyên tường được chấp nhận là {acc_le} (kể cả trường hợp `δ = w`). Khi `0 < w < δ` đã có cạnh xuyên tường được chấp nhận ({acc_text}), nên điều kiện `δ ≤ w` là chặt. {zero_text} Với tham số môi trường theo thiết kế, C1, C2, maze (w ≥ 4, δ = 0.5) và C3 (w ≥ 10, δ = 1) thỏa điều kiện với dư ít nhất 8 lần; kiểm lại trên môi trường thật khi có bộ sinh môi trường.
+Mô tả: khi `δ ≤ w`, số cạnh xuyên tường được chấp nhận là {acc_le} (kể cả trường hợp `δ = w`). Khi `0 < w < δ` đã có cạnh xuyên tường được chấp nhận ({acc_text}), nên điều kiện `δ ≤ w` là chặt. {zero_text} Với tham số môi trường theo thiết kế, C1, C2, maze (w ≥ 4, δ = 0.5) và C3 (w ≥ 10, δ = 1) thỏa điều kiện với dư ít nhất 8 lần; mục 3.12 kiểm lại trên mọi instance thật.
 
 ### 3.11 Thời gian mỗi state check (phụ thuộc máy)
 
@@ -367,7 +369,68 @@ Mô tả: đây là số đo thời gian trên máy ở mục 0, chỉ để tha
 """
 
 
-SECTION4 = """## 4. Bàn giao: kiểu dữ liệu chung và bộ kiểm tra va chạm
+def section3_envs() -> str:
+    ev = read("envs_validity.csv")
+    nc = read("envs_negative_controls.csv")
+    order = ["C1", "C2", "C3", "maze2d"]
+    rows = []
+    for cls in order:
+        g = [r for r in ev if r["cls"] == cls]
+        if not g:
+            continue
+        rows.append([cls, len(g), f"{min(num(r['thickness_over_delta']) for r in g):.2f}",
+                     f"{min(num(r['clear_start']) for r in g):.3g}",
+                     f"{min(num(r['clear_goal']) for r in g):.3g}",
+                     f"{sum(r['straight_line_blocked'] == 'True' for r in g)} / {len(g)}",
+                     f"{sum(r['rebuild_equal'] == 'True' for r in g)} / {len(g)}",
+                     sum(r["violations"] != "none" for r in g)])
+    t12 = md_table(["Lớp", "Instance", "min bề dày / δ", "min khoảng trống start",
+                    "min khoảng trống goal", "Đường thẳng bị chặn", "Dựng lại từ tên đúng",
+                    "Instance vi phạm"], rows)
+    c3 = [r for r in ev if r["cls"] == "C3"]
+    c3_rows = []
+    for d in sorted({r["dim"] for r in c3}):
+        g = [r for r in c3 if r["dim"] == d]
+        occ = [num(r["occupancy"]) for r in g]
+        kept = [int(r["n_obstacles"]) for r in g]
+        c3_rows.append([d, len(g), f"{min(kept)}–{max(kept)}",
+                        f"{100 * min(occ):.1f}–{100 * max(occ):.1f}%",
+                        f"{100 * sum(occ) / len(occ):.1f}%",
+                        f"{100 * max(num(r['occupancy_se']) for r in g):.2f}%",
+                        f"{min(num(r['box_dist_min']) for r in g):.3g}"])
+    t12b = md_table(["d", "Instance", "Hộp giữ lại", "Tỷ lệ bị chiếm", "Trung bình",
+                     "Sai số chuẩn lớn nhất", "min khoảng cách start/goal tới hộp"], c3_rows)
+    c1 = [r for r in ev if r["cls"] == "C1"]
+    gaps = [num(r["gap_center"]) for r in c1]
+    near = min(abs(y - 50) for y in gaps)
+    t13 = md_table(["Bản đồ cố ý sai", "Lớp", "δ", "Vi phạm mong đợi", "Phát hiện", "Khớp"],
+                   [[r["control"], r["cls"], r["delta"], r["expected_violations"], r["detected"],
+                     "có" if r["match"] == "True" else "KHÔNG"] for r in nc])
+    n_bad = sum(r["violations"] != "none" for r in ev)
+    n_match = sum(r["match"] == "True" for r in nc)
+    return f"""Mục 3.12–3.13 kiểm các môi trường (`src/sbp/env/generators.py`, `configs/envs.yaml`; mục 2.4). Nguồn: `tables/envs_validity.csv`, `envs_negative_controls.csv`. Unit test tương ứng: `tests/test_generators.py`. Mọi phép kiểm ở đây là hình học chính xác (khoảng cách Euclid tới hộp, giao đoạn–hộp theo phương pháp slab), không qua kiểm tra rời rạc.
+
+### 3.12 Mệnh đề 11–14: mọi instance trong `configs/envs.yaml`
+
+{t12}
+
+Mô tả: trên {len(ev)} instance (tập chỉnh tham số, tập báo cáo và maze), số instance vi phạm là {n_bad}. Bề dày nhỏ nhất của vật cản không dưới {min(num(r['thickness_over_delta']) for r in ev):.1f} lần δ (Mệnh đề 13); khoảng trống của start và goal tới vật cản và biên không dưới {min(min(num(r['clear_start']), num(r['clear_goal'])) for r in ev):.3g} (Mệnh đề 12, δ ≤ 1); mọi instance dựng lại đúng từ tên (Mệnh đề 11). Ở C1, đường thẳng start–goal bị chặn ở mọi instance, và tâm khe gần đường `y = 50` nhất cách {near:.2f} (≥ 7.5, Mệnh đề 14). Khoảng cách từ start/goal tới hộp gần nhất ở C3 lớn hơn 3, đúng luật lọc.
+
+C3, tỷ lệ thể tích bị chiếm (ước lượng Monte Carlo trong `meta` của từng instance):
+
+{t12b}
+
+Mô tả: số liệu chỉ để mô tả các bản đồ; so với dự đoán giải tích thuộc phần sau.
+
+### 3.13 Đối chứng âm
+
+{t13}
+
+Mô tả: cùng các phép kiểm của mục 3.12 chạy trên các bản đồ cố ý sai; {n_match} / {len(nc)} hàng cho đúng vi phạm mong đợi, kể cả bản đồ đúng (không báo nhầm). Vậy "0 vi phạm" ở mục 3.12 là kết quả của phép kiểm có khả năng phát hiện từng loại lỗi, không phải của phép kiểm không bao giờ báo.
+"""
+
+
+SECTION4 = """## 4. Bàn giao: kiểu dữ liệu chung, bộ kiểm tra va chạm và môi trường
 
 Code: `src/sbp/core/types.py` (chỉ dùng numpy). Mọi phần khác import từ đây.
 
@@ -403,6 +466,23 @@ cc.n_state_checks, cc.n_motion_checks       # đọc khi ghi Result; cc.reset_co
 
 - Mọi planner nhận `checker` từ ngoài vào (runner tạo, một checker mới cho mỗi lần chạy) và **chỉ** kiểm tra va chạm qua nó, để số check so được giữa các planner.
 - Khi thêm đỉnh mới `b` qua `is_motion_valid(a, b)` thì không cần gọi riêng `is_state_valid(b)`: điểm cuối đã được kiểm tra chính xác (Bổ đề 1).
+
+```python
+import yaml
+from sbp import config
+from sbp.env.collision import CollisionChecker
+from sbp.env.generators import get_problem, list_problems
+
+delta = yaml.safe_load(open(config.CONFIG_DIR / "envs.yaml", encoding="utf-8"))["delta"]   # δ của từng lớp
+for name in list_problems("report"):        # "tune" để chỉnh tham số; hai tập không giao nhau
+    p = get_problem(name)                   # dựng lại đúng bài toán từ tên
+    cc = CollisionChecker(p, delta[p.meta["cls"]])
+```
+
+- Tên instance: `C1_gap0.03_s100`, `C2_w2_s100`, `C3_d4_s100`, `maze2d`. Runner chỉ cần ghi tên vào JSONL; `get_problem(tên)` dựng lại đúng bài toán.
+- δ của từng lớp chỉ ghi ở `configs/envs.yaml`; mọi vật cản dày ít nhất δ của lớp đó (Mệnh đề 13).
+- C1: tâm khe không bao giờ nằm trong `(42.5, 57.5)`, nên đường tối ưu luôn phải đi qua khe và bẻ góc (Mệnh đề 14). Tâm khe chỉ phụ thuộc seed (Mệnh đề 15).
+- C3: seed trong `configs/envs.yaml` là tạm thời (chưa kiểm khả thi); `meta` có `occupancy`, `n_boxes_kept`.
 - Chạy lại kiểm chứng: `python scripts/check_core_env.py` rồi `python scripts/build_core_env_summary.py`.
 """
 
@@ -415,6 +495,9 @@ SECTION5 = """## 5. Giới hạn
 - **Kiểm chứng ở mục 3 dùng kết quả giả**, dựng để nhất quán rồi cài lỗi; nó cho thấy `check_result` phát hiện được các loại lỗi đã liệt kê, không chứng minh phát hiện mọi lỗi có thể có. Kiểm chứng trên kết quả thật đến khi runner gọi `check_result` cho mọi lần chạy (đề xuất P2).
 - **Nhận xét 1 chỉ phác thảo** vì sao đích là điểm vẫn giữ completeness / optimality khi `x_goal` có khoảng trống; phát biểu đầy đủ thuộc phần từng planner.
 - **Cận `c_min` có thể lỏng** khi phải đi vòng (mục 3.2), nên gap trên C3 là cận trên thô.
+- **C3 chưa được kiểm khả thi**: không chứng minh được hộp ngẫu nhiên luôn chừa đường đi (mục 2.4, Phạm vi). Cho tới khi có kiểm tra khả thi, một lần thất bại trên C3 có thể do bản đồ vô nghiệm.
+- **Vùng đích của C2 ở tỷ lệ 1 lòi ra ngoài bản đồ**: với `L = 48`, quả cầu đích bán kính 5 quanh `(20, 0)` vượt biên `x = 24` một đơn vị; 5.2% diện tích của nó nằm ngoài `X` (mục 2.4, Phạm vi). `c*` không đổi vì được tính tới điểm goal, và goal vẫn cách biên 4 ≥ δ nên Nhận xét 1 vẫn đúng. Từ tỷ lệ 2 trở lên, quả cầu đích nằm trọn trong `X`.
+- **Khe hẹp nhất của C1 rộng hơn với planner kiểm tra rời rạc**: cạnh được chấp nhận có thể lấn vào tường tối đa δ/2 mỗi bên (Mệnh đề 8), nên với khe cao 2 và δ = 0.5, khe hiệu dụng có thể rộng tới 2.5. Chi phí khi đó vẫn không nhỏ hơn `c*_{δ/2}` (Hệ quả 2(ii)).
 - **Bất biến của `Problem` chặn sửa nhầm, không chặn cố ý**: `object.__setattr__(p, ...)` vẫn vượt được `frozen`, và `meta` (dict) vẫn sửa được tại chỗ; `meta` không đi vào oracle nên không làm sai Mệnh đề 1, nhưng có đi vào `==`.
 """
 
@@ -422,7 +505,7 @@ SECTION5 = """## 5. Giới hạn
 def main() -> None:
     theory = (DIR / "theory.md").read_text(encoding="utf-8").strip()
     proposals = (DIR / "proposals.md").read_text(encoding="utf-8").strip()
-    head = f"""# Nền chung: bài toán, kiểu dữ liệu và bộ kiểm tra va chạm — {dt.date.today().isoformat()}, commit {git_hash()}
+    head = f"""# Nền chung: bài toán, kiểu dữ liệu, bộ kiểm tra va chạm và môi trường — {dt.date.today().isoformat()}, commit {git_hash()}
 
 > Mọi con số ở mục 0, 3 được sinh bởi `scripts/build_core_env_summary.py` từ `reports/core_env/tables/*.csv` (do `scripts/check_core_env.py` tạo ra). Mục 1–2 (lý thuyết, chứng minh) viết tay ở `reports/core_env/theory.md`; mục 6–7 (đề xuất chờ duyệt, tài liệu tham khảo) ở `reports/core_env/proposals.md`.
 """

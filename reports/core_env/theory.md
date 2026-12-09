@@ -138,3 +138,53 @@ Hệ quả: nếu `b ∉ X_free` (kể cả `b` nằm đúng trên mặt hộp) 
 *Chứng minh.* Mỗi điểm so với `2·m·d` cận (biên và hộp); các mảng tạm có kích thước (số điểm của khối) × `m` × `d`, khối tối đa 4096 điểm. Bản batch xử lý các cặp theo nhóm liên tiếp có tổng tối đa `2^20` điểm; mỗi nhóm tạo các mảng điểm và chỉ số kích thước (số điểm của nhóm) × `d` và một lần `reduceat` tuyến tính. Một cặp có hơn `2^20` điểm đi theo đường đơn, bộ nhớ như `is_motion_valid`. ∎
 
 Lưu ý: số check được đếm là thước đo của **mô hình oracle**; còn thời gian chạy phụ thuộc cách cài. Trong một khối, bản vector hóa đánh giá cả những điểm sau va chạm đầu (tối đa 4096 điểm thừa) nên thời gian không tỉ lệ đúng với số check. Vì vậy bài so sánh planner theo cả thời gian lẫn số check.
+
+### 2.4 Môi trường thí nghiệm
+
+Bốn lớp bài toán do `src/sbp/env/generators.py` sinh ra; tham số và danh sách instance ở `configs/envs.yaml`. Bước kiểm tra cạnh của từng lớp: `δ = 0.5` cho C1, C2 và maze, `δ = 1` cho C3. Mọi vật cản là hộp đóng.
+
+| Lớp | Không gian | start → goal | Vật cản |
+|---|---|---|---|
+| C1 | `[0,100]²` | `(20,50) → (80,50)` | tường `x ∈ [48,52]` có một khe cao `h = 100·gap_ratio`, tâm khe `y_g`, `0 < gap_ratio ≤ 0.05` |
+| C2 | `[−L/2, L/2]²`, `L = max(40·width_ratio, 48)` | `(−20,0) → (20,0)` | một hộp `[−w/2, w/2] × [−10, 10]`, `w ~ U[4,16]` |
+| C3 | `[0,100]^d`, `d ∈ {3, 4}` | `10·𝟙 → 90·𝟙` | `m` hộp cạnh `U[a,b]` (d = 3: m = 30, `[10,30]`; d = 4: m = 40, `[15,40]`), nằm trọn trong không gian; bỏ hộp nới rộng 3 đơn vị mà chứa start hoặc goal |
+| maze | `[0,100] × [0,60]` | `(10,30) → (90,30)` | `[26,30]×[0,47]`, `[48,52]×[13,60]`, `[70,74]×[0,47]` |
+
+Tâm khe C1: rút `y_g ~ U[20, 80]`, rút lại chừng nào `y_g ∈ (42.5, 57.5) = 50 ± (h_max/2 + m)`, với `h_max = 5` và lề `m = 5`. Khoảng loại trừ không phụ thuộc `gap_ratio`.
+
+**Mệnh đề 11 (tái lập, tên là định danh).** Mỗi hàm sinh là hàm tất định của `(tham số, seed)`. Với mọi instance hợp lệ `p`: `get_problem(p.name) == p`. Một tham số mà tên không biểu diễn đúng (ví dụ `gap_ratio = 0.025`, tên ghi `0.03`) bị từ chối.
+
+*Chứng minh.* Mọi số ngẫu nhiên lấy từ `default_rng(seed)` tạo bên trong hàm (ước lượng thể tích C3 dùng luồng riêng `default_rng([seed, 1])`), theo một thứ tự rút cố định; không có trạng thái toàn cục, nên đầu ra chỉ phụ thuộc `(tham số, seed)`. Ở C3, hộp bị loại vẫn tiêu thụ đúng phần số của nó, nên thứ tự rút không phụ thuộc kết quả lọc. Tên ghi lớp, tham số và seed; hàm sinh kiểm `float(chuỗi trong tên) = tham số` trước khi dựng, nên đọc ngược tên cho lại đúng các đối số đã dùng, và `get_problem` gọi lại cùng hàm với cùng đối số. `get_problem` còn từ chối mọi tên khác với tên chuẩn của bài toán nó dựng (ví dụ seed viết `007`), nên hai tên khác nhau không thể cho cùng một bài toán theo hai cách viết. ∎
+
+**Mệnh đề 12 (start và goal có khoảng trống).** Với mọi tham số hợp lệ và mọi seed, khoảng cách từ start và từ goal tới vật cản gần nhất và tới biên của `X` lớn hơn hoặc bằng `δ` của lớp. Do đó `B(x_goal, δ) ⊂ X_free`, tức giả thiết của Nhận xét 1 thỏa.
+
+*Chứng minh.* Theo từng lớp:
+
+- C1: tường gần nhất ở `x = 48` (từ start) hoặc `x = 52` (từ goal), cách 28; biên cách 20.
+- C2: hộp nằm trong `|x| ≤ 8`, cách start và goal ít nhất 12; biên ở `|x| = L/2 ≥ 24`, cách ít nhất 4.
+- C3: hộp được giữ thì hộp nới `[lo − 3, hi + 3]` không chứa start, tức có một tọa độ `l` với `x_l < lo_l − 3` hoặc `x_l > hi_l + 3`; khoảng cách Euclid tới hộp vì vậy lớn hơn 3. Biên cách 10.
+- maze: tường gần nhất cách 16, biên cách 10.
+
+Vậy khoảng trống ít nhất là 20 (C1), 4 (C2), hơn 3 (C3) và 10 (maze), đều lớn hơn `δ` của lớp (0.5 hoặc 1). Một điểm cách goal không quá `δ` thì nằm trong `X` và ngoài mọi hộp, nên `B(x_goal, δ) ⊂ X_free`. ∎
+
+**Mệnh đề 13 (không xuyên vật cản).** Mọi vật cản có cạnh ngắn nhất lớn hơn hoặc bằng `δ` của lớp. Theo Hệ quả 2(i), không cạnh nào được `is_motion_valid` chấp nhận đi xuyên qua bề dày của một vật cản.
+
+*Chứng minh.* C1: tường dày 4 theo `x`; hai đoạn tường cao `y_g − h/2 ≥ 20 − 2.5` và `100 − y_g − h/2 ≥ 17.5`. maze: ba tường dày 4, cao 47. C2: `w ≥ 4`, cao 20. C3: mọi cạnh `≥ a ≥ 10`. Cạnh ngắn nhất vì vậy là 4, 4, 4 và 10, đều lớn hơn hoặc bằng `δ`. Ở C3, hộp nằm trọn trong `X` (góc dưới `∈ [0, 100 − cạnh]`), nên phần hộp trong không gian chính là cả hộp; nếu cho hộp nhô ra ngoài biên thì phần còn lại trong `X` có thể mỏng tùy ý, và điều kiện của Hệ quả 2(i) không còn bảo đảm được. ∎
+
+**Mệnh đề 14 (C1: đường tối ưu luôn phải bẻ góc).** Với mọi `gap_ratio ∈ (0, 0.05]` và mọi seed:
+- (a) mép khe gần nhất cách đường `y = 50` ít nhất `7.5 − h/2 ≥ 5`;
+- (b) đoạn thẳng start–goal va chạm, và `c* ≥ 2·√(28² + 5²) + 4 ≈ 60.89 > 60 = c_min`;
+- (c) mỗi lần rút bị loại với xác suất `1/4`, nên số lần rút trung bình là `4/3` và vòng rút dừng với xác suất 1; `y_g` có phân bố đều trên `[20, 42.5] ∪ [57.5, 80]`;
+- (d) hai đoạn tường đều khác rỗng.
+
+*Chứng minh.* (a) `y_g ∉ (42.5, 57.5)` nên `|y_g − 50| ≥ 7.5`; khe là `(y_g − h/2, y_g + h/2)` với `h ≤ 5`, nên mép gần 50 nhất cách 50 ít nhất `7.5 − 2.5 = 5`. (b) Theo (a), `y = 50` không thuộc bao đóng của khe, nên điểm `(50, 50)` nằm trong một tường đóng; đoạn start–goal đi qua điểm đó. Xét một đường khả thi `σ`. Start có `x = 20 < 48` và goal có `x = 80 > 52`, nên theo tính liên tục có `t₁` nhỏ nhất với `σ(t₁)` nằm trên đường thẳng `x = 48`, có `t₂` lớn nhất với `σ(t₂)` nằm trên đường thẳng `x = 52`, và `t₁ < t₂`. Hai điểm này nằm trên mặt tường nhưng thuộc `X_free`, nên tung độ của chúng nằm trong khe; theo (a), `|y − 50| ≥ 5`. Đoạn `[0, t₁]` dài ít nhất `‖σ(t₁) − x_start‖ ≥ √(28² + 5²)`, đoạn `[t₂, 1]` dài ít nhất `‖x_goal − σ(t₂)‖ ≥ √(28² + 5²)`, còn đoạn `[t₁, t₂]` đi từ `x = 48` tới `x = 52` nên dài ít nhất 4. Ba đoạn không chồng nhau, nên `c(σ) ≥ 2·√(28² + 5²) + 4 ≈ 60.886`. Lấy cận dưới trên mọi đường khả thi được cận cho `c*`. Cận này không làm chặt hơn được nếu không dùng vị trí khe: khi mép khe gần 50 nhất cách 50 đúng 5 (ví dụ `y_g = 57.5`, `h = 5`), đường gấp khúc start → `(48, 55)` → `(52, 55)` → goal, lệch một chút vào trong khe, dài tiến tới đúng giá trị đó. (c) Khoảng bị loại dài 15 trên đoạn dài 60; số lần rút có phân bố hình học với tham số `3/4`; xác suất có điều kiện của mỗi tập con đo được của phần còn lại tỉ lệ với độ dài của nó. (d) `y_g ∈ [20, 80]` và `h/2 ≤ 2.5`, nên hai đoạn tường cao ít nhất 17.5. ∎
+
+Công thức chính xác của `c*` cho C1 và C2 thuộc phần sau; Mệnh đề 14(b) chỉ cần cho thấy không instance C1 nào có `c* = c_min`, tức mọi instance đều đo đúng tác động của khe hẹp.
+
+**Mệnh đề 15 (thiết kế có kiểm soát).** Với cùng seed, tâm khe `y_g` (C1) như nhau ở mọi `gap_ratio`, và bề rộng hộp `w` (C2) như nhau ở mọi `width_ratio`. Do đó dọc trục `gap_ratio` chỉ chiều cao khe thay đổi, và dọc trục `width_ratio` chỉ kích thước không gian thay đổi (start, goal và vật cản giữ nguyên).
+
+*Chứng minh.* Vòng rút của `y_g` chỉ dùng `default_rng(seed)` và hai hằng số `42.5`, `57.5`; `gap_ratio` chỉ xuất hiện sau đó, khi dựng hai tường. `w` là số đầu tiên rút từ `default_rng(seed)`; `width_ratio` chỉ vào `L`. ∎
+
+Trục số chiều của C3 không có tính chất này: d = 3 và d = 4 dùng số hộp và cỡ hộp khác nhau, chọn để tỷ lệ thể tích bị chiếm xấp xỉ nhau, nên hai số chiều được so ở cùng mật độ vật cản chứ không trên cùng một bản đồ.
+
+*Phạm vi.* Không chứng minh được C3 luôn có lời giải: hộp ngẫu nhiên có thể chắn kín mọi đường. Danh sách seed C3 trong `configs/envs.yaml` vì vậy là tạm thời cho tới khi có kiểm tra khả thi; một planner thất bại trên C3 không tự động là lỗi của planner. Vùng đích của C2 ở `width_ratio = 1` (`L = 48`) lòi ra ngoài `X`: quả cầu bán kính 5 quanh `(20, 0)` vượt biên `x = 24` một đoạn 1; phần nằm ngoài là hình viên phân có diện tích `25·acos(0.8) − 4·3 ≈ 4.09`, tức khoảng 5.2% diện tích quả cầu. Điều này không làm đổi `c*` (c\* tính tới điểm goal, và đường tối ưu đi vào quả cầu tại `x ≤ 16.2`), không trái Mệnh đề 12 (goal cách biên 4 ≥ δ), và planner chỉ lấy mẫu trong `X` nên không sinh ra điểm nào ở phần lòi ra ngoài. Với `width_ratio ≥ 1.25`, quả cầu nằm trọn trong `X`. Vì vậy, ở Mệnh đề 15, "start, goal và vật cản giữ nguyên" vẫn đúng, chỉ phần vùng đích nằm trong `X` là khác ở tỷ lệ 1. Kiểm chứng số của Mệnh đề 11–14: mục 3.12–3.13 của `summary.md`; unit test: `tests/test_generators.py`.

@@ -20,6 +20,8 @@
 
 **Tóm tắt (để nhóm quyết):** `null` cho vô cực trong JSONL; runner gọi `check_result` cho mọi lần chạy và ghi `violations`; đích là điểm với `goal_radius = η`; gap trên C3 ghi là cận trên; giữ `δ` hiện tại với quy tắc `δ ≤ độ dày nhỏ nhất`; cho phép gap âm nhỏ và kiểm tra `c ≥ c*_{δ/2}`.
 
+**P9 — Runner lấy δ từ `configs/envs.yaml` (cho runner).** δ của từng lớp chỉ ghi ở một nơi, khóa `delta` của `configs/envs.yaml`; mọi vật cản của lớp dày ít nhất δ đó, nên không cạnh nào xuyên vật cản (Mệnh đề 13, mục 3.12). Đề xuất runner tạo `CollisionChecker(p, delta[p.meta["cls"]])` thay vì tự đặt δ, để mọi planner dùng cùng δ trên cùng lớp. Nếu nhóm muốn gọn hơn, có thể thêm hàm `delta_for(name)` vào `sbp.env.generators`; đây là thêm vào interface nên cần nhóm đồng ý.
+
 ## 7. Tài liệu tham khảo
 
 - Apostol, T. M. (1974). *Mathematical Analysis* (2nd ed.). Addison-Wesley. Chương 6: hàm có biến phân bị chặn và đường cong đo được độ dài.
