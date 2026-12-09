@@ -74,3 +74,15 @@ def test_draws_row_small() -> None:
     row = IP.draws_row(3, 1.6, "auto", k=500, vol_n=200_000)
     assert abs(row["draws_measured"] / row["draws_predicted"] - 1) <= 0.15
     assert row["mode"] == "auto"
+
+def test_draws_prediction_never_below_one() -> None:
+    """When E ⊂ X the prediction uses the exact volume ratio, so direct needs exactly 1 draw."""
+    row = IP.draws_row(3, 1.02, "direct", k=50, vol_n=1000)
+    assert row["draws_predicted"] == pytest.approx(1.0, abs=1e-12)
+
+
+@pytest.mark.parametrize("d,inside", [(2, True), (3, False)])
+def test_e_inside_x_rotated(d: int, inside: bool) -> None:
+    """S3 has foci on the diagonal; d=2 r=1.05 fits (half-width 49.40), d=3 does not (51.46)."""
+    start, goal, lo, hi, c = IP.setting_geometry("S3", d, 1.05)
+    assert IP.e_inside_x(start, goal, c, lo, hi) is inside

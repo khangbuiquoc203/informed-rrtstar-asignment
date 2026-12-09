@@ -108,10 +108,14 @@ def setting_geometry(setting: str, d: int, ratio: float):
 
 
 def e_inside_x(start: np.ndarray, goal: np.ndarray, c: float, lo: np.ndarray, hi: np.ndarray) -> bool:
-    """E(c) ⊂ X, via the axis-aligned bounding box centre ± |C| (a, b, ..., b) of E(c)."""
+    """E(c) ⊂ X, via the exact axis-aligned bounding box of E(c).
+
+    E = {centre + C L u : |u| <= 1}; the support function along e_i is |L C^T e_i|, so the
+    half-width along axis i is sqrt(sum_j C_ij^2 r_j^2) with r = (a, b, ..., b).
+    """
     smp = InformedSampler(start, goal, lo, hi)
     a, b = smp.radii(c)
-    half = np.abs(smp.C) @ np.array([a] + [b] * (smp.d - 1))
+    half = np.sqrt((smp.C ** 2) @ (np.array([a] + [b] * (smp.d - 1)) ** 2))
     tol = 1e-12 * max(float(np.max(np.abs(hi))), float(np.max(np.abs(lo))), 1.0)
     return bool(np.all(smp.centre - half >= lo - tol) and np.all(smp.centre + half <= hi + tol))
 
@@ -162,11 +166,17 @@ def cell_row(setting: str, d: int, ratio: float, n: int = N) -> dict:
 
 
 def draws_row(d: int, ratio: float, mode: str, k: int = DRAW_K, vol_n: int = DRAW_VOL_N) -> dict:
-    """Measured vs predicted draws per accepted sample on [0, 100]^d (start 5*1, goal 95*1)."""
+    """Measured vs predicted draws per accepted sample on [0, 100]^d (start 5*1, goal 95*1).
+
+    vol(E ∩ X)/vol(X) is exact (vol(E)/vol(X)) when E ⊂ X, else a Monte Carlo estimate.
+    """
     start, goal, lo, hi, c = setting_geometry("S3", d, ratio)
     smp = InformedSampler(start, goal, lo, hi)
-    vrng = np.random.default_rng([SEED, 200, d, _key(ratio)])
-    p_in = mc_hits(vrng, start, goal, c, lo, hi, vol_n) / vol_n
+    if e_inside_x(start, goal, c, lo, hi):
+        p_in = smp.volume(c) / smp.vol_X
+    else:
+        vrng = np.random.default_rng([SEED, 200, d, _key(ratio)])
+        p_in = mc_hits(vrng, start, goal, c, lo, hi, vol_n) / vol_n
     pred = {"direct": smp.volume(c) / (smp.vol_X * p_in), "rejection": 1.0 / p_in}
     used = smp.resolve(c, mode)
     rng = np.random.default_rng([SEED, 100, d, _key(ratio), DRAW_MODES.index(mode)])
