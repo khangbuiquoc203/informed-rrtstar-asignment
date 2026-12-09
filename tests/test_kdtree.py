@@ -147,3 +147,15 @@ def test_sorted_insertion_still_correct():
     assert t._depth() < 2000 / 8
     for q in rng.random((50, 2)):
         assert abs(t.nearest(q)[1] - _dists(P, q).min()) <= 1e-12
+
+
+@pytest.mark.parametrize("leaf_size", [1, 2, 4, 7, 32])
+def test_sorted_insertion_depth_exact_in_1d(leaf_size):
+    # Theory, Proposition 3(a): sorted distinct points in d = 1 give depth
+    # floor((n - L - 1) / (floor(L/2) + 1)) + 1 for n > L, so no O(log n) worst-case bound.
+    L = leaf_size
+    t = KDTree(1, leaf_size=L)
+    for n in range(1, 400):
+        t.insert(np.array([float(n)]))
+        expected = (n - L - 1) // (L // 2 + 1) + 1 if n > L else 0
+        assert t._depth() == expected, (n, t._depth(), expected)
