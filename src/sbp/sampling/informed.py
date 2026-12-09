@@ -43,8 +43,11 @@ MAX_REJECTION_DRAWS: int = 10**6
 
 # A cost below c_min is impossible for a real path (|x-s| + |x-g| >= c_min); floating-point path
 # costs of collinear polylines fall below c_min by at most ~4.4e-16 (relative, measured), so any
-# cost below c_min * (1 - COST_RTOL_BELOW) is a bookkeeping error and is rejected.
-COST_RTOL_BELOW: float = 1e-9
+# cost below c_min * (1 - COST_RTOL_BELOW) is a bookkeeping error and is rejected. Half of RTOL
+# keeps the accepted band consistent with the membership test: for c >= c_min (1 - RTOL/2),
+# c (1 + RTOL) >= c_min (1 + RTOL/2 - RTOL^2/2), far above f(x) = c_min (1 + a few ulps) of a
+# point on the degenerate segment, so every direct sample passes in_informed_set(x, c).
+COST_RTOL_BELOW: float = RTOL / 2
 
 MODES: tuple[str, ...] = ("direct", "rejection", "uniform", "auto")
 

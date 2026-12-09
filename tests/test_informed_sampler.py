@@ -18,6 +18,8 @@ from sbp.config import SEED
 from sbp.env.collision import CollisionChecker
 from sbp.env.generators import get_problem
 from sbp.sampling.informed import (
+    COST_RTOL_BELOW,
+    RTOL,
     InformedSampler,
     in_informed_set,
     rotation_to_world,
@@ -344,7 +346,7 @@ def test_cost_below_c_min_raises(call: str, factor: float) -> None:
         fn()
 
 
-@pytest.mark.parametrize("rel", [-1e-15, -1e-10, 0.0])
+@pytest.mark.parametrize("rel", [-1e-15, -4e-13, 0.0])
 def test_round_off_cost_is_accepted(rel: float) -> None:
     """Costs within round-off below c_min still give samples on the start-goal segment."""
     s, g, lo, hi = _box(3)
@@ -353,6 +355,29 @@ def test_round_off_cost_is_accepted(rel: float) -> None:
     X = np.array([smp.sample(_rng(k), c, "direct") for k in range(50)])
     t = (X - s) @ (g - s) / smp.c_min ** 2
     assert np.allclose(X, s + t[:, None] * (g - s), atol=1e-4)
+
+
+def test_cost_threshold() -> None:
+    """The band is half the membership tolerance, 5e-13: just inside is accepted, just outside raises."""
+    assert COST_RTOL_BELOW == RTOL / 2 == 5e-13
+    s, g, lo, hi = _box(2)
+    smp = InformedSampler(s, g, lo, hi)
+    inside, outside = smp.c_min * (1 - 4e-13), smp.c_min * (1 - 6e-13)
+    assert smp.resolve(inside, "direct") == "direct"
+    smp.sample(_rng(0), inside, "direct")
+    with pytest.raises(ValueError, match="below c_min"):
+        smp.resolve(outside, "direct")
+
+
+@pytest.mark.parametrize("d", [2, 3, 4])
+def test_round_off_band_samples_pass_membership(d: int) -> None:
+    """At the lowest accepted cost every direct sample passes in_informed_set with that cost."""
+    s, g, lo, hi = _box(d)
+    smp = InformedSampler(s, g, lo, hi)
+    c = smp.c_min * (1.0 - COST_RTOL_BELOW)
+    X = smp.sample_ellipse(_rng(200 + d), c, 70_000)
+    assert np.all(smp.in_informed_set(X, c))
+    assert all(smp.in_informed_set(smp.sample(_rng(300 + k), c, "direct"), c)[0] for k in range(20))
 
 
 def test_uniform_mode_ignores_cost() -> None:
