@@ -3,8 +3,9 @@
 # in src/sbp/env/generators.py and reports/core_env/theory.md (section 2.4).
 
 # Motion-check step delta of the CollisionChecker for each class. Every obstacle of a class is
-# at least this thick (theory.md, Corollary 2(i) and section 2.4), so no accepted motion
-# crosses an obstacle.
+# at least this thick (theory.md, Corollary 2(i) and section 2.4), so an accepted motion cannot
+# pass through the thickness of an obstacle; it can still cut into a corner by at most delta/2
+# (Proposition 8).
 delta:
   C1: 0.5
   C2: 0.5

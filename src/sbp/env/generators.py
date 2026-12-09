@@ -18,8 +18,9 @@ Classes (all obstacles are closed axis-aligned boxes)
     maze2d                   three staggered walls (illustration only)
 
 Invariants (tested in tests/test_generators.py): start and goal are free with clearance at
-least the class step delta of configs/envs.yaml; every box is at least delta thick, so no
-accepted motion crosses an obstacle (theory.md, Corollary 2(i)).
+least the class step delta of configs/envs.yaml; every box is at least delta thick, so an
+accepted motion cannot pass through the thickness of an obstacle (theory.md, Corollary 2(i)),
+although it can cut into a corner by at most delta/2 (Proposition 8).
 
 The motion-check step delta of each class lives in ``configs/envs.yaml`` only.
 """
@@ -142,8 +143,9 @@ def wall_gap(gap_ratio: float, seed: int, *, delta_hint: float = 0.5) -> Problem
     7.5 - h/2 >= 5 away: the straight line start-goal is blocked and c* > c_min. A draw is
     rejected with probability 1/4 (15 of 60), so 4/3 draws are needed on average.
 
-    ``delta_hint`` is the motion-check step meant for this map; it must not exceed the wall
-    thickness 4 (Corollary 2(i)). Raises ValueError for gap_ratio outside (0, 0.05].
+    ``delta_hint`` is the motion-check step meant for this map; it is only checked (it must
+    not exceed the wall thickness 4, Corollary 2(i)) and changes nothing in the result.
+    Raises ValueError for gap_ratio outside (0, 0.05].
     """
     r, seed, name = _c1_name(gap_ratio, seed)
     if not 0.0 < delta_hint <= C1_WALL[1] - C1_WALL[0]:
