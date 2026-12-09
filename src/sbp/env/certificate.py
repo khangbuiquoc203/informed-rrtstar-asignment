@@ -63,6 +63,45 @@ def segment_free(problem: Problem, a: np.ndarray, b: np.ndarray) -> bool:
     return bool(inside) and not any(segment_hits_box(a, b, o.lo, o.hi) for o in problem.obstacles)
 
 
+def point_box_distance(x: np.ndarray, lo: np.ndarray, hi: np.ndarray) -> float:
+    """Euclidean distance from point x to the closed box [lo, hi] (0 inside)."""
+    return float(np.linalg.norm(np.maximum(0.0, np.maximum(lo - x, x - hi))))
+
+
+def segment_box_distance(a: np.ndarray, b: np.ndarray, lo: np.ndarray, hi: np.ndarray) -> float:
+    """Exact Euclidean distance between the segment [a, b] and the closed box [lo, hi].
+
+    Along x(t) = a + t (b - a), each axis contributes max(0, lo_i - x_i, x_i - hi_i), which is
+    affine in t between the breakpoints where x_i crosses lo_i or hi_i. So the squared distance
+    is a quadratic on each piece; its minimum on a piece is at the clamped vertex or an end.
+    """
+    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    lo, hi = np.asarray(lo, dtype=float), np.asarray(hi, dtype=float)
+    if segment_hits_box(a, b, lo, hi):            # exactly 0, consistent with the exact hit test
+        return 0.0
+    d = b - a
+    ts = {0.0, 1.0}
+    for i in range(len(a)):
+        if d[i] != 0.0:
+            ts.update(t for t in ((lo[i] - a[i]) / d[i], (hi[i] - a[i]) / d[i]) if 0.0 < t < 1.0)
+    ts = sorted(ts)
+    best = min(point_box_distance(a, lo, hi), point_box_distance(b, lo, hi))
+    for t0, t1 in zip(ts[:-1], ts[1:]):
+        xm = a + 0.5 * (t0 + t1) * d
+        u = np.where(xm < lo, lo - a, np.where(xm > hi, a - hi, 0.0))      # piece: u + v t
+        v = np.where(xm < lo, -d, np.where(xm > hi, d, 0.0))
+        alpha, beta = float(v @ v), float(u @ v)
+        t = min(max(-beta / alpha, t0), t1) if alpha > 0.0 else t0
+        best = min(best, point_box_distance(a + t * d, lo, hi))
+    return best
+
+
+def path_clearance(problem: Problem, path: np.ndarray) -> float:
+    """Smallest distance from the polyline ``path`` to any obstacle box (inf without boxes)."""
+    return min((segment_box_distance(path[i], path[i + 1], o.lo, o.hi)
+                for i in range(len(path) - 1) for o in problem.obstacles), default=math.inf)
+
+
 def path_length(path: np.ndarray) -> float:
     return float(np.linalg.norm(np.diff(path, axis=0), axis=1).sum()) if len(path) > 1 else 0.0
 
@@ -144,9 +183,10 @@ def _shortcut(problem: Problem, pts: list[np.ndarray]) -> list[np.ndarray]:
 
 def certify(problem: Problem, n_cells: int = 25) -> Certificate:
     """Deterministic feasibility certificate (see module docstring)."""
-    if isinstance(n_cells, bool) or not isinstance(n_cells, int) or n_cells < 2:
+    if isinstance(n_cells, (bool, np.bool_)) or not isinstance(n_cells, (int, np.integer)) \
+            or n_cells < 2:
         raise ValueError(f"n_cells must be an integer >= 2, got {n_cells!r}")
-    d = problem.dim
+    n_cells, d = int(n_cells), problem.dim
 
     def fail(reason: str) -> Certificate:
         return Certificate(problem.name, n_cells, False, np.zeros((0, d)), math.inf, reason)

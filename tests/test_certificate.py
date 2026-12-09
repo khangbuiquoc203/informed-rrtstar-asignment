@@ -9,7 +9,8 @@ import pytest
 from sbp.config import REPORTS_DIR, SEED
 from sbp.core.types import Box, Problem
 from sbp.env import generators as gen
-from sbp.env.certificate import certify, path_length, segment_free, segment_hits_box
+from sbp.env.certificate import (certify, path_clearance, path_length, point_box_distance,
+                                  segment_box_distance, segment_free, segment_hits_box)
 from sbp.env.collision import CollisionChecker
 
 A = np.array
@@ -87,3 +88,33 @@ def test_validated_matches_certificates():
     cfg = gen._load_config()["C3"]
     expected = [f"C3_d{d}_s{s}" for d in (3, 4) for s in cfg["report_seeds"]]
     assert [n for n in gen.list_problems("report") if n.startswith("C3")] == expected
+
+
+@pytest.mark.parametrize("d", [2, 3, 4])
+def test_segment_box_distance_exact(d):
+    rng = np.random.default_rng([SEED, 41, d])
+    ts = np.linspace(0.0, 1.0, 20001)[:, None]
+    for _ in range(300):
+        lo = rng.uniform(-1, 1, d)
+        hi = lo + rng.uniform(0.1, 1.5, d)
+        a, b = rng.uniform(-3, 3, d), rng.uniform(-3, 3, d)
+        if rng.random() < 0.2:                       # axis-parallel segment
+            b[rng.integers(d)] = a[rng.integers(d)]
+        exact = segment_box_distance(a, b, lo, hi)
+        pts = a + ts * (b - a)
+        sampled = np.linalg.norm(np.maximum(0, np.maximum(lo - pts, pts - hi)), axis=1).min()
+        assert exact <= sampled + 1e-12                        # never above any sampled point
+        assert exact >= sampled - np.linalg.norm(b - a) / 20000 - 1e-12   # sampling step bound
+        assert (exact == 0.0) == segment_hits_box(a, b, lo, hi)
+        assert segment_box_distance(b, a, lo, hi) == pytest.approx(exact, abs=1e-12)
+    x = np.full(d, 3.0)
+    assert segment_box_distance(x, x, np.zeros(d), np.ones(d)) == point_box_distance(x, np.zeros(d), np.ones(d))
+
+
+def test_certified_paths_keep_clear_and_numpy_n_cells():
+    p = gen.get_problem("C3_d3_s100")
+    c = certify(p, np.int64(25))
+    assert c.certified and c.n_cells == 25 and isinstance(c.n_cells, int)
+    assert path_clearance(p, c.path) > 0.0
+    with pytest.raises(ValueError):
+        certify(p, np.bool_(True))
