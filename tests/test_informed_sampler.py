@@ -384,3 +384,20 @@ def test_rotation_one_dimension(start: float, goal: float) -> None:
     C = rotation_to_world(np.array([start]), np.array([goal]))
     assert C.shape == (1, 1) and C[0, 0] == np.sign(goal - start)
 
+
+@pytest.mark.parametrize("d", [2, 3, 4])
+def test_direct_radial_law(d: int) -> None:
+    """Joint uniformity: mapped back to the unit ball, |u|^d ~ U(0, 1).
+
+    Per-coordinate KS tests miss radial distortions; a 3% distortion u -> u |u|^0.03 passes them
+    but fails this test.
+    """
+    s, g, lo, hi = _box(d)
+    smp = InformedSampler(s, g, lo, hi)
+    c = 1.3 * smp.c_min
+    a, b = smp.radii(c)
+    X = smp.sample_ellipse(_rng(100 + d), c, 100_000)
+    u = ((X - smp.centre) @ smp.C) / np.array([a] + [b] * (d - 1))
+    r = np.linalg.norm(u, axis=1)
+    assert np.all(r <= 1.0 + 1e-12)
+    assert stats.kstest(r ** d, "uniform").pvalue > 1e-3

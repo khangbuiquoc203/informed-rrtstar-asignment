@@ -71,9 +71,12 @@ def test_s3_bound_flags() -> None:
 
 
 def test_draws_row_small() -> None:
-    row = IP.draws_row(3, 1.6, "auto", k=500, vol_n=200_000)
-    assert abs(row["draws_measured"] / row["draws_predicted"] - 1) <= 0.15
-    assert row["mode"] == "auto"
+    """A row with real retries (p_in ~ 0.26): a 20% error in the prediction would fail."""
+    row = IP.draws_row(2, 1.02, "rejection", k=2000, vol_n=200_000)
+    assert row["draws_predicted"] > 3
+    assert abs(row["draws_measured"] / row["draws_predicted"] - 1) <= 0.10
+    assert row["mode"] == "rejection"
+
 
 def test_draws_prediction_never_below_one() -> None:
     """When E ⊂ X the prediction uses the exact volume ratio, so direct needs exactly 1 draw."""
