@@ -1,4 +1,4 @@
-# Nền chung: bài toán, kiểu dữ liệu, bộ kiểm tra va chạm và môi trường — 2026-12-09, commit 4637b0b
+# Nền chung: bài toán, kiểu dữ liệu, bộ kiểm tra va chạm và môi trường — 2026-12-09, commit e51b9af
 
 > Mọi con số ở mục 0, 3 được sinh bởi `scripts/build_core_env_summary.py` từ `reports/core_env/tables/*.csv` (do `scripts/check_core_env.py` tạo ra). Mục 1–2 (lý thuyết, chứng minh) viết tay ở `reports/core_env/theory.md`; mục 6–7 (đề xuất chờ duyệt, tài liệu tham khảo) ở `reports/core_env/proposals.md`.
 

@@ -1,4 +1,4 @@
-# Baseline OMPL: đếm collision check công bằng — 2026-12-09, commit 4637b0b
+# Baseline OMPL: đếm collision check công bằng — 2026-12-09, commit e51b9af
 
 > Mọi con số ở mục 0, 3 được sinh bởi `scripts/build_ompl_summary.py` từ `reports/ompl/tables/*.csv` (do `scripts/check_ompl.py` (Linux/WSL) tạo ra). Mục 1–2 (lập luận) viết tay ở `reports/ompl/theory.md`.
 
@@ -29,7 +29,7 @@ OMPL hỏi tính hợp lệ qua đúng hai cửa **[mã OMPL]**: `SpaceInformati
 
 *Chứng minh.* Bộ đếm của `CollisionChecker` chỉ đổi trong ba hàm: `is_state_valid` cộng 1 vào `n_state_checks`; `is_motion_valid` cộng số trạng thái đã đánh giá vào `n_state_checks` và 1 vào `n_motion_checks`; `is_motion_valid_batch` tương đương các lần gọi đơn (core_env, Mệnh đề 9). Trong `solve`, chỉ có hai hàm gọi lại kể trên gọi vào checker, và chúng gọi `is_state_valid` đúng một lần, `is_motion_valid` đúng một lần cho mỗi lần OMPL hỏi. Hàm dừng (`PlannerTerminationCondition`) chỉ *đọc* `n_state_checks` để ghi trace. `Result` ghi hiệu của bộ đếm giữa đầu và cuối `solve`, nên các lần dùng checker trước đó không bị tính vào. ∎
 
-Hệ quả: số check của OMPL và của planner nhóm cùng một định nghĩa, cùng lưới điểm trên mỗi cạnh, cùng quy tắc dừng sớm. Hai planner khác nhau ở số cạnh và độ dài cạnh chúng yêu cầu kiểm, tức ở thuật toán, chứ không ở cách đếm. Mệnh đề 1 được kiểm trên mọi lần chạy ở mục 3.1 (claim P1, P2), bằng cách ghi lại từng lần gọi của OMPL và cộng độc lập.
+Hệ quả: số check của OMPL và của planner nhóm cùng một định nghĩa, cùng lưới điểm trên mỗi cạnh, cùng quy tắc dừng sớm. Hai planner khác nhau ở số cạnh và độ dài cạnh chúng yêu cầu kiểm, tức ở thuật toán, chứ không ở cách đếm. Mệnh đề 1 được kiểm trên mọi lần chạy ở mục 3.1 (claim P1, P2), bằng cách ghi lại từng lần gọi của OMPL; số check của mỗi lần kiểm cạnh được đếm lại độc lập bằng một checker riêng, quét tuần tự từng điểm `p_1, …, p_k` và dừng ở điểm không hợp lệ đầu tiên, rồi cộng với số lần gọi state callback và so với bộ đếm.
 
 **Mệnh đề 2 (vì sao không dùng validator mặc định của OMPL).** Validator mặc định `DiscreteMotionValidator`, với độ phân giải đặt bằng `δ / (đường kính không gian)`, kiểm cùng tập điểm `{p_1, …, p_k}` như `is_motion_valid` nhưng theo thứ tự khác **[mã OMPL]**: `p_k = s2` trước, rồi các điểm trong theo kiểu chia đôi (giữa đoạn trước, rồi giữa từng nửa, …). Khi đó:
 
@@ -62,7 +62,7 @@ Claim P5 (mục 3.1) kiểm điều này cho RRT-Connect trong một tiến trì
 
 *Chứng minh.* (a) Theo quy tắc thêm dòng; `bestCost()` là chi phí tốt nhất hiện có. (b) Mỗi vòng lặp được theo sau bởi một lần gọi hàm dừng. (c) Đã nêu. ∎
 
-Hàm dừng chạy trong Python ở mỗi vòng lặp nên làm OMPL chậm đi; chi phí này nằm trong thời gian đo của OMPL. Các bảng của phần này không đo chi phí đó (xem mục 5).
+Hàm dừng chạy trong Python ở mỗi vòng lặp của cả ba planner (với RRT-Connect nó chỉ đọc đồng hồ, không đọc `bestCost()`), nên làm OMPL chậm đi; chi phí này nằm trong thời gian đo của OMPL, cộng thêm vào chi phí gọi Python ở mỗi lần kiểm trạng thái và kiểm cạnh. Các bảng của phần này không đo chi phí đó (xem mục 5).
 
 **Quy ước `Result` của `OMPLPlanner`.**
 
@@ -73,7 +73,7 @@ Hàm dừng chạy trong Python ở mỗi vòng lặp nên làm OMPL chậm đi;
 | `path`, `cost` | đường thô của OMPL (không làm mượt), hai đầu mút được đặt đúng bằng start, goal khi lệch không quá `1e-6`; `cost` = độ dài Euclid |
 | `n_samples` | RRT\*, Informed RRT\*: số vòng lặp (mỗi vòng một mẫu); RRT-Connect: `-1` (OMPL không công bố số vòng lặp) |
 | `n_nodes` | số đỉnh trong `PlannerData` sau khi chạy (cả hai cây với RRT-Connect) |
-| `trace` | RRT-Connect: một dòng `(time_total, −1, n_state_checks, cost)`; RRT\*: Mệnh đề 3 |
+| `trace` | RRT-Connect: một dòng `(t, −1, n_state_checks, cost)` với `t` đo ngay khi `solve` của OMPL trả về, trước khi chép đường và cây ra (nên `t_first < time_total`); RRT\*: Mệnh đề 3 |
 | `seed` | seed đưa cho OMPL (cũng ở `extra["ompl_seed"]`); runner giữ seed của lần chạy riêng |
 | `extra["range"]` | bước mở rộng thực tế; mặc định của OMPL (0) nghĩa là OMPL tự chọn theo kích thước không gian |
 
@@ -94,7 +94,7 @@ Nguồn: `tables/fairness_claims.csv`.
 | P7 | infeasible instance reported as failure | 1 | 1 | đạt |
 
 - 7/7 claim đạt trên mọi lần chạy.
-- P1, P2 kiểm Mệnh đề 1: mỗi lần OMPL gọi state callback hoặc motion validator được ghi lại riêng, rồi cộng độc lập và so với bộ đếm.
+- P1, P2 kiểm Mệnh đề 1: mỗi lần OMPL gọi state callback hoặc motion validator được ghi lại; số check của mỗi lần kiểm cạnh được đếm lại bằng một checker riêng quét tuần tự từng điểm, không đọc bộ đếm đang được kiểm. Một checker cộng sai (luôn cộng `k`) làm P1 thất bại ở mọi lần chạy.
 - P3 kiểm Nhận xét 1 (check thừa của cây đích trong RRT-Connect).
 - P4 kiểm Hệ quả 1: mọi lời giải chính xác được kiểm lại bằng một checker mới, và hai đầu mút đúng bằng start, goal.
 - P5 kiểm Nhận xét 2 (cùng seed, cùng kết quả, trong một tiến trình).
@@ -117,7 +117,7 @@ Nguồn: `tables/count_bias.csv`. RRT-Connect, cùng seed, chạy hai lần: v�
 | C3_d4_s100 | 2 | 966 | 684 | 1.412 | có |
 
 - Cùng đường ở 8/8 lần chạy, đúng như Mệnh đề 2(b).
-- Validator chung tốn 1.019–2.024 lần số check của validator mặc định. Phần chênh nằm hết ở các cạnh bị từ chối (Mệnh đề 2(c)). Nó đo ảnh hưởng của *thứ tự kiểm*, không phải của thuật toán, nên nếu báo số check của OMPL với validator mặc định thì OMPL được lợi một hệ số cỡ này.
+- Validator chung tốn 1.019–2.024 lần số check của validator mặc định. Theo Mệnh đề 2(b)–(c), hai lần chạy dựng cùng cây nên phần chênh chỉ có thể nằm ở các cạnh bị từ chối; bảng chỉ đo tổng và việc hai đường trùng nhau, không đo riêng từng cạnh. Nó đo ảnh hưởng của *thứ tự kiểm*, không phải của thuật toán, nên nếu báo số check của OMPL với validator mặc định thì OMPL được lợi một hệ số cỡ này.
 
 ## 4. Bàn giao cho runner
 
@@ -134,7 +134,7 @@ res = OMPLPlanner(p, chk2, rng2, name="RRTstar").solve(time_budget=10.0, max_sam
 - `Result.planner` là `"OMPL-RRTConnect"`, `"OMPL-RRTstar"`, `"OMPL-InformedRRTstar"`; không trùng tên với planner của nhóm.
 - `Result.seed` là seed đưa cho OMPL (rút từ `rng`); runner ghi seed của lần chạy riêng của mình vào JSONL như với mọi planner.
 - `n_samples = -1` với RRT-Connect, ở `Result` và ở dòng trace (quy ước của `check_result`); phần thống kê không vẽ RRT-Connect theo trục số mẫu.
-- Thời gian của RRT\* và Informed RRT\* bản OMPL gồm cả chi phí ghi trace (một lần gọi Python mỗi vòng lặp, Mệnh đề 3); RRT-Connect không có chi phí này.
+- Thời gian của OMPL gồm một lần gọi hàm dừng bằng Python mỗi vòng lặp (Mệnh đề 3): RRT\* và Informed RRT\* đọc thêm `bestCost()` để ghi trace, RRT-Connect chỉ đọc đồng hồ. `t_first` của RRT-Connect đo ngay khi `solve` trả về, không gồm thời gian chép đường và cây ra.
 - Chỉ dùng RRT-Connect làm baseline chính; RRT\* và Informed RRT\* của OMPL dùng để đối chiếu.
 - Tham số OMPL nhận được: `range` (`OMPLPlanner(..., range=5.0)`); tên khác báo `ValueError`. Bước thực tế ghi ở `extra["range"]`.
 - Trên máy không có OMPL, `OMPLPlanner(...)` báo `ImportError` có hướng dẫn cài; runner nên bắt lỗi này và bỏ planner OMPL thay vì dừng cả lô.
@@ -142,7 +142,7 @@ res = OMPLPlanner(p, chk2, rng2, name="RRTstar").solve(time_budget=10.0, max_sam
 
 ## 5. Giới hạn
 
-- **Chi phí ghi trace của RRT\* bản OMPL chưa được đo trong bảng.** Hàm dừng chạy bằng Python ở mỗi vòng lặp, nên thời gian và số vòng lặp đạt được trong một ngân sách thời gian đều thấp hơn OMPL chạy thuần C++. RRT-Connect, baseline chính, không bị ảnh hưởng.
+- **Chi phí của hàm dừng bằng Python chưa được đo trong bảng.** Nó chạy ở mỗi vòng lặp của cả ba planner, nên thời gian và số vòng lặp đạt được trong một ngân sách thời gian đều thấp hơn OMPL chạy thuần C++. Với RRT-Connect, hàm này chỉ đọc đồng hồ, nhỏ so với các lần gọi Python của mỗi lần kiểm trạng thái và kiểm cạnh mà mọi planner trong bài đều chịu; với RRT\* nó đọc thêm `bestCost()`.
 - **Các khẳng định về bên trong OMPL** (thứ tự kiểm của validator mặc định, chiều kiểm cạnh của cây đích, cơ chế seed) đọc từ mã nguồn OMPL và được đối chiếu bằng các claim ở mục 3.1. Đó là kiểm chứng trên các lần chạy đã thử, không phải chứng minh.
 - **Tái lập chỉ được kiểm trong một tiến trình** (P5). Giữa hai tiến trình chưa kiểm.
 - **Mục 3.2 có ít lần chạy** (4 instance × 2 seed). Tỷ số ở đó là minh họa cho Mệnh đề 2(c), không phải ước lượng cho toàn bộ thí nghiệm.
