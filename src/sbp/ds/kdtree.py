@@ -149,7 +149,7 @@ class KDTree(_PointStore):
 
     Queries visit the child containing q first and skip the other child when its lower bound
     already exceeds the current answer: ``diff**2 >= best**2`` (nearest), ``>= k-th best**2``
-    (k_nearest), ``|diff| > r`` (radius), with ``diff = q[dim] - val``. The bound is valid by
+    (k_nearest), ``diff**2 > r**2`` (radius), with ``diff = q[dim] - val``. The bound is valid by
     (I2): any point on the far side is at least ``|diff|`` away along ``dim``.
 
     Complexity (d fixed): with points inserted in random order (as a sampling planner does)
@@ -289,7 +289,7 @@ class KDTree(_PointStore):
                     out.extend(idx[d2 <= r2].tolist())
                 continue
             near, far, diff = self._order(node, q)
-            if abs(diff) <= r:
+            if diff * diff <= r2:                 # same squared test as the leaf filter
                 stack.append(far)
             stack.append(near)
         return out
