@@ -41,6 +41,11 @@ RTOL: float = 1e-12
 # forever it raises after this many draws; real runs need at most a few hundred draws.
 MAX_REJECTION_DRAWS: int = 10**6
 
+# A cost below c_min is impossible for a real path (|x-s| + |x-g| >= c_min); floating-point path
+# costs of collinear polylines fall below c_min by at most ~4.4e-16 (relative, measured), so any
+# cost below c_min * (1 - COST_RTOL_BELOW) is a bookkeeping error and is rejected.
+COST_RTOL_BELOW: float = 1e-9
+
 MODES: tuple[str, ...] = ("direct", "rejection", "uniform", "auto")
 
 
@@ -97,6 +102,8 @@ def rotation_to_world(start: np.ndarray, goal: np.ndarray) -> np.ndarray:
         raise ValueError("start and goal must differ")
     d = s.size
     a1 = (g - s) / c_min
+    if d == 1:
+        return a1.reshape(1, 1).copy()  # SVD has no free sign to fix in 1-D
     e1 = np.zeros(d)
     e1[0] = 1.0
     U, _, Vt = np.linalg.svd(np.outer(a1, e1))
@@ -141,6 +148,12 @@ class InformedSampler:
     - the sampler keeps no rng: the constructor draws nothing and every call takes the rng;
     - ``draws`` counts every internal draw (diagnostics, e.g. ``extra["sampler_draws"]``).
 
+    Inputs: ``start`` and ``goal`` must lie in the closed map ``[lo, hi]`` (then ``E(c) ∩ X`` has
+    positive volume for every ``c > c_min`` and direct sampling terminates). ``radii``, ``volume``,
+    ``sample_ellipse``, ``resolve`` and ``sample`` reject NaN and costs below ``c_min`` beyond
+    round-off; mode ``uniform`` ignores the cost (only NaN raises), and the membership test
+    accepts any cost (``c < c_min`` gives the empty set).
+
     ``d = 1`` is accepted (the formulas hold) but lies outside the R^2-R^4 scope of the project.
     """
 
@@ -155,6 +168,9 @@ class InformedSampler:
         self.hi = _vector(hi, "hi", self.d)
         if not np.all(self.lo < self.hi):
             raise ValueError(f"lo must be < hi in every dimension, got lo={self.lo}, hi={self.hi}")
+        for name, p in (("start", self.start), ("goal", self.goal)):
+            if np.any(p < self.lo) or np.any(p > self.hi):
+                raise ValueError(f"{name} {p} lies outside the map [{self.lo}, {self.hi}]")
         if int(max_rejection_draws) < 1:
             raise ValueError(f"max_rejection_draws must be >= 1, got {max_rejection_draws}")
         self.c_min = float(np.linalg.norm(self.goal - self.start))
@@ -167,17 +183,25 @@ class InformedSampler:
         self.max_rejection_draws = int(max_rejection_draws)
         self.draws = 0
 
+    def _checked_cost(self, c_best: float) -> float:
+        """``c_best`` as a float; NaN and costs below ``c_min * (1 - COST_RTOL_BELOW)`` raise."""
+        c = _cost(c_best)
+        if c < self.c_min * (1.0 - COST_RTOL_BELOW):
+            raise ValueError(f"c_best={c!r} is below c_min={self.c_min!r}: no path is that short")
+        return c
+
     def radii(self, c_best: float) -> tuple[float, float]:
         """``(a, b) = (c/2, sqrt(max(c^2 - c_min^2, 0))/2)``.
 
-        The clamp handles costs a few ulps below ``c_min`` (round-off on collinear paths).
+        Costs below ``c_min`` beyond round-off raise; the clamp only covers the round-off band
+        ``[c_min * (1 - COST_RTOL_BELOW), c_min]`` (collinear paths).
         """
-        c = _cost(c_best)
+        c = self._checked_cost(c_best)
         return c / 2.0, math.sqrt(max(c * c - self.c_min * self.c_min, 0.0)) / 2.0
 
     def volume(self, c_best: float) -> float:
         """Lebesgue measure of ``E(c_best)``: ``zeta_d * a * b^(d-1)`` (``inf`` for ``c = inf``)."""
-        c = _cost(c_best)
+        c = self._checked_cost(c_best)
         if math.isinf(c):
             return math.inf
         a, b = self.radii(c)
@@ -188,7 +212,7 @@ class InformedSampler:
 
     def sample_ellipse(self, rng: np.random.Generator, c_best: float, n: int) -> np.ndarray:
         """``n`` uniform samples of ``E(c_best)`` (map bounds ignored), shape ``(n, d)``."""
-        c = _cost(c_best)
+        c = self._checked_cost(c_best)
         if not math.isfinite(c):
             raise ValueError("sample_ellipse needs a finite c_best")
         a, b = self.radii(c)
@@ -199,8 +223,11 @@ class InformedSampler:
         """Mode actually used for ``(c_best, mode)``."""
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}, got {mode!r}")
-        c = _cost(c_best)
-        if mode == "uniform" or math.isinf(c):
+        if mode == "uniform":
+            _cost(c_best)  # uniform ignores the cost; only NaN is rejected
+            return "uniform"
+        c = self._checked_cost(c_best)
+        if math.isinf(c):
             return "uniform"
         if mode == "auto":
             return "direct" if self.volume(c) < self.vol_X else "rejection"

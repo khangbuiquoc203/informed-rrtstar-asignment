@@ -322,3 +322,65 @@ def test_informed_set_is_tight() -> None:
     Y = _rng(20).uniform(-50, 50, (50000, d))
     out = _f(Y, s, g) > c
     assert out.any() and not np.any(in_informed_set(Y[out], s, g, c, rtol=0.0))
+
+
+# ---------------------------------------------------------------- invalid inputs
+@pytest.mark.parametrize("factor", [0.5, 0.0, -1.0, -math.inf])
+@pytest.mark.parametrize("call", ["resolve", "sample_direct", "sample_rejection", "sample_auto",
+                                  "radii", "volume", "sample_ellipse"])
+def test_cost_below_c_min_raises(call: str, factor: float) -> None:
+    """A cost below c_min (beyond round-off) is a bookkeeping error: every cost path raises."""
+    s, g, lo, hi = _box(2)
+    smp = InformedSampler(s, g, lo, hi, max_rejection_draws=50)
+    c = factor * smp.c_min if math.isfinite(factor) else -math.inf
+    fn = {"resolve": lambda: smp.resolve(c, "auto"),
+          "sample_direct": lambda: smp.sample(_rng(0), c, "direct"),
+          "sample_rejection": lambda: smp.sample(_rng(0), c, "rejection"),
+          "sample_auto": lambda: smp.sample(_rng(0), c, "auto"),
+          "radii": lambda: smp.radii(c),
+          "volume": lambda: smp.volume(c),
+          "sample_ellipse": lambda: smp.sample_ellipse(_rng(0), c, 3)}[call]
+    with pytest.raises(ValueError, match="below c_min"):
+        fn()
+
+
+@pytest.mark.parametrize("rel", [-1e-15, -1e-10, 0.0])
+def test_round_off_cost_is_accepted(rel: float) -> None:
+    """Costs within round-off below c_min still give samples on the start-goal segment."""
+    s, g, lo, hi = _box(3)
+    smp = InformedSampler(s, g, lo, hi)
+    c = smp.c_min * (1.0 + rel)
+    X = np.array([smp.sample(_rng(k), c, "direct") for k in range(50)])
+    t = (X - s) @ (g - s) / smp.c_min ** 2
+    assert np.allclose(X, s + t[:, None] * (g - s), atol=1e-4)
+
+
+def test_uniform_mode_ignores_cost() -> None:
+    """Mode uniform never looks at the cost (only NaN raises)."""
+    s, g, lo, hi = _box(2)
+    smp = InformedSampler(s, g, lo, hi)
+    assert smp.resolve(0.5 * smp.c_min, "uniform") == "uniform"
+    with pytest.raises(ValueError):
+        smp.resolve(math.nan, "uniform")
+
+
+@pytest.mark.parametrize("which", ["start", "goal"])
+def test_endpoint_outside_map_raises(which: str) -> None:
+    s, g, lo, hi = _box(2)
+    pts = {"start": s, "goal": g}
+    pts[which] = np.array([200.0, 50.0])
+    with pytest.raises(ValueError, match="outside the map"):
+        InformedSampler(pts["start"], pts["goal"], lo, hi)
+
+
+def test_endpoint_on_boundary_is_accepted() -> None:
+    """The map is a closed box, as in Problem."""
+    smp = InformedSampler(np.array([0.0, 0.0]), np.array([100.0, 100.0]), np.zeros(2), np.full(2, 100.0))
+    assert smp.in_informed_set(smp.sample(_rng(1), 1.1 * smp.c_min), 1.1 * smp.c_min)[0]
+
+
+@pytest.mark.parametrize("start,goal", [(5.0, 1.0), (1.0, 5.0)])
+def test_rotation_one_dimension(start: float, goal: float) -> None:
+    C = rotation_to_world(np.array([start]), np.array([goal]))
+    assert C.shape == (1, 1) and C[0, 0] == np.sign(goal - start)
+
