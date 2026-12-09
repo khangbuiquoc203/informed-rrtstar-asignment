@@ -1,0 +1,9 @@
+problem,planner,seed,checks_shared,checks_default,ratio,same_path
+C1_gap0.03_s100,RRTConnect,1,2507,1505,1.666,True
+C1_gap0.03_s100,RRTConnect,2,3891,1922,2.024,True
+C2_w1_s100,RRTConnect,1,160,157,1.019,True
+C2_w1_s100,RRTConnect,2,370,324,1.142,True
+C3_d3_s100,RRTConnect,1,1007,715,1.408,True
+C3_d3_s100,RRTConnect,2,509,411,1.238,True
+C3_d4_s100,RRTConnect,1,579,319,1.815,True
+C3_d4_s100,RRTConnect,2,966,684,1.412,True

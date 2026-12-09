@@ -1,0 +1,8 @@
+claim,description,runs,passed
+P1,n_state_checks = state-callback checks + checks inside motion checks,24,24
+P2,n_motion_checks = motion checks requested by OMPL,24,24
+P3,"state-callback states are new states of the next motion check, or invalid",24,24
+P4,"exact solutions valid for a fresh checker, exact start and goal",24,24
+P5,"RRT-Connect: same seed, same path and counts (one process)",4,4
+P6,negative control: obstacle-blind motion check detected,4,4
+P7,infeasible instance reported as failure,1,1

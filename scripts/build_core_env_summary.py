@@ -47,7 +47,7 @@ def git_hash() -> str:
         h = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=config.ROOT,
                            capture_output=True, text=True, check=True).stdout.strip()
         dirty = subprocess.run(["git", "status", "--porcelain", "--", ".",
-                                f":(exclude)reports/{PART}/summary.md"], cwd=config.ROOT,
+                                ":(exclude,glob)reports/*/summary.md"], cwd=config.ROOT,
                                capture_output=True, text=True).stdout.strip()
         return h + (" (+ thay đổi chưa commit)" if dirty else "")
     except (OSError, subprocess.CalledProcessError):
@@ -482,7 +482,7 @@ for name in list_problems("report"):        # "tune" để chỉnh tham số; ha
 - Tên instance: `C1_gap0.03_s100`, `C2_w2_s100`, `C3_d4_s100`, `maze2d`. Runner chỉ cần ghi tên vào JSONL; `get_problem(tên)` dựng lại đúng bài toán.
 - δ của từng lớp chỉ ghi ở `configs/envs.yaml`; mọi vật cản dày ít nhất δ của lớp đó (Mệnh đề 13).
 - C1: tâm khe không bao giờ nằm trong `(42.5, 57.5)`, nên đường tối ưu luôn phải đi qua khe và bẻ góc (Mệnh đề 14). Tâm khe chỉ phụ thuộc seed (Mệnh đề 15).
-- C3: seed trong `configs/envs.yaml` là tạm thời (chưa kiểm khả thi); `meta` có `occupancy`, `n_boxes_kept`.
+- C3: mọi seed trong `configs/envs.yaml` có chứng chỉ khả thi chính xác (`reports/envs/summary.md`, mục 4.1); `meta` có `occupancy`, `n_boxes_kept`.
 - Chạy lại kiểm chứng: `python scripts/check_core_env.py` rồi `python scripts/build_core_env_summary.py`.
 """
 
@@ -495,7 +495,7 @@ SECTION5 = """## 5. Giới hạn
 - **Kiểm chứng ở mục 3 dùng kết quả giả**, dựng để nhất quán rồi cài lỗi; nó cho thấy `check_result` phát hiện được các loại lỗi đã liệt kê, không chứng minh phát hiện mọi lỗi có thể có. Kiểm chứng trên kết quả thật đến khi runner gọi `check_result` cho mọi lần chạy (đề xuất P2).
 - **Nhận xét 1 chỉ phác thảo** vì sao đích là điểm vẫn giữ completeness / optimality khi `x_goal` có khoảng trống; phát biểu đầy đủ thuộc phần từng planner.
 - **Cận `c_min` có thể lỏng** khi phải đi vòng (mục 3.2), nên gap trên C3 là cận trên thô.
-- **C3 chưa được kiểm khả thi**: không chứng minh được hộp ngẫu nhiên luôn chừa đường đi (mục 2.4, Phạm vi). Cho tới khi có kiểm tra khả thi, một lần thất bại trên C3 có thể do bản đồ vô nghiệm.
+- **Khả thi của C3 chỉ biết cho các seed đã chứng nhận**: không chứng minh được hộp ngẫu nhiên luôn chừa đường đi (mục 2.4, Phạm vi). Mọi seed trong `configs/envs.yaml` có chứng chỉ (`reports/envs/summary.md`, mục 4.1); một seed C3 mới phải được chứng nhận trước khi dùng.
 - **Vùng đích của C2 ở tỷ lệ 1 lòi ra ngoài bản đồ**: với `L = 48`, quả cầu đích bán kính 5 quanh `(20, 0)` vượt biên `x = 24` một đơn vị; 5.2% diện tích của nó nằm ngoài `X` (mục 2.4, Phạm vi). `c*` không đổi vì được tính tới điểm goal, và goal vẫn cách biên 4 ≥ δ nên Nhận xét 1 vẫn đúng. Từ tỷ lệ 2 trở lên, quả cầu đích nằm trọn trong `X`.
 - **Khe hẹp nhất của C1 rộng hơn với planner kiểm tra rời rạc**: cạnh được chấp nhận có thể lấn vào tường tối đa δ/2 mỗi bên (Mệnh đề 8), nên với khe cao 2 và δ = 0.5, khe hiệu dụng có thể rộng tới 2.5. Chi phí khi đó vẫn không nhỏ hơn `c*_{δ/2}` (Hệ quả 2(ii)).
 - **Bất biến của `Problem` chặn sửa nhầm, không chặn cố ý**: `object.__setattr__(p, ...)` vẫn vượt được `frozen`, và `meta` (dict) vẫn sửa được tại chỗ; `meta` không đi vào oracle nên không làm sai Mệnh đề 1, nhưng có đi vào `==`.
