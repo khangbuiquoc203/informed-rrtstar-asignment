@@ -99,12 +99,15 @@ Trọng Anh: FCITLite, profiling ──► mục Extensions
 | # | File | Việc | Xong khi |
 |---|---|---|---|
 | TA1 | `src/sbp/sampling/informed.py` | `sample_unit_ball`, `rotation_to_world`, `InformedSampler`, `in_informed_set` | Mẫu trong ellipse; CᵀC = I, det C = 1; KS cho ‖x_ball‖^d |
-| TA2 | `src/sbp/planners/informed_rrt_star.py` | Kế thừa `RRTStar`, chỉ ghi đè `_sample`; mode direct / rejection / uniform | mode uniform trùng RRT\* cùng seed |
-| TA3 | `scripts/informed_probability.py` | Monte Carlo xác suất rơi vào tập informed theo d, so với Eq. 3 | Sai lệch < 1%; `reports/informed_probability/` |
-| TA4 | `scripts/ablation_sampling.py` | Ablation A3 (direct vs rejection vs uniform) | `reports/ablation_sampling/` (Hình A3) |
+| TA2 | `src/sbp/planners/informed_rrt_star.py` | Kế thừa `RRTStar`, chỉ ghi đè `_sample`; mode direct / rejection / uniform / auto | mode uniform trùng RRT\* cùng seed |
+| TA3 | `scripts/informed_probability.py` | Monte Carlo xác suất rơi vào tập informed theo d, so với Eq. 3 | Mọi ô qua kiểm định nhị thức chính xác (Bonferroni, mức họ 0.0013), phát hiện sai lệch công thức ≥ 0.5%; `reports/informed_probability/` |
+| TA4 | `scripts/ablation_sampling.py` | Ablation A3 (direct vs rejection vs uniform vs auto) | `reports/ablation_sampling/` (Hình A3) |
 | TA5 | `src/sbp/extensions/fcit_lite.py` | FCITLite (batch, nối đầy đủ, hàng đợi cạnh cục bộ, lazy) | Giải C1–C3; môi trường rỗng → c_min |
 | TA6 | `scripts/profile_collision.py` | cProfile: tỷ trọng collision / nearest / rewire | `reports/profiling/` (Bảng E1) |
 | TA7 | `report/sections/03_algorithms.tex` (Informed), `04_analysis.tex` (Informed), `06_extensions.tex` | Viết | Biên dịch được |
+
+- **Branch `feat/informed-rrt-star` (TA1, TA3):** `src/sbp/sampling/informed.py` (`InformedSampler` với các mode `direct` theo paper, `rejection`, `uniform`, `auto`; `auto` chọn direct khi thể tích ellipsoid nhỏ hơn thể tích bản đồ, giống OMPL); `scripts/informed_probability.py` (Hình 5, Bảng 3). Báo cáo `reports/informed_probability/` (`theory.md`: tập informed chứa mọi trạng thái cải thiện được, lấy mẫu trực tiếp cho phân bố đều, Eq. 3, số lần rút của từng mode).
+- **TA2 cần ở `RRTStar`:** thuộc tính `best_cost` (∞ tới lời giải đầu); mỗi vòng lặp gọi `_sample()` đúng một lần; `n_samples` = số lần gọi `_sample()`. `InformedRRTStar._sample` gọi `super()._sample()` khi chưa có lời giải hoặc ở mode `uniform`, nên cây giống hệt RRT\* cùng seed. Mặc định của planner vẫn là `mode="direct"`.
 
 - **Nhận:** `RRTStar` của Hoàng Anh; `CollisionChecker.is_motion_valid_batch` của Khang (cho FCITLite).
 - **Giao cho:** Kiều Ngân planner Informed RRT\* và FCITLite chạy qua runner.
