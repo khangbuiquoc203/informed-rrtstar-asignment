@@ -5,14 +5,18 @@ radius query uses the RRT* shrinking-ball scale r = (log n / (n * V_d))^(1/d), s
 returns about log n points (fewer near the boundary). Times are the median of REPEATS runs.
 
 Writes reports/kdtree/tables/ablation_nn.csv and reports/kdtree/figures/ablation_nn.pdf.
+With --depth it writes only reports/kdtree/tables/kdtree_depth.csv: the tree depth after
+inserting n points in random order and sorted along x1 (no timing, deterministic).
 
-    python scripts/ablation_nn.py
+    python scripts/ablation_nn.py            # timing table and figure
+    python scripts/ablation_nn.py --depth    # depth table
 """
 
 from __future__ import annotations
 
 import csv
 import math
+import sys
 import time
 
 import matplotlib
@@ -77,6 +81,28 @@ def main() -> None:
     plot(rows, figures / "ablation_nn.pdf")
 
 
+def depth_table() -> None:
+    """Depth (internal nodes on the longest path) of KDTree(leaf_size=32): random insertion
+    order vs points sorted along x1, the worst order for a split that always used x1."""
+    rows = []
+    for d in DIMS:
+        for n in (1_000, 10_000, 20_000, 100_000):
+            P = np.random.default_rng([SEED, d, n, 1]).random((n, d))
+            for order, Q in (("random", P), ("sorted_x1", P[np.argsort(P[:, 0])])):
+                t = KDTree(d)
+                for x in Q:
+                    t.insert(x)
+                rows.append({"n": n, "d": d, "order": order, "leaf_size": t.leaf_size,
+                             "depth": t._depth(), "log2_n_over_leaf": f"{math.log2(n / t.leaf_size):.2f}"})
+    tables, _ = part_dirs("kdtree")
+    with open(tables / "kdtree_depth.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    for r in rows:
+        print(r)
+
+
 def plot(rows: list[dict], path) -> None:
     fig, axes = plt.subplots(1, len(DIMS), figsize=(10, 4), sharey=True)
     styles = {"kdtree": "-o", "brute": "--s"}
@@ -102,4 +128,4 @@ def plot(rows: list[dict], path) -> None:
 
 
 if __name__ == "__main__":
-    main()
+    depth_table() if "--depth" in sys.argv[1:] else main()
