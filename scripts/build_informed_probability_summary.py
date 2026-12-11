@@ -54,30 +54,82 @@ Nguồn: hằng số của `scripts/informed_probability.py`, cột cấu hình 
 - Bảng tất định: chạy lại cho cùng file từng byte (cùng phiên bản numpy)."""
 
 
+def rejection_edges(n: int, p: float, alpha: float) -> tuple[int | None, int]:
+    """(k_lo, k_hi): the largest and smallest hit counts that the study's own two-sided test
+    (IP.binom_check) rejects below and above the mean n p; k_lo is None when no count below the mean
+    is rejected. The test's p-value grows towards the mode, so each side's rejection region is an
+    interval and bisection finds its edge in O(log n) tests. These are the edges of the test actually
+    run, not equal-tailed quantiles (scipy's two-sided p-value sums every outcome no more likely than
+    the observed one, so its region can differ from binom.ppf/isf(alpha/2) by one count)."""
+    def rejected(k: int) -> bool:
+        return not IP.binom_check(k, n, p, alpha)[1]
+
+    m = math.floor(n * p)
+    if rejected(m) or rejected(m + 1):
+        raise ValueError(f"the test rejects the mean itself (n={n}, p={p}, alpha={alpha})")
+    if not rejected(n):
+        raise ValueError(f"no count above the mean is rejected (n={n}, p={p}, alpha={alpha})")
+    acc, rej = m + 1, n                          # invariant: acc accepted, rej rejected
+    while rej - acc > 1:
+        mid = (acc + rej) // 2
+        acc, rej = (acc, mid) if rejected(mid) else (mid, rej)
+    k_hi = rej
+    if not rejected(0):
+        return None, k_hi
+    rej, acc = 0, m
+    while acc - rej > 1:
+        mid = (acc + rej) // 2
+        rej, acc = (mid, acc) if rejected(mid) else (rej, mid)
+    return rej, k_hi
+
+
+def edge_power(n: int, k_lo: int | None, k_hi: int, edge: int) -> float:
+    """Exact probability that the test rejects when the true mean is the integer ``edge``: hits
+    >= k_hi or <= k_lo under Binomial(n, edge / n)."""
+    q = edge / n
+    return float(stats.binom.sf(k_hi - 1, n, q) + (stats.binom.cdf(k_lo, n, q) if k_lo is not None else 0.0))
+
+
 def sensitivity(rows: list[dict]) -> str:
-    """Relative deviations each two-sided cell detects with probability ~1/2, from exact binomial
-    critical values: the hit count is near its mean n p (1 + delta), so a mean on a critical value
-    k_hi (k_lo) gives power ~1/2 on that side. k_lo = 0 means no decrease is detectable."""
-    cells = []
+    """Relative deviations each two-sided cell detects with probability at least 1/2. Put the true
+    mean on a rejection edge: delta+ = (k_hi - np)/np above or delta- = (np - k_lo)/np below. The
+    mean is then the integer k_hi (k_lo), and a binomial whose mean is an integer has that integer
+    as its median (Kaas and Buhrman, 1980), so P(hits >= k_hi) >= 1/2 (P(hits <= k_lo) >= 1/2).
+    The exact power at every reported delta is computed and its range printed. A family rejects
+    when any cell rejects, so its power against a deviation of the same relative size in every cell
+    is at least that of its most sensitive cell."""
+    cells, power = [], []
     for r in rows:
         if r["setting"] not in ("S1", "S2"):
             continue
         n, p, a = int(r["n"]), float(r["p_eq3"]), float(r["alpha_cell"])
         m = n * p
-        k_lo, k_hi = float(stats.binom.ppf(a / 2, n, p)), float(stats.binom.isf(a / 2, n, p))
-        cells.append(((k_hi - m) / m, (m - k_lo) / m if k_lo > 0 else None, r))
+        k_lo, k_hi = rejection_edges(n, p, a)
+        cells.append(((k_hi - m) / m, (m - k_lo) / m if k_lo is not None else None, r))
+        power += [edge_power(n, k_lo, k_hi, e) for e in [k_hi] + ([k_lo] if k_lo is not None else [])]
     name = lambda r: f"{r['setting']}, `d = {r['d']}`, `c/c_min = {r['ratio']}`"
-    best = min(cells, key=lambda t: t[0])
-    worst = max(cells, key=lambda t: t[0])
+
+    def extreme(vals: list[tuple[float, dict]], pick) -> str:
+        v = pick(x for x, _ in vals)
+        tied = [r for x, r in vals if math.isclose(x, v, rel_tol=1e-9)]
+        return f"{_pct(v, 2) if v < 0.1 else f'{v * 100:.0f}%'} ({'; '.join(name(r) for r in tied)})"
+
+    plus = [(dp, r) for dp, _, r in cells]
+    minus = [(dm, r) for _, dm, r in cells if dm is not None]
     k = sum(dm is not None and max(dp, dm) <= 0.005 for dp, dm, _ in cells)
     no_dec = [r for _, dm, r in cells if dm is None]
     no_dec_txt = "; ".join(name(r) for r in no_dec) or "không có"
-    return (f"- Độ nhạy (giá trị tới hạn chính xác `k_lo`, `k_hi` của phân phối nhị thức ở mức `α` mỗi ô): một ô phát hiện "
-            f"sai lệch tương đối tăng `δ+ = (k_hi − np)/np` hoặc giảm `δ− = (np − k_lo)/np` với xác suất khoảng 1/2. "
-            f"`δ+` đi từ {_pct(best[0], 2)} ({name(best[2])}) tới {worst[0] * 100:.0f}% ({name(worst[2])}); "
-            f"{k}/{len(cells)} ô S1, S2 phát hiện được sai lệch 0.5% theo cả hai chiều. Ô có `k_lo = 0`, không phát hiện được "
-            f"sai lệch giảm nào: {no_dec_txt}. Một công thức sai cùng tỷ lệ ở mọi ô bị cả họ phát hiện khi ô nhạy nhất "
-            f"phát hiện được, nên độ nhạy của họ là `δ` nhỏ nhất.")
+    return (f"- Độ nhạy (biên vùng bác bỏ của chính phép kiểm ở mức `α` mỗi ô: `k_hi` là số lần trúng nhỏ nhất bị bác bỏ "
+            f"phía trên `np`, `k_lo` là số lớn nhất bị bác bỏ phía dưới): một ô phát hiện sai lệch tương đối tăng "
+            f"`δ+ = (k_hi − np)/np` hoặc giảm `δ− = (np − k_lo)/np` với xác suất ít nhất 1/2 (khi trung bình là số nguyên `k_hi` hoặc `k_lo`, "
+            f"trung vị của phân phối nhị thức bằng đúng số đó; tính chính xác, xác suất ở {len(power)} cặp (ô, chiều) "
+            f"đi từ {min(power):.3f} tới {max(power):.3f}). "
+            f"`δ+` đi từ {extreme(plus, min)} tới {extreme(plus, max)}; "
+            f"`δ−` đi từ {extreme(minus, min)} tới {extreme(minus, max)}; "
+            f"{k}/{len(cells)} ô S1, S2 phát hiện được sai lệch 0.5% theo cả hai chiều. Ô không phát hiện được "
+            f"sai lệch giảm nào (không số lần trúng nào dưới `np` bị bác bỏ, kể cả 0): {no_dec_txt}. Cả họ bác bỏ khi "
+            f"một ô bác bỏ, nên với một công thức sai cùng tỷ lệ ở mọi ô, xác suất họ phát hiện không kém ô nhạy nhất: "
+            f"ít nhất 1/2 từ `δ+` nhỏ nhất (sai lệch tăng) và từ `δ−` nhỏ nhất (sai lệch giảm).")
 
 
 def _cells(rows: list[dict], setting: str) -> list[dict]:
