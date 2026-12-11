@@ -1,4 +1,4 @@
-# Xác suất rơi vào tập informed theo số chiều — 2026-12-09, commit 56ee96a
+# Xác suất rơi vào tập informed theo số chiều — 2026-12-11, commit 1cf56a3
 
 > Mọi con số ở mục 0, 3 được sinh bởi `scripts/build_informed_probability_summary.py` từ `reports/informed_probability/tables/*.csv` (do `scripts/informed_probability.py` tạo ra). Mục 1–2 (lý thuyết, chứng minh) viết tay ở `reports/informed_probability/theory.md`.
 
@@ -18,7 +18,7 @@ Nguồn: hằng số của `scripts/informed_probability.py`, cột cấu hình 
   - S3: kiểm định một phía `p_mc > p_Eq3`, tự động đạt khi `p_Eq3 ≥ 1`.
 
   Mỗi thiết lập là một họ kiểm định; tính cả ba thiết lập, xác suất báo động giả không quá `0.0039`.
-- Độ nhạy (giá trị tới hạn chính xác `k_lo`, `k_hi` của phân phối nhị thức ở mức `α` mỗi ô): một ô phát hiện sai lệch tương đối tăng `δ+ = (k_hi − np)/np` hoặc giảm `δ− = (np − k_lo)/np` với xác suất khoảng 1/2. `δ+` đi từ 0.21% (S1, `d = 2`, `c/c_min = 1.05`) tới 414% (S2, `d = 8`, `c/c_min = 1.05`); 8/42 ô S1, S2 phát hiện được sai lệch 0.5% theo cả hai chiều. Ô có `k_lo = 0`, không phát hiện được sai lệch giảm nào: S2, `d = 8`, `c/c_min = 1.05`. Một công thức sai cùng tỷ lệ ở mọi ô bị cả họ phát hiện khi ô nhạy nhất phát hiện được, nên độ nhạy của họ là `δ` nhỏ nhất.
+- Độ nhạy (biên vùng bác bỏ của chính phép kiểm ở mức `α` mỗi ô: `k_hi` là số lần trúng nhỏ nhất bị bác bỏ phía trên `np`, `k_lo` là số lớn nhất bị bác bỏ phía dưới): một ô phát hiện sai lệch tương đối tăng `δ+ = (k_hi − np)/np` hoặc giảm `δ− = (np − k_lo)/np` với xác suất ít nhất 1/2 (khi trung bình là số nguyên `k_hi` hoặc `k_lo`, trung vị của phân phối nhị thức bằng đúng số đó; tính chính xác, xác suất ở 83 cặp (ô, chiều) đi từ 0.500 tới 0.736). `δ+` đi từ 0.21% (S1, `d = 2`, `c/c_min = 1.05`; S1, `d = 2`, `c/c_min = 1.2`; S1, `d = 2`, `c/c_min = 1.5`; S2, `d = 2`, `c/c_min = 1.5`) tới 471% (S2, `d = 8`, `c/c_min = 1.05`); `δ−` đi từ 0.21% (S1, `d = 2`, `c/c_min = 1.05`; S1, `d = 2`, `c/c_min = 1.2`; S1, `d = 2`, `c/c_min = 1.5`; S2, `d = 2`, `c/c_min = 1.5`) tới 93% (S2, `d = 7`, `c/c_min = 1.05`); 8/42 ô S1, S2 phát hiện được sai lệch 0.5% theo cả hai chiều. Ô không phát hiện được sai lệch giảm nào (không số lần trúng nào dưới `np` bị bác bỏ, kể cả 0): S2, `d = 8`, `c/c_min = 1.05`. Cả họ bác bỏ khi một ô bác bỏ, nên với một công thức sai cùng tỷ lệ ở mọi ô, xác suất họ phát hiện không kém ô nhạy nhất: ít nhất 1/2 từ `δ+` nhỏ nhất (sai lệch tăng) và từ `δ−` nhỏ nhất (sai lệch giảm).
 
   Khoảng tin cậy Clopper–Pearson 95%.
 - Số lần rút (mục 3.4): `d ∈ {2, 3, 4}`, `c/c_min ∈ {1.02, 1.2, 1.6}`, miền S3; mỗi dòng 4000 mẫu được nhận. `λ(E ∩ X)/λ(X)` bằng đúng `λ(E)/λ(X)` khi `E ⊂ X`, ngược lại ước lượng bằng 1000000 điểm; ngưỡng lệch 10%.
