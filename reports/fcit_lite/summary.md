@@ -1,4 +1,4 @@
-# FCITLite: đồ thị nối đầy đủ, kiểm tra cạnh lười — 2026-12-21, commit 388776a (+ thay đổi chưa commit)
+# FCITLite: đồ thị nối đầy đủ, kiểm tra cạnh lười — 2026-12-21, commit ed9a174
 
 > Mọi con số ở mục 0 và 3 được sinh bởi `scripts/build_fcit_lite_summary.py` từ `reports/fcit_lite/tables/*.csv` (do `scripts/fcit_lite_study.py` tạo ra). Mục 1–2 viết tay ở `reports/fcit_lite/theory.md`.
 
