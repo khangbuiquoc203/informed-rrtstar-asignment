@@ -18,3 +18,5 @@ report/*.fdb_latexmk
 report/*.fls
 report/*.synctex.gz
 .DS_Store
+report/*.toc
+report/*.xdv

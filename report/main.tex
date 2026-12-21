@@ -1,0 +1,78 @@
+% Báo cáo BTL CO5115 — Chủ đề 1: Informed & batch sampling-based planning.
+% Biên dịch (từ thư mục report/):  latexmk -xelatex main.tex   (hoặc pdflatex với gói vntex)
+% Chỉ Kiều Ngân sửa file này (PLAN.md, mục 3); mỗi mục nội dung nằm trong sections/.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{vietnam}          % pdflatex: cần gói vntex (MiKTeX, TeX Live đầy đủ, Overleaf)
+\else
+  \usepackage{fontspec}               % xelatex / lualatex
+  \setmainfont{Latin Modern Roman}[SmallCapsFont={Latin Modern Roman Caps}]
+  \setsansfont{Latin Modern Sans}
+  \setmonofont{Latin Modern Mono}
+\fi
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{array}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\pdfstringdefDisableCommands{\def\textsuperscript#1{#1}}
+
+% Tên tiếng Việt cho các môi trường và chú thích
+\newtheorem{proposition}{Mệnh đề}[section]
+\newtheorem{corollary}[proposition]{Hệ quả}
+\newtheorem{lemma}[proposition]{Bổ đề}
+\theoremstyle{remark}
+\newtheorem{remark}[proposition]{Nhận xét}
+\renewcommand{\proofname}{Chứng minh}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\renewcommand{\abstractname}{Tóm tắt}
+\makeatletter
+\renewcommand{\ALG@name}{Thuật toán}
+\makeatother
+\algrenewcommand\algorithmicrequire{\textbf{Vào:}}
+\algrenewcommand\algorithmicensure{\textbf{Ra:}}
+
+% Số liệu trích trong văn bản: sinh bởi script từ reports/*/tables/*.csv
+\input{tables/exp_macros}
+\input{tables/scaling_macros}
+\input{tables/ablation_gamma_macros}
+\input{tables/ablation_delta_macros}
+
+\title{\textbf{Informed \& batch sampling-based planning}\\[2pt]
+  \large Bài tập lớn Giải thuật nâng cao (CO5115) --- Chủ đề 1}
+\author{Trọng Anh (trưởng nhóm) \and Bùi Quốc Khang \and Trịnh Hoàng Anh \and La Thị Kiều Ngân}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Nhóm tự cài RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} trong $\mathbb{R}^2$--$\mathbb{R}^4$, cùng kd-tree, bộ kiểm tra va chạm có đếm và bộ lấy mẫu trong ellipsoid, và so với RRT-Connect, RRT\textsuperscript{*}, Informed RRT\textsuperscript{*} của OMPL trên ba lớp bài toán. Mọi planner, kể cả của OMPL, đi qua cùng một bộ kiểm tra va chạm, nên số phép kiểm tra là thước đo chung không phụ thuộc ngôn ngữ. Báo cáo chứng minh các bất biến và tính đúng của cài đặt, phân biệt probabilistic completeness với asymptotic optimality, phân tích độ phức tạp và kiểm chứng bằng đồ thị log--log, rồi đo thực nghiệm theo giao thức ghép cặp (50 lần chạy mỗi planner, trung vị kèm khoảng tin cậy chính xác, kiểm định Mann--Whitney có hiệu chỉnh Holm). Phần tái hiện bài báo Informed RRT\textsuperscript{*} lặp lại thí nghiệm theo độ rộng bản đồ, độ hẹp của khe và độ chặt của mục tiêu. Phần mở rộng là FCITLite, một bản rút gọn của FCIT\textsuperscript{*}.
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+\input{sections/01_intro}
+\input{sections/02_problem}
+\input{sections/03_algorithms}
+\input{sections/04_analysis}
+\input{sections/05_experiments}
+\input{sections/06_extensions}
+\input{sections/07_conclusion}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\appendix
+\input{sections/08_appendix}
+
+\end{document}
