@@ -1,0 +1,14 @@
+# Smoke test of the pipeline (about a minute on a laptop): every planner of the project on one
+# instance per class, 3 runs each. Copy this file to try a planner through the runner:
+#   python scripts/run_experiments.py configs/smoke.yaml
+name: smoke
+runs: 3
+budget: {max_samples: 1500}
+timeout: 120
+workers: 2
+instances: [C1_gap0.05_s100, C2_w2_s100, C3_d3_s100, maze2d]
+planners:
+  - label: RRTstar
+    params: {eta: {C1: 5.0, C2: 5.0, C3: 10.0, maze2d: 5.0}}
+  - label: RRT
+    params: {eta: {C1: 5.0, C2: 5.0, C3: 10.0, maze2d: 5.0}}
