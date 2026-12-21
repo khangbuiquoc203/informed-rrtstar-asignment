@@ -38,6 +38,7 @@ if [[ "${QUICK:-0}" != "1" ]]; then
     echo "OMPL missing: configs/main.yaml needs it (run in Linux/WSL)"; exit 1
   fi
   python scripts/run_experiments.py configs/paper_repro.yaml --workers "$WORKERS"
+  python scripts/ablation_delta.py --workers "$WORKERS"
 fi
 
 step "summaries"
@@ -47,6 +48,7 @@ python scripts/build_kdtree_summary.py
 python scripts/build_ompl_summary.py
 python scripts/build_informed_probability_summary.py
 python scripts/build_fcit_lite_summary.py
+python scripts/ablation_delta.py --summary
 if [[ "${QUICK:-0}" == "1" ]]; then
   python scripts/build_experiments_summary.py --from-tables
 else

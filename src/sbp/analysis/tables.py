@@ -253,5 +253,11 @@ def write_macros(path: Path, values: dict[str, str], source: str) -> None:
 
 
 def vn(v, spec: str = ".3g") -> str:
-    """Number for Vietnamese LaTeX text: decimal comma ``{,}`` (``num`` otherwise)."""
-    return num(v, spec).replace(".", "{,}").replace("∞", r"$\infty$")
+    """Number for Vietnamese LaTeX text: decimal comma ``{,}``, ``a·10^{b}`` instead of
+    ``aeb``, ``$\\infty$`` for inf (``num`` otherwise)."""
+    t = num(v, spec)
+    if "e" in t and t not in ("∞", "−∞"):
+        mant, exp = t.split("e")
+        mant = mant.replace(".", "{,}")
+        return f"${mant} \\cdot 10^{{{int(exp)}}}$" if mant != "1" else f"$10^{{{int(exp)}}}$"
+    return t.replace(".", "{,}").replace("∞", r"$\infty$")
