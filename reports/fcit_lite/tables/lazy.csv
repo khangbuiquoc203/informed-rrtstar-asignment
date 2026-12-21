@@ -1,0 +1,5 @@
+instance,n_samples,vertices,edges_graph,edges_checked,state_checks_lazy,state_checks_all_edges
+C1_gap0.03_s100,300,287,41041,4952,163238,2149241
+C2_w2_s100,300,251,31375,2486,29631,1323512
+C3_d3_s100,300,209,21736,793,13943,559438
+C3_d4_s100,300,223,24753,1337,32989,761221
