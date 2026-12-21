@@ -62,16 +62,7 @@ from sbp.planners.tree import Tree
 
 NEIGHBOURS = ("radius", "knn")
 NN = {"kdtree": KDTree, "brute": BruteForceNN}
-
-
-def unit_ball_volume(d: int) -> float:
-    """zeta_d = pi^(d/2) / Gamma(d/2 + 1), the volume of the unit ball in R^d."""
-    return math.pi ** (d / 2) / math.gamma(d / 2 + 1)
-
-
-def _default_gamma(d: int, volume: float) -> float:
-    """(2 (1 + 1/d) volume / zeta_d)^(1/d): the RRT* constant of Theorem 38 for ``volume``."""
-    return (2.0 * (1.0 + 1.0 / d) * volume / unit_ball_volume(d)) ** (1.0 / d)
+_CHUNK = 4096                # points per block in estimate_free_volume
 
 
 def _positive(v: Any, name: str) -> float:
@@ -83,22 +74,75 @@ def _positive(v: Any, name: str) -> float:
     return v
 
 
+def unit_ball_volume(d: int) -> float:
+    """zeta_d = pi^(d/2) / Gamma(d/2 + 1), the volume of the unit ball in R^d."""
+    return math.pi ** (d / 2) / math.gamma(d / 2 + 1)
+
+
+def gamma_threshold(d: int, free_volume: float) -> float:
+    """gamma*_RRT* = (2 (1 + 1/d))^(1/d) (mu(X_free) / zeta_d)^(1/d)  (Karaman & Frazzoli 2011,
+    Theorem 38): RRT* with gamma > gamma*_RRT* in r_n = min(gamma (log n / n)^(1/d), eta) is
+    asymptotically optimal.
+
+    Increasing in ``free_volume``, so a value computed with an upper bound on mu(X_free) (for
+    example lambda(X)) is still above the threshold. Solovey et al. (ICRA 2020) found a gap in
+    the original proof and give a larger constant; the project keeps Theorem 38 because it is
+    what OMPL and the topic's paper use, and reports the radius actually used (A2 ablation).
+    O(1).
+    """
+    if isinstance(d, (bool, np.bool_)) or not isinstance(d, (int, np.integer)) or d < 1:
+        raise ValueError(f"d must be an integer >= 1, got {d!r}")
+    free_volume = _positive(free_volume, "free_volume")
+    return (2.0 * (1.0 + 1.0 / d) * free_volume / unit_ball_volume(int(d))) ** (1.0 / d)
+
+
+def estimate_free_volume(problem: Problem, rng: np.random.Generator,
+                         n: int = 100_000) -> tuple[float, float]:
+    """Monte Carlo estimate of mu(X_free) and its standard error.
+
+    Draws ``n`` uniform points of X = [lo, hi] from ``rng`` and counts those in no closed box,
+    with a plain vectorised box test (not the CollisionChecker: no check counter changes).
+    Returns (lambda(X) · p_hat, lambda(X) · sqrt(p_hat (1 - p_hat) / n)). Unbiased; the
+    error is O(lambda(X) / sqrt(n)). Time O(n · m · d), memory O(CHUNK · m · d).
+    """
+    if isinstance(n, (bool, np.bool_)) or not isinstance(n, (int, np.integer)) or n < 1:
+        raise ValueError(f"n must be an integer >= 1, got {n!r}")
+    vol = float(np.prod(problem.hi - problem.lo))
+    LO, HI = problem.obstacle_arrays()
+    free = 0
+    for s in range(0, n, _CHUNK):
+        P = rng.uniform(problem.lo, problem.hi, (min(_CHUNK, n - s), problem.dim))
+        if len(LO):
+            Q = P[:, None, :]
+            inside = np.any(np.all((Q >= LO) & (Q <= HI), axis=2), axis=1)
+            free += int((~inside).sum())
+        else:
+            free += len(P)
+    p = free / n
+    return vol * p, vol * math.sqrt(p * (1.0 - p) / n)
+
+
 class RRTStar:
     """RRT* behind the project's Planner protocol.
 
     ``RRTStar(problem, checker, rng, *, eta=None, gamma=None, gamma_factor=1.1,
-    neighbours="radius", k_factor=1.1, radius_exponent=None, rewire=True, nn="kdtree",
-    leaf_size=32, on_iteration=None)``; ``solve(time_budget=None, max_samples=None) -> Result``.
+    free_volume=None, neighbours="radius", k_factor=1.1, radius_exponent=None, rewire=True,
+    nn="kdtree", leaf_size=32, stop_cost=None, on_iteration=None)``;
+    ``solve(time_budget=None, max_samples=None) -> Result``.
 
     - ``eta``: steering range; default 0.2 · |hi - lo| (OMPL's default range).
-    - ``gamma``: radius constant; default ``gamma_factor`` times the threshold of Theorem 38
-      computed with lambda(X), the volume of the whole space (an upper bound on the free volume,
-      so the default is above the threshold for every map; OMPL does the same).
+    - ``gamma``: radius constant; default ``gamma_factor`` · :func:`gamma_threshold` (Theorem 38)
+      computed with ``free_volume``, which defaults to lambda(X), the volume of the whole space:
+      an upper bound on mu(X_free), so the default is above the threshold for every map (OMPL
+      does the same). Pass ``free_volume`` (e.g. from :func:`estimate_free_volume`) for a
+      tighter radius.
     - ``neighbours``: ``"radius"`` (r_n above) or ``"knn"`` (k_n = ceil(k_rrt log n) with
       k_rrt = ``k_factor`` · e · (1 + 1/d), OMPL's constant).
     - ``radius_exponent``: exponent of (log n / n) in r_n; default 1/d (the paper's).
     - ``rewire=False``: plain RRT (``name`` becomes ``"RRT"``).
     - ``nn``: ``"kdtree"`` or ``"brute"`` (same answers, ties aside; see sbp.ds.kdtree).
+    - ``stop_cost``: stop as soon as ``best_cost <= stop_cost`` (time-to-target experiments of
+      the Informed RRT* paper); ``extra["reached_stop_cost"]`` says whether it happened.
     - ``on_iteration``: optional callable ``f(planner)`` called after every iteration (used by
       the animation script; it must not touch the planner's state).
 
@@ -112,9 +156,9 @@ class RRTStar:
 
     def __init__(self, problem: Problem, checker: CollisionChecker, rng: np.random.Generator, *,
                  eta: float | None = None, gamma: float | None = None, gamma_factor: float = 1.1,
-                 neighbours: str = "radius", k_factor: float = 1.1,
+                 free_volume: float | None = None, neighbours: str = "radius", k_factor: float = 1.1,
                  radius_exponent: float | None = None, rewire: bool = True, nn: str = "kdtree",
-                 leaf_size: int = 32,
+                 leaf_size: int = 32, stop_cost: float | None = None,
                  on_iteration: Callable[[RRTStar], None] | None = None) -> None:
         if neighbours not in NEIGHBOURS:
             raise ValueError(f"neighbours must be one of {NEIGHBOURS}, got {neighbours!r}")
@@ -128,8 +172,9 @@ class RRTStar:
         self.eta = 0.2 * float(np.linalg.norm(problem.hi - problem.lo)) if eta is None \
             else _positive(eta, "eta")
         self.gamma_factor = _positive(gamma_factor, "gamma_factor")
-        space_volume = float(np.prod(problem.hi - problem.lo))
-        self.gamma = self.gamma_factor * _default_gamma(d, space_volume) if gamma is None \
+        self.free_volume = float(np.prod(problem.hi - problem.lo)) if free_volume is None \
+            else _positive(free_volume, "free_volume")
+        self.gamma = self.gamma_factor * gamma_threshold(d, self.free_volume) if gamma is None \
             else _positive(gamma, "gamma")
         self.neighbours = neighbours
         self.k_rrt = _positive(k_factor, "k_factor") * math.e * (1.0 + 1.0 / d)
@@ -138,6 +183,7 @@ class RRTStar:
         self.rewire = bool(rewire)
         self.nn_kind = nn
         self.leaf_size = leaf_size
+        self.stop_cost = -math.inf if stop_cost is None else _positive(stop_cost, "stop_cost")
         self.on_iteration = on_iteration
         if not self.rewire:
             base = type(self).name
@@ -288,7 +334,8 @@ class RRTStar:
         clock = time.perf_counter
 
         running = chk.is_state_valid(p.start)          # motions assume their first state is valid
-        while running and self.n_samples < limit and clock() < deadline:
+        while running and self.n_samples < limit and clock() < deadline \
+                and not self.best_cost <= self.stop_cost:
             if self._iterate() and self._update_best():
                 trace.append((clock() - t0, self.n_samples, chk.n_state_checks - s0,
                               self.best_cost))
@@ -299,11 +346,13 @@ class RRTStar:
         path = self._path() if success else np.zeros((0, p.dim))
         r_final, k_final = self.near_count(len(self.tree) + 1)
         extra: dict[str, Any] = {
-            "eta": self.eta, "gamma": self.gamma, "neighbours": self.neighbours,
+            "eta": self.eta, "gamma": self.gamma, "free_volume": self.free_volume,
+            "neighbours": self.neighbours,
             "radius_exponent": self.radius_exponent, "rewire": self.rewire, "nn": self.nn_kind,
             "radius_final": r_final if self.neighbours == "radius" else None,
             "k_final": k_final if self.neighbours == "knn" else None,
-            "n_rewires": self.n_rewires, "n_goal_parents": int(len(self._gidx))}
+            "n_rewires": self.n_rewires, "n_goal_parents": int(len(self._gidx)),
+            "reached_stop_cost": bool(self.best_cost <= self.stop_cost)}
         return Result(planner=self.name, problem=p.name, seed=-1, success=success,
                       t_first=trace[0][0] if success else math.inf,
                       checks_first=trace[0][2] if success else -1,
