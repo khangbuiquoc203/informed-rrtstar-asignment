@@ -1,0 +1,5 @@
+planner,instance,n_samples,n_nodes,n_state_checks,wall_s,profiled_s,share_collision,share_neighbours,share_tree,share_sampling,share_other
+FCITLite,C1_gap0.03_s100,1000,940,3195641,8.678,13.667,0.8055,0.0000,0.0000,0.0041,0.1904
+FCITLite,C2_w2_s100,1000,733,710820,3.837,6.763,0.8098,0.0000,0.0000,0.0086,0.1816
+FCITLite,C3_d3_s100,1000,618,111175,1.088,1.423,0.8704,0.0000,0.0000,0.0408,0.0888
+FCITLite,C3_d4_s100,1000,605,76989,0.726,0.940,0.8447,0.0000,0.0000,0.0634,0.0919
