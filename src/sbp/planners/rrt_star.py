@@ -86,8 +86,9 @@ def gamma_threshold(d: int, free_volume: float) -> float:
 
     Increasing in ``free_volume``, so a value computed with an upper bound on mu(X_free) (for
     example lambda(X)) is still above the threshold. Solovey et al. (ICRA 2020) found a gap in
-    the original proof and give a larger constant; the project keeps Theorem 38 because it is
-    what OMPL and the topic's paper use, and reports the radius actually used (A2 ablation).
+    the original proof and propose the larger radius gamma' (log n / n)^(1/(d+1)); the project
+    keeps Theorem 38 as the default because OMPL and the topic's paper use it, and the A2
+    ablation runs the exponent 1/(d+1) too (``radius_exponent``).
     O(1).
     """
     if isinstance(d, (bool, np.bool_)) or not isinstance(d, (int, np.integer)) or d < 1:
