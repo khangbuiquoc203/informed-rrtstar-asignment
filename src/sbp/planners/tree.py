@@ -143,8 +143,9 @@ class Tree:
         return False
 
     def set_parent(self, i: int, new_parent: int, edge: float | None = None, *,
-                   check: bool = False) -> None:
-        """Make ``new_parent`` the parent of ``i`` and update the costs of the subtree of ``i``.
+                   check: bool = False) -> int:
+        """Make ``new_parent`` the parent of ``i`` and update the costs of the subtree of ``i``;
+        returns |subtree(i)|, the number of costs rewritten.
 
         ``check=True`` raises ValueError if ``new_parent`` lies in the subtree of ``i`` (the
         move would create a cycle). O(deg(old parent) + |subtree(i)|), plus O(depth) if checked.
@@ -163,7 +164,7 @@ class Tree:
             self.children[new_parent].append(i)
             self._parent[i] = new_parent
         self._edge[i] = float(edge)
-        self.propagate_cost(i)
+        return self.propagate_cost(i)
 
     def propagate_cost(self, i: int) -> int:
         """Recompute cost[i] from its parent, then the costs of all descendants, top-down.

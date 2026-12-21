@@ -31,6 +31,9 @@ if [[ "${QUICK:-0}" != "1" ]]; then
   python scripts/profile_collision.py
   python scripts/ablation_sampling.py --workers "$WORKERS"
 
+  step "RRT*: scaling, ablation A2, animation (Hoàng Anh)"
+  python scripts/scaling.py --workers "$WORKERS"
+
   step "main experiment and paper reproduction (Kiều Ngân)"
   if [[ "$HAVE_OMPL" == "1" ]]; then
     python scripts/run_experiments.py configs/main.yaml --workers "$WORKERS"
@@ -49,6 +52,7 @@ python scripts/build_ompl_summary.py
 python scripts/build_informed_probability_summary.py
 python scripts/build_fcit_lite_summary.py
 python scripts/ablation_delta.py --summary
+python scripts/scaling.py --summary
 if [[ "${QUICK:-0}" == "1" ]]; then
   python scripts/build_experiments_summary.py --from-tables
 else

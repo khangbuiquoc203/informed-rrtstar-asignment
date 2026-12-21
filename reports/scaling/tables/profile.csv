@@ -1,0 +1,4 @@
+config,n,profiled_s,share_collision,share_neighbours,share_tree,share_planner_rest
+C1 d=2 kd-tree,16384,7.15,0.3964,0.3527,0.0712,0.1798
+C3 d=3 kd-tree,16384,7.772,0.4046,0.3899,0.0553,0.1503
+C3 d=4 kd-tree,16384,6.395,0.3256,0.4734,0.0482,0.1528
