@@ -1,0 +1,49 @@
+% Part of Section 4: nearest-neighbour structure. \input from 04_analysis.tex.
+% Proofs: reports/kdtree/theory.md. Numbers: reports/kdtree/tables/ablation_nn.csv.
+\subsection{Cấu trúc láng giềng gần: kd-tree}
+\label{sec:analysis-kdtree}
+
+Mỗi vòng lặp của RRT\textsuperscript{*} cần một truy vấn điểm gần nhất, một truy vấn mọi điểm trong bán kính $r_n$, và một phép chèn. Nhóm cài hai cấu trúc có cùng giao diện: duyệt toàn bộ bằng một phép tính vector hóa, và kd-tree chèn tăng dần.
+
+\paragraph{Cấu trúc.}
+Nút trong lưu một trục và một ngưỡng; lá chứa tối đa $L = 32$ điểm. Khi lá tràn, nó được tách tại trung vị của trục có độ trải lớn nhất. Truy vấn bỏ qua một cây con khi cận dưới của khoảng cách từ điểm truy vấn tới cây con đó đã vượt đáp án hiện có.
+
+\begin{proposition}[Tính đúng]
+Truy vấn điểm gần nhất, $k$ điểm gần nhất và mọi điểm trong bán kính $r$ trên kd-tree trả về kết quả đúng định nghĩa.
+\end{proposition}
+\begin{proof}[Phác thảo]
+Gọi $\mathit{diff}$ là hiệu giữa tọa độ của điểm truy vấn $q$ và ngưỡng của nút trên trục tách. Mọi điểm ở phía bên kia ngưỡng cách $q$ ít nhất $|\mathit{diff}|$. Do đó một cây con chỉ bị bỏ khi mọi điểm của nó không tốt hơn đáp án hiện có, tức cũng không tốt hơn đáp án cuối. Mọi lá còn lại được duyệt hết.
+\end{proof}
+
+\paragraph{Độ phức tạp.}
+Gọi $h$ là độ sâu cây.
+\begin{center}
+\begin{tabular}{lll}
+  \hline
+  Phép toán & Duyệt toàn bộ & kd-tree \\
+  \hline
+  Chèn & $O(d)$ khấu hao & $O(h)$, cộng $O(L \log L + Ld)$ khi tách lá \\
+  Điểm gần nhất & $\Theta(nd)$ & $O(h + \ell L d)$, $\ell$ là số lá được duyệt \\
+  Trong bán kính & $\Theta(nd)$ & $O(h + \ell L d)$ \\
+  Bộ nhớ & $O(nd)$ & $O(nd)$ \\
+  \hline
+\end{tabular}
+\end{center}
+Trường hợp xấu nhất của kd-tree vẫn là $O(nd)$, khi mọi lá phải duyệt. Độ sâu $h$ cũng không có cận $O(\log n)$ trong trường hợp xấu: chèn các điểm đã sắp thứ tự trong một chiều cho $h = \Theta(n/L)$. Với thứ tự chèn ngẫu nhiên, như khi planner lấy mẫu, độ sâu đo được chỉ vượt $\log_2(n/L)$ từ 2 tới 3{,}4 tầng với $n$ từ $10^3$ tới $10^5$. Khi $d$ tăng, cận theo một trục yếu đi và số lá phải duyệt tăng~\cite{friedman1977}.
+
+\paragraph{Ablation A1.}
+Hình~\ref{fig:a1} so hai cấu trúc với điểm phân bố đều và bán kính theo thang của RRT\textsuperscript{*}. Trong khoảng $n$ đã đo:
+\begin{itemize}
+  \item Với $d = 2$, kd-tree nhanh hơn ở mọi $n \ge 1000$ cho truy vấn điểm gần nhất, và từ $n = 2000$ cho truy vấn bán kính.
+  \item Với $d = 4$, các mốc này lùi tới $n = 3000$ và $n = 10\,000$.
+  \item Ở $n = 10^5$ và $d = 2$, truy vấn điểm gần nhất mất khoảng 35\,µs với kd-tree và 2430\,µs với duyệt toàn bộ.
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../reports/kdtree/figures/ablation_nn.pdf}
+  \caption{Ablation A1: thời gian mỗi truy vấn của kd-tree và duyệt toàn bộ theo số điểm. Trung vị của 3 lần đo.}
+  \label{fig:a1}
+\end{figure}
+
+Duyệt toàn bộ thắng khi $n$ nhỏ vì toàn bộ công việc nằm trong một lần gọi numpy, còn kd-tree trả thêm chi phí Python ở mỗi nút và mỗi lá. Các mốc trên phụ thuộc máy và chỉ dựa trên một tập điểm cho mỗi cấu hình, nên là chỉ dấu chứ không phải ước lượng có khoảng tin cậy.
