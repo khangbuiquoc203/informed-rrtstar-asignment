@@ -1,0 +1,25 @@
+# Main experiment (Section 5, Table 2, Figures 2-3): the project's RRT* and Informed RRT*
+# against OMPL's RRT-Connect, and OMPL's RRT* / Informed RRT* as a cross-check of the
+# implementation. One report instance per environment class, 50 paired runs per planner
+# (the topic asks for >= 50), the same budget of 10 000 samples for every optimising planner.
+# RRT-Connect stops at its first solution, so it gets a time budget instead.
+#   python scripts/run_experiments.py configs/main.yaml      (about 15 min on 2 cores)
+name: main
+out: reports/experiments/raw/main.jsonl
+runs: 50
+budget: {max_samples: 10000, time_budget: 120}
+timeout: 300
+workers: 2
+instances: [C1_gap0.03_s100, C2_w4_s100, C3_d3_s100, C3_d4_s100]
+planners:
+  - label: RRTstar
+    params: {eta: {C1: 5.0, C2: 5.0, C3: 10.0}}
+  - label: InformedRRTstar
+    params: {eta: {C1: 5.0, C2: 5.0, C3: 10.0}, mode: direct}
+  - label: OMPL-RRTConnect
+    params: {range: {C1: 5.0, C2: 5.0, C3: 10.0}}
+    budget: {max_samples: null, time_budget: 10}
+  - label: OMPL-RRTstar
+    params: {range: {C1: 5.0, C2: 5.0, C3: 10.0}}
+  - label: OMPL-InformedRRTstar
+    params: {range: {C1: 5.0, C2: 5.0, C3: 10.0}}

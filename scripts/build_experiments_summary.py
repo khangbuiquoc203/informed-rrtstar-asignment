@@ -196,6 +196,76 @@ def tex_tables(summ, tests, psumm, ptests) -> None:
                   note="Nguồn: reports/experiments/tables/paper\\_summary.csv, paper\\_tests.csv.")
 
 
+INST_CODE = {"C1_gap0.03_s100": "COne", "C2_w4_s100": "CTwo", "C3_d3_s100": "CThree",
+             "C3_d4_s100": "CFour"}
+LAB_CODE = {"RRTstar": "Rs", "InformedRRTstar": "Inf", "OMPL-RRTstar": "ORs",
+            "OMPL-InformedRRTstar": "OInf", "OMPL-RRTConnect": "OCon"}
+WORDS = {1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six"}
+
+
+def macros(summ, tests, psumm, ptests, runs, pruns) -> None:
+    """report/tables/exp_macros.tex: every number quoted in the text of Section 5."""
+    m: dict[str, str] = {}
+    for r in summ:
+        if r["instance"] not in INST_CODE or r["label"] not in LAB_CODE:
+            continue
+        k = LAB_CODE[r["label"]] + INST_CODE[r["instance"]]
+        m[f"ratio{k}"] = T.vn(r["ratio_med"], ".4f")
+        m[f"ratioLo{k}"] = T.vn(r["ratio_ci_lo"], ".4f")
+        m[f"ratioHi{k}"] = T.vn(r["ratio_ci_hi"], ".4f")
+        m[f"tfirst{k}"] = T.vn(r["t_first_med"], ".3f")
+        m[f"cfirst{k}"] = T.num(r["checks_first_med"], ".0f")
+        m[f"succ{k}"] = f"{r['success']}/{r['runs']}"
+        m[f"time{k}"] = T.vn(r["time_total_med"], ".2f")
+    for t in tests:
+        if t["instance"] in INST_CODE and t["label"] in LAB_CODE:
+            ref = LAB_CODE.get(t["reference"], "X")
+            key = {"ratio": "p", "checks_first": "pc", "t_first": "pt"}[t["metric"]]
+            m[f"{key}{LAB_CODE[t['label']]}vs{ref}{INST_CODE[t['instance']]}"] = T.vn(t["p_holm"], ".2g")
+            m[f"A{key}{LAB_CODE[t['label']]}vs{ref}{INST_CODE[t['instance']]}"] = T.vn(t["A"], ".2f")
+    for r in psumm:
+        if r["label"] not in OURS:
+            continue
+        inst = r["instance"]
+        code = (f"W{WORDS[int(float(inst.split('_w')[1].split('_')[0]))]}" if inst.startswith("C2")
+                else f"G{WORDS[round(100 * float(inst.split('gap')[1].split('_')[0]))]}")
+        k = LAB_CODE[r["label"]] + code
+        m[f"ptt{k}"] = T.vn(r["t_target_20_med"], ".3f")
+        m[f"pts{k}"] = T.num(r["s_target_20_med"], ".0f")
+        m[f"preach{k}"] = f"{r['t_target_20_reached']}/{r['runs']}"
+    for t in ptests:
+        if t["metric"] == "t_target_20" and t["label"] == "InformedRRTstar":
+            inst = t["instance"]
+            code = (f"W{WORDS[int(float(inst.split('_w')[1].split('_')[0]))]}" if inst.startswith("C2")
+                    else f"G{WORDS[round(100 * float(inst.split('gap')[1].split('_')[0]))]}")
+            m[f"ppt{code}"] = T.vn(t["p_holm"], ".2g")
+    tol = {r["label"]: r for r in psumm if r["label"].endswith("-tol")}
+    for lab, code in (("RRTstar-tol", "Rs"), ("InformedRRTstar-tol", "Inf")):
+        for t in TARGETS:
+            key = T._target_key(t)
+            whole, half = int(key) // 10, int(key) % 10 == 5          # "25" -> TwoHalf
+            m[f"tol{code}{WORDS[whole]}{'Half' if half else ''}"] = \
+                T.vn(tol[lab][f"t_target_{key}_med"], ".3f")
+    info = T.read_csv(TAB / "run_info.csv")[0]
+    m["MachineCPU"] = str(info["cpu"]).replace("_", r"\_")
+    m["MachineCores"] = str(info["cpu_count"])
+    m["MachinePython"] = str(info["python"])
+    m["MachineNumpy"] = str(info["numpy"])
+    m["MachineOMPL"] = str(info["ompl"])
+    m["MachineCommit"] = r"\texttt{" + str(info["commit"]) + "}" + (
+        " (kèm thay đổi chưa commit)" if str(info["dirty"]) in ("True", "1") else "")
+    m["MainWorkers"] = str(info["workers"])
+    allr = runs + pruns
+    m["nRuns"] = str(len(allr))
+    m["nViol"] = str(sum(r["violations"] > 0 for r in allr))
+    m["nInvalid"] = str(sum(r["path_valid"] == 0 for r in allr))
+    m["nBelowCstar"] = str(sum(1 for r in allr if r["success"] and r["ref_kind"] == "cstar"
+                               and r["ratio"] < 1))
+    m["minRatio"] = T.vn(min(r["ratio"] for r in allr if r["success"] and r["ref_kind"] == "cstar"), ".5f")
+    T.write_macros(TEX / "exp_macros.tex", m, "scripts/build_experiments_summary.py from "
+                   "reports/experiments/tables/*.csv")
+
+
 def md_main(summ, tests) -> str:
     rows = []
     for r in order(summ, MAIN_LABELS):
@@ -270,6 +340,11 @@ def md_paper(psumm, ptests) -> str:
         a, b = med[(inst, "RRTstar")], med[(inst, "InformedRRTstar")]
         ratio = "∞ (RRT\\* chưa đạt ở trung vị)" if math.isinf(a) else f"{a / b:.1f}"
         lines.append(f"`{inst}`: trung vị RRT\\* {T.num(a, '.3f')} s, Informed {T.num(b, '.3f')} s, tỷ số {ratio}")
+    c1 = sorted({r["instance"] for r in psumm if r["instance"].startswith("C1")},
+                key=lambda n: -float(n.split("gap")[1].split("_")[0]))
+    gaps = [f"{100 * float(n.split('gap')[1].split('_')[0]):.0f} %" for n in (c1[0], c1[-1])]
+    gap_lines = [f"{short(lab)} {T.num(med[(c1[0], lab)], '.3f')} s → {T.num(med[(c1[-1], lab)], '.3f')} s"
+                 for lab in OURS]
     return f"""## 4. Tái hiện thí nghiệm của paper Informed RRT\\*
 
 Nguồn: `tables/paper_summary.csv`, `tables/paper_tests.csv`; hình `figures/fig6_width_{{time,samples}}.pdf` (độ rộng bản đồ, C2), `figures/fig7_gap_{{time,samples}}.pdf` (khe hẹp, C1), `figures/fig9_tolerance_time.pdf` (độ chặt mục tiêu); bảng LaTeX `report/tables/tab4_paper.tex`.
@@ -288,8 +363,8 @@ Nguồn: `tables/paper_summary.csv`, `tables/paper_tests.csv`; hình `figures/fi
 
 ### 4.4 Đối chiếu với paper
 
-- Paper (Hình 8): thời gian của RRT\\* tăng mạnh theo độ rộng bản đồ, Informed RRT\\* gần như không đổi. Ở đây: {"; ".join(lines)}.
-- Paper (Hình 10): khi khe hẹp lại, cả hai cần lâu hơn để tìm lời giải; Informed RRT\\* vẫn tới mục tiêu nhanh hơn sau khi có lời giải. Số liệu C1 ở bảng 4.1 và `figures/fig7_gap_time.pdf`.
+- Paper (Hình 8): thời gian của RRT\\* tăng theo độ rộng bản đồ, còn của Informed RRT\\* gần như không phụ thuộc độ rộng. Ở đây: {"; ".join(lines)}.
+- Paper (Hình 10) thay đổi độ cao khe của bức tường. Ở đây (C1), từ khe {gaps[0]} tới khe {gaps[-1]}: {"; ".join(gap_lines)}.
 - Khác biệt với paper: mã Python (paper: C++), 50 thay vì 100 lần chạy, trần 15 000 mẫu, đo trên máy ảo 2 vCPU với 2 lần chạy song song; so sánh nên đọc theo xu hướng và theo số mẫu, không theo giá trị tuyệt đối của thời gian."""
 
 
@@ -335,6 +410,7 @@ def stage2() -> None:
     figures(info, summ, T.read_csv(TAB / "main_curves_time.csv"),
             T.read_csv(TAB / "main_curves_samples.csv"), runs, psumm)
     tex_tables(summ, tests, psumm, ptests)
+    macros(summ, tests, psumm, ptests, runs, pruns)
     P.write([P.header("Thực nghiệm chính và tái hiện paper", "build_experiments_summary.py",
                       "0, 3–5", "1–2"),
              section0(info), P.theory(), md_main(summ, tests), md_paper(psumm, ptests),

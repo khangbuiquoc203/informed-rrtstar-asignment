@@ -1,0 +1,29 @@
+# Reproduction of the simple problems of the Informed RRT* paper (Gammell et al., IROS 2014,
+# Section VI): time to reach a cost within 2 % of the optimum (c_best <= 1.02 c*, the paper's
+# tolerance in Fig. 8), as the map width grows (Fig. 8, our C2, width ratio 1-6) and as the
+# gap shrinks (Fig. 10, our C1, gap 5 %-2 %). The paper used 100 runs on C++; we use 50 paired
+# runs per instance and a cap of 15 000 samples (a run that does not reach the target counts as
+# "not reached", never dropped). The second group repeats the tolerance sweep of Fig. 9
+# (3 % -> 1 %) on one C2 map: runs stop at 1 % and the earlier targets are read from the trace.
+#   python scripts/run_experiments.py configs/paper_repro.yaml      (about 25 min on 2 cores)
+name: paper_repro
+out: reports/experiments/raw/paper_repro.jsonl
+runs: 50
+budget: {max_samples: 15000, time_budget: 120}
+timeout: 300
+workers: 2
+instances: [C2_w1_s100, C2_w2_s100, C2_w3_s100, C2_w4_s100, C2_w5_s100, C2_w6_s100,
+            C1_gap0.05_s100, C1_gap0.04_s100, C1_gap0.03_s100, C1_gap0.02_s100]
+planners:
+  - label: RRTstar
+    params: {eta: 5.0, stop_ratio: 1.02}
+  - label: InformedRRTstar
+    params: {eta: 5.0, mode: direct, stop_ratio: 1.02}
+  - label: RRTstar-tol
+    planner: RRTstar
+    params: {eta: 5.0, stop_ratio: 1.01}
+    instances: [C2_w2_s100]
+  - label: InformedRRTstar-tol
+    planner: InformedRRTstar
+    params: {eta: 5.0, mode: direct, stop_ratio: 1.01}
+    instances: [C2_w2_s100]
