@@ -34,6 +34,7 @@ if [[ "${QUICK:-0}" != "1" ]]; then
   step "RRT*: scaling, ablation A2, animation (Hoàng Anh)"
   python scripts/scaling.py --workers "$WORKERS"
   python scripts/ablation_gamma.py --workers "$WORKERS"
+  python scripts/animate_tree.py
 
   step "main experiment and paper reproduction (Kiều Ngân)"
   if [[ "$HAVE_OMPL" == "1" ]]; then
