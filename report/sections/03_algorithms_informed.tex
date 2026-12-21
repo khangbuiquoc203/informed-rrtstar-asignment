@@ -1,0 +1,41 @@
+% Part of Section 3: Informed RRT*. \input from 03_algorithms.tex, after RRT*.
+% Needs from main.tex: algorithm + algpseudocode.
+\subsection{Informed RRT\textsuperscript{*}}
+\label{sec:alg-informed}
+
+Informed RRT\textsuperscript{*}~\cite{gammell2014informed} chạy như RRT\textsuperscript{*} và chỉ thay bước lấy mẫu. Khi đã có lời giải chi phí $c$, mọi mẫu được lấy đều trong
+\[
+  E(c) = \{ x \in \mathbb{R}^d : \lVert x - x_{\mathrm{start}} \rVert + \lVert x - x_{\mathrm{goal}} \rVert \le c \} .
+\]
+Tập này là một ellipsoid tròn xoay có tiêu điểm $x_{\mathrm{start}}$, $x_{\mathrm{goal}}$, bán trục dọc $a = c/2$ và $d-1$ bán trục ngang $b = \sqrt{c^2 - c_{\min}^2}/2$. Mỗi lần $c$ giảm, ellipsoid co lại.
+
+\begin{algorithm}[t]
+  \caption{Bước lấy mẫu của Informed RRT\textsuperscript{*}}
+  \label{alg:informed}
+  \begin{algorithmic}[1]
+    \Require chi phí tốt nhất $c$; $C \in SO(d)$ quay trục thứ nhất về hướng $x_{\mathrm{goal}} - x_{\mathrm{start}}$
+    \If{$c = \infty$}
+      \State \Return mẫu của RRT\textsuperscript{*}
+    \EndIf
+    \State $a \gets c/2$;\quad $b \gets \sqrt{c^2 - c_{\min}^2}/2$;\quad $m \gets (x_{\mathrm{start}} + x_{\mathrm{goal}})/2$
+    \Repeat
+      \State $G \sim \mathcal{N}(0, I_d)$;\quad $U \sim U(0,1)$;\quad $z \gets U^{1/d}\, G / \lVert G \rVert$
+      \State $x \gets C\, \mathrm{diag}(a, b, \dots, b)\, z + m$
+    \Until{$x \in X$}
+    \State \Return $x$
+  \end{algorithmic}
+\end{algorithm}
+
+Ma trận $C$ chỉ phụ thuộc $x_{\mathrm{start}}$ và $x_{\mathrm{goal}}$, nên được dựng một lần bằng phân tích SVD.
+
+\paragraph{Bất biến.}
+\begin{itemize}
+  \item Chi phí tốt nhất $c$ không tăng, nên các tập $E(c)$ lồng nhau.
+  \item Mọi mẫu sau lời giải đầu nằm trong $E(c) \cap X$.
+  \item Trước lời giải đầu, thuật toán gọi đúng bước lấy mẫu của RRT\textsuperscript{*}. Với cùng seed, hai planner dựng cùng một cây tới lúc có lời giải đầu.
+\end{itemize}
+
+\paragraph{Điều kiện dừng.} Hết ngân sách thời gian hoặc số mẫu, như RRT\textsuperscript{*}.
+
+\paragraph{Lựa chọn cách lấy mẫu.}
+Ngoài cách trực tiếp ở Thuật toán~\ref{alg:informed}, nhóm cài thêm cách loại bỏ (lấy đều trong $X$, giữ mẫu nằm trong $E(c)$) và cách tự chọn: trực tiếp khi thể tích $E(c)$ nhỏ hơn thể tích $X$, ngược lại loại bỏ. Mục~\ref{sec:analysis-informed} cho thấy các cách này có cùng phân bố và chỉ khác chi phí.
