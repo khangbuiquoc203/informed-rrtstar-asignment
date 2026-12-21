@@ -31,8 +31,17 @@ OMPL (chỉ dùng làm baseline) có Python bindings cho Linux, không có cho W
 pytest -q                            # unit test
 python scripts/check_core_env.py     # kiểm chứng kiểu dữ liệu chung, collision checker và môi trường, ghi tables/ (khoảng 1 phút)
 python scripts/build_core_env_summary.py   # dựng reports/core_env/summary.md từ tables/*.csv
-bash scripts/run_all.sh              # sinh lại toàn bộ kết quả, bảng và hình (đang xây dựng)
+bash scripts/run_all.sh              # sinh lại toàn bộ kết quả, bảng và hình (vài giờ trên 2 nhân)
+QUICK=1 bash scripts/run_all.sh      # chỉ dựng lại summary.md, bảng LaTeX và hình từ CSV đã commit
+python scripts/run_experiments.py configs/smoke.yaml       # thử runner (khoảng 1 phút)
+python scripts/run_experiments.py configs/main.yaml        # thí nghiệm chính (OMPL: Linux/WSL)
+python scripts/run_experiments.py configs/paper_repro.yaml # tái hiện paper Informed RRT*
+python scripts/build_experiments_summary.py                # bảng, hình, report/tables/*.tex, summary.md
+python scripts/scaling.py | ablation_gamma.py | ablation_delta.py | animate_tree.py   # Hình 4, A2, A4, video
+cd report && latexmk -xelatex main.tex                     # báo cáo PDF (pdflatex cũng được nếu có vntex)
 ```
+
+Planner tự viết: `sbp.planners.rrt_star.RRTStar` (RRT\*, `rewire=False` là RRT) và `sbp.planners.informed_rrt_star.InformedRRTStar`; mọi planner có `__init__(problem, checker, rng, **params)` và `solve(time_budget=None, max_samples=None) -> Result`. Runner (`sbp.bench.runner`) đọc YAML, chạy mỗi lần một tiến trình con có hạn cứng, seed theo `(instance, lần chạy)` giống nhau cho mọi planner, ghi JSONL vào `reports/<tên>/raw/` (không commit).
 
 Lấy một bài toán theo tên: `from sbp.env.generators import get_problem; p = get_problem("C1_gap0.03_s100")` (danh sách: `list_problems("tune")`, `list_problems("report")`).
 
