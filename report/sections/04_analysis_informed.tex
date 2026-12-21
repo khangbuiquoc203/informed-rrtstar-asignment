@@ -1,0 +1,67 @@
+% Part of Section 4: informed set. \input from 04_analysis.tex.
+% Proofs: reports/informed_probability/theory.md, reports/envs/theory.md.
+% Numbers: reports/informed_probability/tables/{informed_probability,sampler_draws}.csv.
+\subsection{Tập informed}
+\label{sec:analysis-informed}
+
+Ký hiệu $\lambda$ là thể tích, $f(x) = \lVert x - x_{\mathrm{start}} \rVert + \lVert x - x_{\mathrm{goal}} \rVert$, và $\zeta_d = \pi^{d/2} / \Gamma(d/2 + 1)$ là thể tích quả cầu đơn vị.
+
+\begin{proposition}[Tập informed chứa mọi trạng thái cải thiện được]
+\label{prop:informed}
+Mọi điểm $x$ trên một đường $\sigma$ từ $x_{\mathrm{start}}$ tới $x_{\mathrm{goal}}$ thỏa $f(x) \le c(\sigma)$. Do đó, nếu $x \notin E(c)$ thì không đường nào đi qua $x$ có chi phí nhỏ hơn hoặc bằng $c$.
+\end{proposition}
+\begin{proof}
+Điểm $x$ chia $\sigma$ thành hai phần. Mỗi phần dài ít nhất bằng khoảng cách giữa hai đầu của nó, nên $c(\sigma) \ge \lVert x - x_{\mathrm{start}} \rVert + \lVert x_{\mathrm{goal}} - x \rVert = f(x)$. Nếu $f(x) > c$ thì $c(\sigma) > c$.
+\end{proof}
+
+Tập này cũng không thể thu nhỏ nếu không dùng thông tin về vật cản: khi không có vật cản và $X$ lồi, đường gấp khúc $x_{\mathrm{start}} \to x \to x_{\mathrm{goal}}$ khả thi và dài đúng $f(x)$.
+
+\begin{proposition}[Lấy mẫu đều]
+\label{prop:uniform}
+Thuật toán~\ref{alg:informed} trả về mẫu có phân bố đều trên $E(c) \cap X$ khi $c > c_{\min}$. Cách loại bỏ cho cùng phân bố.
+\end{proposition}
+\begin{proof}
+Hướng $G / \lVert G \rVert$ đều trên mặt cầu vì phân bố chuẩn bất biến qua phép quay. Bán kính $U^{1/d}$ có $P(U^{1/d} \le r) = r^d$, đúng tỷ lệ thể tích của quả cầu bán kính $r$. Vậy $z$ đều trong quả cầu đơn vị. Ánh xạ $z \mapsto C\,\mathrm{diag}(a, b, \dots, b)\,z + m$ là song ánh affine từ quả cầu đơn vị lên $E(c)$, có định thức hằng $a b^{d-1}$, nên giữ tính đều. Lặp lại tới khi mẫu nằm trong $X$ là lấy phân bố có điều kiện, tức đều trên $E(c) \cap X$. Với cách loại bỏ, lập luận tương tự khi đổi vai $X$ và $E(c)$.
+\end{proof}
+
+\begin{proposition}[Xác suất theo số chiều]
+\label{prop:eq3}
+Nếu $x$ đều trên $X$ thì
+\[
+  P(x \in E(c)) \le \frac{\lambda(E(c))}{\lambda(X)}
+  = \frac{c\,(c^2 - c_{\min}^2)^{(d-1)/2}\, \zeta_d}{2^d\, \lambda(X)},
+\]
+và dấu bằng xảy ra khi và chỉ khi phần của $E(c)$ nằm ngoài $X$ có thể tích 0.
+\end{proposition}
+\begin{proof}
+Vế trái bằng $\lambda(E(c) \cap X) / \lambda(X)$. Thể tích của $E(c)$ là $\zeta_d\, a\, b^{d-1}$; thay $a$ và $b$ được vế phải.
+\end{proof}
+
+Từ đó có ba hệ quả:
+\begin{itemize}
+  \item \textbf{Hộp ôm sát.} Ngay cả khi $X$ là hộp ôm sát $E(c)$, xác suất chỉ là $\zeta_d / 2^d$, không phụ thuộc $c$: 78{,}5\% ở $d = 2$, 30{,}8\% ở $d = 4$ và 1{,}6\% ở $d = 8$. Đây là lý do cần lấy mẫu trực tiếp khi $d$ lớn.
+  \item \textbf{Lời giải gần tối ưu.} Khi $X$ cố định chứa $E(c)$ và $c \to c_{\min}$, xác suất giảm theo bậc $(c - c_{\min})^{(d-1)/2}$.
+  \item \textbf{Bản đồ buộc đi vòng.} Khi $c$ lớn hơn nhiều so với $c_{\min}$, $E(c)$ phủ phần lớn $X$ và lấy mẫu có thông tin không giúp gì. Trên bản đồ mê cung của nhóm, $X \subset E(c)$ với mọi $c \ge c^*$, nên Informed RRT\textsuperscript{*} lấy mẫu y như RRT\textsuperscript{*}.
+\end{itemize}
+
+\paragraph{Kiểm chứng.}
+Hình~\ref{fig:prob} so công thức với Monte Carlo, $10^6$ mẫu mỗi ô, $d$ từ 2 tới 8 và $c / c_{\min} \in \{1{,}05;\ 1{,}2;\ 1{,}5\}$. Hai thiết lập có $E(c) \subset X$ gồm 42 ô, và cả 42 ô đều qua kiểm định nhị thức chính xác hai phía, hiệu chỉnh Bonferroni theo từng thiết lập. Các ô có xác suất rất nhỏ chỉ có vài lần trúng (ở $d = 8$, $c / c_{\min} = 1{,}05$ là 3 lần), nên kiểm định ở đó hợp lệ nhưng ít nhạy.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../reports/informed_probability/figures/fig5_informed_probability.pdf}
+  \caption{Xác suất một mẫu đều rơi vào tập informed theo số chiều: công thức ở Mệnh đề~\ref{prop:eq3} và Monte Carlo.}
+  \label{fig:prob}
+\end{figure}
+
+\begin{proposition}[Chi phí lấy mẫu]
+Số lần rút kỳ vọng cho một mẫu là $\lambda(E(c)) / \lambda(E(c) \cap X)$ với cách trực tiếp và $\lambda(X) / \lambda(E(c) \cap X)$ với cách loại bỏ. Cách trực tiếp cần ít lần rút hơn khi và chỉ khi $\lambda(E(c)) < \lambda(X)$.
+\end{proposition}
+\begin{proof}
+Các lần rút độc lập có cùng xác suất thành công $q$, nên số lần rút có phân phối hình học với kỳ vọng $1/q$. Với cách trực tiếp $q = \lambda(E(c) \cap X)/\lambda(E(c))$, với cách loại bỏ $q = \lambda(E(c) \cap X)/\lambda(X)$.
+\end{proof}
+
+Dựng $C$ tốn $O(d^3)$ một lần. Mỗi lần rút tốn $O(d^2)$ với cách trực tiếp và $O(d)$ với cách loại bỏ. Phần còn lại của mỗi vòng lặp giống RRT\textsuperscript{*}.
+
+\paragraph{Completeness và optimality.}
+Trước lời giải đầu, Informed RRT\textsuperscript{*} trùng với RRT\textsuperscript{*}, nên thừa hưởng probabilistic completeness. Về asymptotic optimality, Mệnh đề~\ref{prop:informed} bảo đảm không trạng thái cải thiện được nào bị loại, và Mệnh đề~\ref{prop:uniform} cho mật độ mẫu dương trên toàn bộ $E(c) \cap X$. Đây là hai điều kiện mà lập luận của Gammell và cộng sự~\cite{gammell2014informed} dựa vào để giữ tính tiệm cận tối ưu của RRT\textsuperscript{*}; nhóm không chứng minh lại định lý gốc.
