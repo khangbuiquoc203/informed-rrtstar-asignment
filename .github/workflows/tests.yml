@@ -19,6 +19,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
-      - run: pip install numpy pyyaml pytest ompl==2.0.1 && pip install -e . --no-deps
+      - run: pip install numpy pyyaml pytest ompl==2.0.3 && pip install -e . --no-deps
       - run: pytest -q -rs tests/test_ompl_wrapper.py
         env: {SBP_REQUIRE_OMPL: "1"}

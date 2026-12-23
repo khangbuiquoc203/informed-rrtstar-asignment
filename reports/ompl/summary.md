@@ -1,4 +1,4 @@
-# Baseline OMPL: đếm collision check công bằng — 2026-12-09, commit e51b9af
+# Baseline OMPL: đếm collision check công bằng — 2026-12-23, commit dac148f
 
 > Mọi con số ở mục 0, 3 được sinh bởi `scripts/build_ompl_summary.py` từ `reports/ompl/tables/*.csv` (do `scripts/check_ompl.py` (Linux/WSL) tạo ra). Mục 1–2 (lập luận) viết tay ở `reports/ompl/theory.md`.
 
@@ -6,7 +6,7 @@
 
 Nguồn: hằng số của `scripts/check_ompl.py`, cột của `tables/*.csv`, phiên bản OMPL ghim trong `.github/workflows/tests.yml`; mã trong `src/sbp/baselines/ompl_planners.py`.
 
-- OMPL 2.0.1 (gói Python `ompl`, chỉ có cho Linux; chạy trên WSL2). Job `ompl` của CI cài đúng phiên bản này và chạy `tests/test_ompl_wrapper.py` với `SBP_REQUIRE_OMPL=1`, nên test không được bỏ qua âm thầm.
+- OMPL 2.0.3 (gói Python `ompl`, chỉ có cho Linux; chạy trên WSL2). Job `ompl` của CI cài đúng phiên bản này và chạy `tests/test_ompl_wrapper.py` với `SBP_REQUIRE_OMPL=1`, nên test không được bỏ qua âm thầm.
 - Planner: RRTConnect, RRTstar, InformedRRTstar; instance: `C1_gap0.03_s100`, `C2_w1_s100`, `C3_d3_s100`, `C3_d4_s100`; seed 1, 2; ngân sách 1 s mỗi lần chạy. δ của từng lớp lấy từ `configs/envs.yaml`.
 - Mỗi lần chạy dùng một `CollisionChecker` mới; số check là phần tăng của bộ đếm trong `solve` (Mệnh đề 1).
 
@@ -113,8 +113,8 @@ Nguồn: `tables/count_bias.csv`. RRT-Connect, cùng seed, chạy hai lần: v�
 | C2_w1_s100 | 2 | 370 | 324 | 1.142 | có |
 | C3_d3_s100 | 1 | 1007 | 715 | 1.408 | có |
 | C3_d3_s100 | 2 | 509 | 411 | 1.238 | có |
-| C3_d4_s100 | 1 | 579 | 319 | 1.815 | có |
-| C3_d4_s100 | 2 | 966 | 684 | 1.412 | có |
+| C3_d4_s100 | 1 | 580 | 320 | 1.812 | có |
+| C3_d4_s100 | 2 | 964 | 684 | 1.409 | có |
 
 - Cùng đường ở 8/8 lần chạy, đúng như Mệnh đề 2(b).
 - Validator chung tốn 1.019–2.024 lần số check của validator mặc định. Theo Mệnh đề 2(b)–(c), hai lần chạy dựng cùng cây nên phần chênh chỉ có thể nằm ở các cạnh bị từ chối; bảng chỉ đo tổng và việc hai đường trùng nhau, không đo riêng từng cạnh. Nó đo ảnh hưởng của *thứ tự kiểm*, không phải của thuật toán, nên nếu báo số check của OMPL với validator mặc định thì OMPL được lợi một hệ số cỡ này.
