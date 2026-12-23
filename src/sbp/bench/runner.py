@@ -14,6 +14,11 @@ Config (see ``configs/smoke.yaml``)::
         planner: RRTstar               # key of PLANNERS, or "module:Class"
         params: {eta: {C1: 5, C2: 5, C3: 10, maze2d: 5}}   # a dict keyed by class = per class
         budget: {time_budget: 5}       # optional, overrides the global budget for this planner
+        instances: [maze2d]            # optional, restricts this planner to some instances
+
+``params.stop_ratio: r`` is turned into ``stop_cost = r * reference`` for each instance, with
+the reference of :func:`sbp.analysis.optimal.reference_cost` (c* in 2-D, c_min in C3): the
+time-to-target protocol of the Informed RRT* paper (only for planners with ``stop_cost``).
 
 Runs
 - The seed of a run depends on (instance, run index) only: :func:`run_seed`. Every planner
@@ -30,7 +35,8 @@ Runs
 
 Output: ``<out>`` gets one JSON object per line: every Result field (Result.to_dict, so the
 ``seed`` field is overwritten by the run seed), plus ``label``, ``instance``, ``cls``, ``run``,
-``delta``, ``params``, ``budget``, ``peak_mem_mb``, ``mem_method``, ``timeout`` (bool),
+``delta``, ``params``, ``budget``, ``ref_cost`` and ``ref_kind`` (reference of the optimality
+gap: ``"cstar"`` or ``"cmin"``), ``peak_mem_mb``, ``mem_method``, ``timeout`` (bool),
 ``error`` (str or null), ``violations`` (list) and ``path_valid``. ``<out>.meta.json`` holds the
 machine (platform, CPU, Python and library versions), the git commit and the config. Lines
 are written as runs finish (order varies); :func:`load_runs` returns them sorted.
@@ -68,6 +74,7 @@ import numpy as np
 import yaml
 
 from sbp import config as sbp_config
+from sbp.analysis.optimal import reference_cost
 from sbp.core.types import Result, check_result
 from sbp.env.collision import CollisionChecker
 from sbp.env.generators import get_problem, list_problems
@@ -150,6 +157,8 @@ def load_config(path: str | Path) -> dict:
         raise ValueError(f"{path}: planner labels must be unique, got {labels}")
     for p in cfg["planners"]:
         _planner_target(p)                       # unknown planner -> error now, not in a child
+        if p.get("instances") is not None:
+            resolve_instances(p["instances"])
         b = {**cfg["budget"], **p.get("budget", {})}
         if b.get("max_samples") is None and b.get("time_budget") is None:
             raise ValueError(f"{path}: planner {p['label']} has no budget")
@@ -184,6 +193,8 @@ def jobs(cfg: dict) -> list[dict]:
         cls = instance_class(inst)
         delta = float(per_class(cfg.get("delta", deltas["delta"]), cls))
         for p in cfg["planners"]:
+            if p.get("instances") is not None and inst not in p["instances"]:
+                continue
             target, fixed = _planner_target(p)
             params = {**fixed, **{k: per_class(v, cls) for k, v in (p.get("params") or {}).items()}}
             budget = {k: per_class(v, cls) for k, v in {**cfg["budget"], **p.get("budget", {})}.items()}
@@ -224,9 +235,13 @@ def execute(job: dict) -> dict:
     row.update(timeout=False, error=None, violations=[], path_valid=None)
     try:
         p = get_problem(job["instance"])
+        ref, kind = reference_cost(p)
+        row["ref_cost"], row["ref_kind"] = ref, kind
+        params = dict(job["params"])
+        if "stop_ratio" in params:
+            params["stop_cost"] = float(params.pop("stop_ratio")) * ref
         chk = CollisionChecker(p, job["delta"])
-        planner = _import(job["target"])(p, chk, np.random.default_rng(job["seed"]),
-                                         **job["params"])
+        planner = _import(job["target"])(p, chk, np.random.default_rng(job["seed"]), **params)
         res = planner.solve(**{k: v for k, v in job["budget"].items() if v is not None})
         res.seed = job["seed"]
         row.update(res.to_dict())
