@@ -86,8 +86,9 @@ def gamma_threshold(d: int, free_volume: float) -> float:
 
     Increasing in ``free_volume``, so a value computed with an upper bound on mu(X_free) (for
     example lambda(X)) is still above the threshold. Solovey et al. (ICRA 2020) found a gap in
-    the original proof and give a larger constant; the project keeps Theorem 38 because it is
-    what OMPL and the topic's paper use, and reports the radius actually used (A2 ablation).
+    the original proof and propose the larger radius gamma' (log n / n)^(1/(d+1)); the project
+    keeps Theorem 38 as the default because OMPL and the topic's paper use it, and the A2
+    ablation runs the exponent 1/(d+1) too (``radius_exponent``).
     O(1).
     """
     if isinstance(d, (bool, np.bool_)) or not isinstance(d, (int, np.integer)) or d < 1:
@@ -201,6 +202,8 @@ class RRTStar:
         self.best_vertex = -1
         self.n_samples = 0
         self.n_rewires = 0
+        self.n_near_total = 0                        # sum of |X_near| over the iterations
+        self.n_subtree_updates = 0                   # costs rewritten by rewiring
         self.radius = 0.0
         self.k = 0
         self._gidx = np.empty(0, dtype=np.int64)     # goal parents
@@ -255,6 +258,7 @@ class RRTStar:
             if i_near not in near:
                 near.append(i_near)
             near.sort()                    # vertex order, so kd-tree and brute force agree
+            self.n_near_total += len(near)
             idx = np.asarray(near, dtype=np.intp)
             D = tree.points[idx] - x_new
             dist = np.sqrt(np.einsum("ij,ij->i", D, D))
@@ -283,7 +287,7 @@ class RRTStar:
                 if ok is None:
                     ok = chk.is_motion_valid(x_new, tree.points[v])
                 if ok:
-                    tree.set_parent(v, i_new, float(dist[j]))
+                    self.n_subtree_updates += tree.set_parent(v, i_new, float(dist[j]))
                     self.n_rewires += 1
                     changed = True
         self.nn.insert(x_new)
@@ -352,6 +356,7 @@ class RRTStar:
             "radius_final": r_final if self.neighbours == "radius" else None,
             "k_final": k_final if self.neighbours == "knn" else None,
             "n_rewires": self.n_rewires, "n_goal_parents": int(len(self._gidx)),
+            "near_total": self.n_near_total, "subtree_updates": self.n_subtree_updates,
             "reached_stop_cost": bool(self.best_cost <= self.stop_cost)}
         return Result(planner=self.name, problem=p.name, seed=-1, success=success,
                       t_first=trace[0][0] if success else math.inf,

@@ -75,6 +75,16 @@ def test_cost_never_increases_and_improves_with_samples():
     assert r.cost <= costs[0]
 
 
+def test_rrt_and_rrt_star_add_the_same_vertices():
+    """Same seed: RRT* changes edges only, so its vertex sequence is RRT's (hence RRT*
+    inherits RRT's probabilistic completeness, Karaman & Frazzoli 2011)."""
+    _, _, a, _ = _run(CASES[2], 1200, seed=4)
+    _, _, b, _ = _run(CASES[2], 1200, seed=4, rewire=False)
+    assert np.array_equal(a.tree.points, b.tree.points)
+    assert np.array_equal(a.goal_parents, b.goal_parents)
+    assert a.n_near_total >= len(a.tree) - 1 and a.n_subtree_updates >= a.n_rewires > 0
+
+
 def test_rrt_special_case():
     p, _, pl, r = _run(CASES[0], 1500, rewire=False)
     assert pl.name == "RRT" and r.planner == "RRT" and r.extra["n_rewires"] == 0
