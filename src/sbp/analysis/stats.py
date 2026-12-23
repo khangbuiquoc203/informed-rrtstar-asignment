@@ -28,9 +28,6 @@ from collections.abc import Mapping, Sequence
 import numpy as np
 from scipy import stats
 
-BIG = 1e300            # stand-in for inf inside quantile interpolation
-
-
 def _arr(x: Sequence[float]) -> np.ndarray:
     a = np.asarray(x, dtype=float)
     if a.ndim != 1 or len(a) == 0:
@@ -41,9 +38,32 @@ def _arr(x: Sequence[float]) -> np.ndarray:
 
 
 def _quantiles(a: np.ndarray, qs: Sequence[float]) -> list[float]:
-    b = np.where(np.isinf(a), np.sign(a) * BIG, a)
-    out = np.quantile(b, qs)
-    return [math.inf if v >= BIG / 2 else (-math.inf if v <= -BIG / 2 else float(v)) for v in out]
+    """numpy's linear quantiles, with inf as a limit.
+
+    The q-quantile of the sorted sample s sits at h = (n - 1) q and is
+    s[lo] + (h - lo) (s[lo + 1] - s[lo]) with lo = floor(h). If the interpolation gives a
+    positive weight to an infinite neighbour the result is that infinity, else it is the
+    interpolation of finite values (identical to numpy). Replacing inf by a large finite stand-in
+    instead would return a huge finite number whenever h lies between a finite value and inf.
+    """
+    s = np.sort(a)
+    n, out = len(s), []
+    fin = s[np.isfinite(s)]
+    # infinities with weight 0 are clipped to the finite range (keeps the order, so numpy's
+    # interpolation of the two finite neighbours is unchanged bit for bit; avoids 0 * inf)
+    b = np.clip(s, fin[0], fin[-1]) if len(fin) else s
+    for q in qs:
+        h = (n - 1) * float(q)
+        lo = int(math.floor(h))
+        hi = min(lo + 1, n - 1)
+        w = h - lo
+        if s[lo] == -math.inf or (w > 0 and s[hi] == -math.inf):
+            out.append(-math.inf)
+        elif s[lo] == math.inf or (w > 0 and s[hi] == math.inf):
+            out.append(math.inf)
+        else:
+            out.append(float(np.quantile(b, q)))
+    return out
 
 
 def median_iqr(x: Sequence[float]) -> tuple[float, float, float]:
