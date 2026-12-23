@@ -1,0 +1,41 @@
+% Section 1. Needs from main.tex: amsmath, amssymb, graphicx, Vietnamese support, refs.bib.
+\section{Giới thiệu}
+\label{sec:intro}
+
+Lập kế hoạch chuyển động (motion planning) tìm một đường đi không va chạm từ trạng thái đầu tới trạng thái đích của một robot. Tay máy, xe tự hành và drone đều cần giải bài toán này, thường nhiều lần và trong thời gian ngắn. Ngoài việc tồn tại, đường đi còn cần ngắn: đường vòng vèo tốn năng lượng và thời gian thực thi.
+
+\paragraph{Vì sao lấy mẫu.}
+Cách trực tiếp là chia không gian cấu hình thành lưới rồi tìm đường trên lưới. Với $k$ ô mỗi trục, lưới có $k^d$ ô, nên chi phí tăng theo hàm mũ của số chiều $d$, và lời giải chỉ tối ưu theo độ phân giải của lưới. Các planner dựa trên lấy mẫu không dựng tường minh vùng cấm. Chúng chỉ hỏi một bộ kiểm tra va chạm xem một trạng thái có hợp lệ không, rồi nối các mẫu hợp lệ thành đồ thị hoặc cây. Đổi lại, bảo đảm của chúng là bảo đảm xác suất, đúng khi số mẫu tăng vô hạn.
+
+\paragraph{Các hướng tiếp cận.}
+Bảng~\ref{tab:approaches} tóm tắt các hướng liên quan.
+\begin{itemize}
+  \item \textbf{Tìm nhanh một lời giải.} PRM~\cite{kavraki1996prm} dựng một đồ thị dùng lại được cho nhiều truy vấn. RRT~\cite{lavalle2001rrt} mọc một cây từ trạng thái đầu, và RRT-Connect~\cite{kuffner2000rrtconnect} mọc hai cây về phía nhau. Các planner này không tối ưu chi phí: Karaman và Frazzoli~\cite{karaman2011} chứng minh chi phí của RRT hầu chắc chắn không hội tụ về giá trị tối ưu.
+  \item \textbf{Tiệm cận tối ưu.} RRT\textsuperscript{*}~\cite{karaman2011} thêm bước chọn cha tốt nhất và nối lại cây trong một bán kính co dần, nhờ đó chi phí hội tụ hầu chắc chắn về tối ưu. Điểm yếu là nó vẫn lấy mẫu trên cả không gian sau khi đã có lời giải, kể cả ở những vùng không thể cho đường tốt hơn.
+  \item \textbf{Lấy mẫu có thông tin.} Informed RRT\textsuperscript{*}~\cite{gammell2014informed} chỉ lấy mẫu trong ellipsoid chứa mọi trạng thái còn có thể cải thiện lời giải. Lợi ích phụ thuộc vào bài toán: khi đường tối ưu dài hơn nhiều so với khoảng cách thẳng, ellipsoid phủ gần hết bản đồ và cách này gần như trở về RRT\textsuperscript{*} (Mục~\ref{sec:analysis-informed}).
+  \item \textbf{Tìm kiếm theo batch.} BIT\textsuperscript{*}~\cite{gammell2015bit} lấy mẫu theo batch và duyệt cạnh theo thứ tự chất lượng lời giải tiềm năng, nên hoãn được nhiều phép kiểm tra va chạm. AIT\textsuperscript{*} và EIT\textsuperscript{*}~\cite{strub2022ait} thêm một lượt tìm ngược để có heuristic tốt hơn.
+  \item \textbf{Giảm giá của phép kiểm tra va chạm.} VAMP~\cite{thomason2024vamp} vector hóa phép kiểm tra cạnh bằng lệnh SIMD. Khi phép kiểm tra đủ rẻ, FCIT\textsuperscript{*}~\cite{wilson2025fcit} bỏ hẳn cấu trúc láng giềng gần và tìm trên đồ thị nối đầy đủ. Hướng này đánh đổi khác hẳn hai hướng trên: thay vì giảm số cạnh phải xét, nó làm cho mỗi cạnh rẻ đi.
+\end{itemize}
+
+\begin{table}[t]
+  \centering
+  \caption{Các hướng tiếp cận. PC: probabilistically complete; AO: tiệm cận tối ưu.}
+  \label{tab:approaches}
+  \begin{tabular}{llll}
+    \hline
+    Planner & Bảo đảm & Lấy mẫu & Điểm yếu chính \\
+    \hline
+    RRT-Connect & PC & đều & không cải thiện lời giải \\
+    RRT\textsuperscript{*} & PC, AO & đều & lấy mẫu cả vùng vô ích \\
+    Informed RRT\textsuperscript{*} & PC, AO & trong ellipsoid & ít lợi khi phải đi vòng xa \\
+    BIT\textsuperscript{*} & PC, AO & batch, trong ellipsoid & cần cấu trúc láng giềng gần \\
+    FCIT\textsuperscript{*} & PC, AO & batch, trong ellipsoid & cần phép kiểm tra cạnh rất rẻ \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\paragraph{Nội dung thực hiện.}
+Nhóm tự cài RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} trong $\mathbb{R}^2$ tới $\mathbb{R}^4$, gồm cả bộ lấy mẫu trong ellipsoid, kd-tree và bộ kiểm tra va chạm, rồi so với RRT-Connect của OMPL~\cite{sucan2012ompl}. Mọi planner, kể cả của OMPL, dùng chung một bộ kiểm tra va chạm có đếm. Nhờ vậy, số lần kiểm tra so được trực tiếp giữa mã Python của nhóm và mã C++ của OMPL, trong khi thời gian chạy thì không. Phần mở rộng là FCITLite, một bản rút gọn của FCIT\textsuperscript{*}, cùng phép đo tỷ trọng thời gian của việc kiểm tra va chạm.
+
+\paragraph{Cấu trúc báo cáo.}
+Mục~\ref{sec:problem} phát biểu bài toán, độ khó và các môi trường thí nghiệm. Mục 3 mô tả thuật toán. Mục 4 phân tích tính đúng, tính tối ưu và độ phức tạp. Mục 5 trình bày thực nghiệm, Mục 6 là phần mở rộng, và Mục 7 kết luận.

@@ -1,0 +1,110 @@
+% Section 2. Needs from main.tex: amsthm environments `proposition`, `corollary`, `remark`.
+% Statements and proofs: reports/core_env/theory.md, reports/envs/theory.md.
+\section{Phát biểu bài toán và độ khó}
+\label{sec:problem}
+
+\subsection{Định nghĩa hình thức}
+
+Không gian cấu hình là hộp $X = [\mathit{lo}, \mathit{hi}] \subset \mathbb{R}^d$ với $d \in \{2, 3, 4\}$. Vật cản là hợp của $m$ hộp đóng có cạnh song song các trục, $X_{\mathrm{obs}} = \bigcup_{j=1}^{m} B_j$, và $X_{\mathrm{free}} = X \setminus X_{\mathrm{obs}}$. Chạm mép vật cản tính là va chạm.
+
+Một \emph{đường khả thi} là ánh xạ liên tục $\sigma \colon [0,1] \to X_{\mathrm{free}}$ với $\sigma(0) = x_{\mathrm{start}}$ và $\sigma(1) = x_{\mathrm{goal}}$. Gọi $\Sigma$ là tập các đường khả thi và $c(\sigma)$ là độ dài Euclid của $\sigma$.
+
+\begin{itemize}
+  \item \textbf{Input:} $X$, $x_{\mathrm{start}}$, $x_{\mathrm{goal}}$, một oracle trả lời ``$x$ có thuộc $X_{\mathrm{free}}$ không'', và ngân sách (thời gian hoặc số mẫu).
+  \item \textbf{Output:} một đường $\sigma \in \Sigma$, hoặc báo chưa tìm được.
+  \item \textbf{Mục tiêu:} cực tiểu hóa $c(\sigma)$. Giá trị tối ưu là $c^* = \inf_{\sigma \in \Sigma} c(\sigma)$.
+  \item \textbf{Ràng buộc:} $\sigma(t) \in X_{\mathrm{free}}$ với mọi $t \in [0,1]$.
+\end{itemize}
+
+Planner không biết $X_{\mathrm{obs}}$ dưới dạng tường minh. Mỗi lần hỏi oracle là một \emph{state check}. Số state check là thước đo chi phí không phụ thuộc ngôn ngữ cài đặt, nên được báo cáo cùng thời gian chạy. Planner chạy theo kiểu anytime: nó trả về một dãy lời giải có chi phí giảm dần.
+
+\begin{proposition}[Cận dưới]
+\label{prop:cmin}
+Đặt $c_{\min} = \lVert x_{\mathrm{goal}} - x_{\mathrm{start}} \rVert$. Với mọi $\sigma \in \Sigma$, $c(\sigma) \ge c_{\min}$.
+\end{proposition}
+\begin{proof}
+Độ dài của một đường gấp khúc từ $x_{\mathrm{start}}$ tới $x_{\mathrm{goal}}$ không nhỏ hơn $c_{\min}$ theo bất đẳng thức tam giác. Độ dài của một đường liên tục là cận trên đúng của độ dài các đường gấp khúc nội tiếp, nên cũng không nhỏ hơn $c_{\min}$.
+\end{proof}
+
+\begin{corollary}
+\label{cor:gap}
+Với mọi $c \ge c^*$, $\dfrac{c - c_{\min}}{c_{\min}} \ge \dfrac{c - c^*}{c^*}$. Khi không tính được $c^*$, khoảng cách tới $c_{\min}$ là cận trên của optimality gap thật.
+\end{corollary}
+\begin{proof}
+Vì $0 < c_{\min} \le c^*$, vế trái có tử không nhỏ hơn và mẫu không lớn hơn vế phải.
+\end{proof}
+
+\paragraph{Đích là một điểm.}
+Các định nghĩa về completeness và optimality trong~\cite{karaman2011} dùng một vùng đích. Nhóm yêu cầu lời giải kết thúc đúng tại $x_{\mathrm{goal}}$: mỗi khi có đỉnh mới cách $x_{\mathrm{goal}}$ không quá $r_{\mathrm{goal}}$, planner thử nối thẳng tới $x_{\mathrm{goal}}$. Nếu một quả cầu quanh $x_{\mathrm{goal}}$ nằm trong $X_{\mathrm{free}}$, mọi đỉnh trong quả cầu đó nối được với $x_{\mathrm{goal}}$, nên quy tắc này không làm mất bảo đảm. Nhờ vậy, chi phí so được với $c^*$ và ellipsoid của Informed RRT\textsuperscript{*} có đúng hai tiêu điểm.
+
+\subsection{Độ khó}
+
+Cần tách hai câu hỏi: có đường đi hay không, và đường ngắn nhất dài bao nhiêu.
+
+\paragraph{Trường hợp tổng quát.}
+Khi số bậc tự do là một phần của input, bài toán tồn tại đường đi (generalized mover's problem) là PSPACE-hard~\cite{reif1979}. Tìm đường ngắn nhất giữa các vật cản đa diện trong $\mathbb{R}^3$ là NP-hard~\cite{canny1987}, dù số chiều cố định. Trong mặt phẳng với vật cản đa giác, đường ngắn nhất tính được trong thời gian đa thức bằng visibility graph.
+
+\paragraph{Bài toán của nhóm.}
+Các kết quả trên không có nghĩa là mọi trường hợp riêng đều khó. Với robot điểm, vật cản hộp và $d$ cố định, câu hỏi tồn tại đường đi giải được trong thời gian đa thức nếu biết tường minh các hộp:
+
+\begin{proposition}
+\label{prop:cells}
+Với $m$ hộp cho tường minh, có thể quyết định $\Sigma \ne \emptyset$ bằng một phép duyệt đồ thị có không quá $(4m+3)^d$ đỉnh.
+\end{proposition}
+\begin{proof}
+Trên mỗi trục, các đầu mút của $m$ hộp và hai biên của $X$ cho không quá $2m+2$ giá trị. Chúng chia đoạn $[\mathit{lo}_i, \mathit{hi}_i]$ thành không quá $2m+2$ điểm và $2m+1$ khoảng mở. Tích của các điểm và khoảng này theo $d$ trục chia $X$ thành không quá $(4m+3)^d$ ô rời nhau. Mỗi ô nằm trọn trong hoặc trọn ngoài từng hộp, nên $X_{\mathrm{free}}$ là hợp của một số ô.
+
+Mỗi ô là tập lồi. Nối hai ô tự do bằng một cạnh khi ô này giao với bao đóng của ô kia. Từ một điểm chung như vậy, đoạn thẳng đi vào ô có bao đóng chứa điểm đó nằm trọn trong hai ô, nên hai ô nối được với nhau. Ngược lại, một đường khả thi đi qua các ô tự do, và mỗi lần chuyển ô phải qua một cặp ô như trên. Vậy $\Sigma \ne \emptyset$ khi và chỉ khi hai ô chứa $x_{\mathrm{start}}$ và $x_{\mathrm{goal}}$ liên thông trong đồ thị này.
+\end{proof}
+
+Số ô vẫn tăng theo hàm mũ của $d$, và cách làm này cần biết tường minh $X_{\mathrm{obs}}$. Planner lấy mẫu bỏ yêu cầu thứ hai: chúng chỉ dùng oracle, nên áp dụng được cho robot có hình học phức tạp, nơi $X_{\mathrm{obs}}$ không có dạng tường minh. Vật cản hộp trong $\mathbb{R}^2$ tới $\mathbb{R}^4$ là môi trường có kiểm soát để đo các planner đó.
+
+\subsection{Bộ kiểm tra va chạm}
+
+Cạnh $[a, b]$ được kiểm tại $k = \max(1, \lceil \lVert b - a \rVert / \delta \rceil)$ điểm cách đều, gồm cả $b$, và dừng ở điểm va chạm đầu tiên. Mỗi điểm được đánh giá tính là một state check. Phép kiểm tra rời rạc này có hai tính chất~(chứng minh trong \texttt{reports/core\_env/theory.md}):
+\begin{itemize}
+  \item Cạnh nằm trọn trong $X_{\mathrm{free}}$ không bao giờ bị từ chối.
+  \item Cạnh được chấp nhận chỉ có thể cắt vào vật cản theo dây cung ngắn hơn $\delta$, sâu không quá $\delta/2$. Khi mọi vật cản dày ít nhất $\delta$, đường đi không thể xuyên qua bề dày của vật cản, nhưng vẫn có thể cắt góc.
+\end{itemize}
+Vì có thể cắt góc, chi phí đo được có thể nhỏ hơn $c^*$ một chút.
+
+\subsection{Môi trường thí nghiệm}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../reports/envs/figures/envs.pdf}
+  \caption{Các lớp môi trường thí nghiệm.}
+  \label{fig:envs}
+\end{figure}
+
+Bảng~\ref{tab:envs} và Hình~\ref{fig:envs} mô tả ba lớp bài toán. C1 và C2 dựa theo hai thí nghiệm của bài báo Informed RRT\textsuperscript{*}~\cite{gammell2014informed}: độ khó tăng khi khe hẹp dần (C1) và khi bản đồ rộng dần (C2). C3 đo ảnh hưởng của số chiều. Bản đồ mê cung chỉ dùng để minh họa trường hợp lấy mẫu trong ellipsoid không có lợi.
+
+\begin{table}[t]
+  \centering
+  \caption{Tham số các lớp môi trường. $\delta$ là bước kiểm tra cạnh.}
+  \label{tab:envs}
+  \begin{tabular}{llllc}
+    \hline
+    Lớp & Không gian & Đầu $\to$ đích & Vật cản & $\delta$ \\
+    \hline
+    C1 & $[0,100]^2$ & $(20,50) \to (80,50)$ & tường $x \in [48,52]$, khe rộng 2--5 & 0{,}5 \\
+    C2 & cạnh $\max(40\rho, 48)$, $\rho = 1..6$ & $(-20,0) \to (20,0)$ & một hộp cao 20, rộng $U[4,16]$ & 0{,}5 \\
+    C3, $d=3$ & $[0,100]^3$ & $10\cdot\mathbf{1} \to 90\cdot\mathbf{1}$ & 30 hộp, cạnh $U[10,30]$ & 1 \\
+    C3, $d=4$ & $[0,100]^4$ & $10\cdot\mathbf{1} \to 90\cdot\mathbf{1}$ & 40 hộp, cạnh $U[15,40]$ & 1 \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\paragraph{Tái lập.}
+Mỗi instance là hàm tất định của tham số và seed. Seed 0--9 dùng để chỉnh tham số, seed từ 100 dùng để báo cáo.
+
+\paragraph{Giá trị tham chiếu.}
+Trên C1 và C2, $c^*$ có công thức đóng. Với C1, gọi $e$ là khoảng cách từ $y = 50$ tới mép khe gần nhất; với C2, gọi $w$ là bề rộng hộp:
+\[
+  c^*_{\mathrm{C1}} = 2\sqrt{28^2 + e^2} + 4, \qquad
+  c^*_{\mathrm{C2}} = 2\sqrt{(20 - w/2)^2 + 10^2} + w .
+\]
+Trên C3 không tính được $c^*$ chính xác, nên nhóm so với $c_{\min}$; theo Hệ quả~\ref{cor:gap}, đó là cận trên của gap thật.
+
+\paragraph{Tính khả thi của C3.}
+Hộp ngẫu nhiên có thể chặn mọi đường. Lọc instance bằng một planner sẽ thiên vị planner đó, nên mỗi seed C3 được chứng nhận khả thi bằng một thuật toán tất định, độc lập với mọi planner: tìm đường trên lưới rồi kiểm từng đoạn bằng phép giao đoạn--hộp chính xác. Mọi seed được dùng đều có chứng chỉ (\texttt{reports/envs/tables/c3\_certificates.csv}).
