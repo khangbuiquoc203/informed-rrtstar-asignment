@@ -134,7 +134,7 @@ Trọng Anh: FCITLite, profiling ──► mục Extensions
 - **Nhận:** mọi planner (Khang, Hoàng Anh, Trọng Anh) theo chữ ký chung ở mục 3.
 - **Giao cho:** cả nhóm runner và config mẫu `configs/smoke.yaml` để tự chạy thử; bảng/hình cho mục 5.
 - **Đã có (KN1–KN8):** branch `feat/bench-pipeline` (KN1 runner + `configs/smoke.yaml`, KN2 metric, KN3 `c*` bằng đồ thị tầm nhìn, KN4 thống kê); branch `feat/experiments` (gộp `feat/informed-planner`; KN5 `tables.py`, `plots.py`, `scripts/build_experiments_summary.py`; KN6 `configs/main.yaml`, `configs/paper_repro.yaml`, `scripts/run_all.sh`, kết quả 2 100 lần chạy trong `reports/experiments/`; KN7 `scripts/ablation_delta.py` → `reports/ablation_delta/`, Hình A4); branch `docs/report-final` (KN8: `report/main.tex`, `05_experiments.tex`, `07_conclusion.tex`, `08_appendix.tex`, `report/main.pdf`). Số liệu trong văn bản lấy từ các macro `report/tables/*_macros.tex` do script sinh.
-- **Còn chờ nhóm:** % đóng góp và MSSV ở phụ lục; khai báo AI của từng người.
+- **Phụ lục:** MSSV, % đóng góp (chia đều 25%) và khai báo công cụ ở `report/sections/08_appendix.tex`.
 
 ---
 
