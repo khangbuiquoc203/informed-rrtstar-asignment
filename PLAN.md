@@ -109,6 +109,10 @@ Trọng Anh: FCITLite, profiling ──► mục Extensions
 - **Branch `feat/informed-rrt-star` (TA1, TA3):** `src/sbp/sampling/informed.py` (`InformedSampler` với các mode `direct` theo paper, `rejection`, `uniform`, `auto`; `auto` chọn direct khi thể tích ellipsoid nhỏ hơn thể tích bản đồ, giống OMPL); `scripts/informed_probability.py` (Hình 5, Bảng 3). Báo cáo `reports/informed_probability/` (`theory.md`: tập informed chứa mọi trạng thái cải thiện được, lấy mẫu trực tiếp cho phân bố đều, Eq. 3, số lần rút của từng mode).
 - **TA2 cần ở `RRTStar`:** thuộc tính `best_cost` (∞ tới lời giải đầu); mỗi vòng lặp gọi `_sample()` đúng một lần; `n_samples` = số lần gọi `_sample()`. `InformedRRTStar._sample` gọi `super()._sample()` khi chưa có lời giải hoặc ở mode `uniform`, nên cây giống hệt RRT\* cùng seed. Mặc định của planner vẫn là `mode="direct"`.
 
+- **Branch `feat/extensions` (TA5, một phần TA6):** `src/sbp/extensions/fcit_lite.py` (mỗi lần tìm trả về đường ngắn nhất của đồ thị nối đầy đủ, chứng minh ở `reports/fcit_lite/theory.md`); `scripts/profile_collision.py` tự bỏ qua planner chưa có, chạy lại khi có `RRTStar`.
+- **Branch `feat/informed-planner` (TA2, TA4):** `src/sbp/planners/informed_rrt_star.py`, `scripts/ablation_sampling.py`; import `RRTStar` nên chỉ merge sau `feat/rrt-star`, chưa có số liệu.
+- **Báo cáo:** `report/sections/` có `01_intro`, `02_problem`, `03_algorithms_informed`, `04_analysis_kdtree`, `04_analysis_informed`, `06_extensions`. `03_algorithms.tex` và `04_analysis.tex` `\input` các file con này sau phần RRT\*. `main.tex` cần `amsmath`, `amssymb`, `amsthm` (môi trường `proposition`, `corollary`), `graphicx`, `algorithm`, `algpseudocode`, hỗ trợ tiếng Việt.
+
 - **Nhận:** `RRTStar` của Hoàng Anh; `CollisionChecker.is_motion_valid_batch` của Khang (cho FCITLite).
 - **Giao cho:** Kiều Ngân planner Informed RRT\* và FCITLite chạy qua runner.
 
