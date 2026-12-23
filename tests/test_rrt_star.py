@@ -193,3 +193,18 @@ def test_free_volume_estimate_does_not_count_checks_and_feeds_gamma():
     pl = RRTStar(p, chk, np.random.default_rng(0), free_volume=est, gamma_factor=1.0)
     assert math.isclose(pl.gamma, gamma_threshold(3, est))
     assert pl.gamma < RRTStar(p, chk, np.random.default_rng(0), gamma_factor=1.0).gamma
+
+
+def test_goal_edge_is_collision_checked():
+    """A thin wall inside the goal ball: a vertex in front of it is within goal_radius but does
+    not see the goal, so the goal edge must be checked or the path crosses the wall."""
+    from sbp.core.types import Box
+    p = Problem(name="wall-at-goal", dim=2, lo=[0.0, 0.0], hi=[100.0, 100.0], start=[20.0, 50.0],
+                goal=[80.0, 50.0], goal_radius=20.0,
+                obstacles=[Box(lo=[74.0, 35.0], hi=[75.0, 65.0])], seed=0)
+    for seed in range(5):
+        r = RRTStar(p, CollisionChecker(p, 0.5), np.random.default_rng(seed), eta=5.0) \
+            .solve(max_samples=1500)
+        assert r.success and check_result(r, p) == []
+        fresh = CollisionChecker(p, 0.5)
+        assert all(fresh.is_motion_valid(a, b) for a, b in zip(r.path[:-1], r.path[1:]))

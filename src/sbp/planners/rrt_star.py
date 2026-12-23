@@ -40,7 +40,8 @@ Complexity per iteration, n vertices, kd-tree with random insertion order: Neare
 expected, Near O(log n + |X_near|) with E|X_near| = O(log n) for the radius and k_n = O(log n)
 by construction, choose-parent and rewire O(|X_near|) motion checks, each O(eta/delta · m · d)
 for m boxes, plus the subtree updates of the rewired vertices. Hence O(n log n) expected time
-for n iterations apart from subtree updates and collision checking (reports/rrt_star/theory.md),
+for n iterations apart from subtree updates and collision checking (Section 4 of the report,
+report/sections/04_analysis.tex; measured in reports/scaling/),
 O(n·d) memory.
 
 Written from scratch for this project from the paper's pseudocode; no code from OMPL or other
