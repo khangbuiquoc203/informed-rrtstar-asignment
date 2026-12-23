@@ -160,21 +160,21 @@ def tex_tables(summ, tests, psumm, ptests) -> None:
             continue
         t = pv.get((r["instance"], r["label"], "ratio"))
         rows.append([r["instance"].replace("_s100", ""), short(r["label"]),
-                     f"{r['success']}/{r['runs']}",
-                     f"{T.num(r['t_first_med'], '.3f')} [{T.num(r['t_first_q1'], '.3f')}, {T.num(r['t_first_q3'], '.3f')}]",
+                     f"{r['success']}/{r['runs']}", T.num(r["t_first_med"], ".3f"),
                      T.num(r["checks_first_med"], ".0f"),
                      f"{T.num(r['ratio_med'], '.4f')} [{T.num(r['ratio_ci_lo'], '.4f')}, {T.num(r['ratio_ci_hi'], '.4f')}]",
-                     ref_name(r).replace("c_min", "$c_{\\min}$").replace("c*", "$c^*$"),
                      "" if t is None else T.num(t["p_holm"], ".2g")])
     T.latex_table(TEX / "tab2_main.tex",
-                  ["Instance", "Planner", "Thành công", "t đầu [s] (trung vị [IQR])",
-                   "check tới lời giải đầu", "cost / ref (trung vị [CI 95%])", "ref",
-                   "p Holm vs RRT*"], rows, colspec="llrlrllr",
+                  ["Instance", "Planner", "Thành công", "t đầu [s]", "check đầu",
+                   "cost / ref, trung vị [CI 95%]", "p vs RRT*"], rows, colspec="llrrrlr",
                   caption="Thí nghiệm chính: 50 lần chạy cặp mỗi planner, 10\\,000 mẫu "
-                          "(RRT-Connect: tới lời giải đầu). p: Mann--Whitney hai phía của cost "
-                          "cuối so với RRT\\textsuperscript{*} của nhóm, hiệu chỉnh Holm.",
-                  label="tab:main",
-                  note="Nguồn: reports/experiments/tables/main\\_summary.csv, main\\_tests.csv.")
+                          "(RRT-Connect: tới lời giải đầu). t đầu, check đầu: trung vị của thời "
+                          "gian và số state check tới lời giải đầu. ref = $c^*$ trên C1, C2 và "
+                          "$c_{\\min}$ trên C3. p: Mann--Whitney hai phía của cost cuối so với "
+                          "RRT\\textsuperscript{*} của nhóm, hiệu chỉnh Holm.",
+                  label="tab:main", size="footnotesize",
+                  note="Nguồn: reports/experiments/tables/main\\_summary.csv, main\\_tests.csv; "
+                       "IQR, số mẫu, bộ nhớ: reports/experiments/summary.md.")
     pt = {(t["instance"], t["metric"]): t for t in ptests if t["reference"] == "RRTstar"}
     rows = []
     for r in order(psumm, OURS):
@@ -192,7 +192,7 @@ def tex_tables(summ, tests, psumm, ptests) -> None:
                   caption="Tái hiện Informed RRT\\textsuperscript{*}: trung vị [CI 95\\%] của "
                           "thời gian và số mẫu tới $c \\le 1{,}02\\,c^*$, 50 lần chạy, tối đa "
                           "15\\,000 mẫu ($\\infty$: chưa đạt).",
-                  label="tab:paper",
+                  label="tab:paper", size="footnotesize",
                   note="Nguồn: reports/experiments/tables/paper\\_summary.csv, paper\\_tests.csv.")
 
 

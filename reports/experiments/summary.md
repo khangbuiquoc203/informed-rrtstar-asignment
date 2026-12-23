@@ -1,4 +1,4 @@
-# Thực nghiệm chính và tái hiện paper — 2026-12-22, commit e1ca4e2 (+ thay đổi chưa commit)
+# Thực nghiệm chính và tái hiện paper — 2026-12-22, commit 97fb2b6 (+ thay đổi chưa commit)
 
 > Mọi con số ở mục 0, 3–5 được sinh bởi `scripts/build_experiments_summary.py` từ `reports/experiments/tables/*.csv` (do `scripts/run_experiments.py configs/main.yaml` và `configs/paper_repro.yaml`, rồi stage 1 của `scripts/build_experiments_summary.py` tạo ra). Mục 1–2 viết tay ở `reports/experiments/theory.md`.
 

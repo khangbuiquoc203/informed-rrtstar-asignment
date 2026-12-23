@@ -93,6 +93,7 @@ Trọng Anh: FCITLite, profiling ──► mục Extensions
 
 - **Nhận:** QK1–QK3 của Khang; `KDTree` (QK4) khi có.
 - **Giao cho:** Trọng Anh `RRTStar` để kế thừa; Kiều Ngân planner chạy qua runner.
+- **Đã có (HA1–HA7):** branch `feat/rrt-star` (HA1–HA3: `src/sbp/planners/tree.py`, `src/sbp/planners/rrt_star.py`, `gamma_threshold`, `estimate_free_volume`, `stop_cost`; môi trường rỗng 20 000 mẫu ≤ 1,01·c_min là một unit test; Informed RRT\* của `feat/informed-planner` qua 13/13 test với `RRTStar` này); branch `feat/rrt-star-analysis` (HA4 `scripts/scaling.py` → `reports/scaling/`, Hình 4; HA5 `scripts/ablation_gamma.py` → `reports/ablation_gamma/`, Hình A2, có số mũ 1/(d+1) của Solovey và cộng sự; HA6 `scripts/animate_tree.py` → `reports/animation/figures/` MP4, GIF); branch `docs/report-rrt-star` (HA7: `report/sections/03_algorithms.tex`, `04_analysis.tex`, mục RRT\*). RRT\* dùng `KDTree` ngay từ đầu (`nn="brute"` để đối chiếu).
 
 #### Trọng Anh — Informed RRT\*, mở rộng (trưởng nhóm)
 
@@ -131,6 +132,8 @@ Trọng Anh: FCITLite, profiling ──► mục Extensions
 
 - **Nhận:** mọi planner (Khang, Hoàng Anh, Trọng Anh) theo chữ ký chung ở mục 3.
 - **Giao cho:** cả nhóm runner và config mẫu `configs/smoke.yaml` để tự chạy thử; bảng/hình cho mục 5.
+- **Đã có (KN1–KN8):** branch `feat/bench-pipeline` (KN1 runner + `configs/smoke.yaml`, KN2 metric, KN3 `c*` bằng đồ thị tầm nhìn, KN4 thống kê); branch `feat/experiments` (gộp `feat/informed-planner`; KN5 `tables.py`, `plots.py`, `scripts/build_experiments_summary.py`; KN6 `configs/main.yaml`, `configs/paper_repro.yaml`, `scripts/run_all.sh`, kết quả 2 100 lần chạy trong `reports/experiments/`; KN7 `scripts/ablation_delta.py` → `reports/ablation_delta/`, Hình A4); branch `docs/report-final` (KN8: `report/main.tex`, `05_experiments.tex`, `07_conclusion.tex`, `08_appendix.tex`, `report/main.pdf`). Số liệu trong văn bản lấy từ các macro `report/tables/*_macros.tex` do script sinh.
+- **Còn chờ nhóm:** % đóng góp và MSSV ở phụ lục; khai báo AI của từng người; chạy lại `scripts/profile_collision.py` (nay đã có `RRTStar`) và `scripts/ablation_sampling.py` (A3) để điền Bảng E1, Hình A3.
 
 ---
 

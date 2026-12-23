@@ -1,0 +1,63 @@
+% Appendix (Kiều Ngân). Assignment table from PLAN.md; contribution percentages are filled in
+% and confirmed by the whole group before submission.
+\section{Phân công, tái lập và khai báo công cụ AI}
+\label{sec:appendix}
+
+\subsection{Bảng phân công}
+
+\begin{table}[h]
+  \centering
+  \small
+  \caption{Phân công theo phần mã, mục báo cáo và đoạn video (theo \texttt{PLAN.md}). Cột \% đóng góp do cả nhóm thống nhất và xác nhận.}
+  \label{tab:roles}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{6.4cm}>{\raggedright\arraybackslash}p{3.2cm}p{1.4cm}}
+    \hline
+    Thành viên & Mã nguồn chính & Mục báo cáo & \% đóng góp \\
+    \hline
+    Trọng Anh (trưởng nhóm) & \texttt{sampling/informed.py}, \texttt{planners/informed\_rrt\_star.py}, \texttt{extensions/fcit\_lite.py}, xác suất tập informed, ablation A3, profiling & 3 (Informed RRT\textsuperscript{*}), 4 (tập informed), 6 & \dots \\
+    Bùi Quốc Khang & \texttt{core/types.py}, \texttt{env/} (bộ kiểm tra va chạm, môi trường, $c^*$, chứng chỉ khả thi), \texttt{ds/kdtree.py}, wrapper OMPL, ablation A1 & 1, 2, 4 (kd-tree) & \dots \\
+    Trịnh Hoàng Anh & \texttt{planners/tree.py}, \texttt{planners/rrt\_star.py}, ngưỡng $\gamma^*$, độ phức tạp log--log, ablation A2, animation & 3 (RRT\textsuperscript{*}), 4 (RRT\textsuperscript{*}) & \dots \\
+    La Thị Kiều Ngân & \texttt{bench/runner.py}, \texttt{analysis/} (metric, $c^*$ bằng đồ thị tầm nhìn, thống kê, bảng, hình), cấu hình thí nghiệm, ablation A4, ghép báo cáo & 5, 7, phụ lục & \dots \\
+    \hline
+  \end{tabular}
+\end{table}
+
+Video: Khang $\to$ Hoàng Anh $\to$ Trọng Anh $\to$ Kiều Ngân, mỗi người trình bày đúng mục mình viết, có tên trên màn hình. Lịch sử commit trên Git của nhóm ghi tác giả của từng thay đổi.
+
+\subsection{Tái lập kết quả}
+
+\begin{itemize}
+  \item Cài đặt: \texttt{pip install -r requirements.txt \&\& pip install -e .} (Python $\ge$ 3.10; OMPL chỉ có cho Linux/WSL).
+  \item Toàn bộ: \texttt{bash scripts/run\_all.sh}; chỉ dựng lại bảng, hình và \texttt{summary.md} từ CSV đã commit: \texttt{QUICK=1 bash scripts/run\_all.sh}.
+  \item Từng phần: thí nghiệm chính \texttt{python scripts/run\_experiments.py configs/main.yaml}; tái hiện paper \texttt{configs/paper\_repro.yaml}; rồi \texttt{python scripts/build\_experiments\_summary.py}. Ablation: \texttt{scripts/ablation\_gamma.py} (A2), \texttt{scripts/ablation\_delta.py} (A4); độ phức tạp: \texttt{scripts/scaling.py}; animation: \texttt{scripts/animate\_tree.py}.
+  \item Seed chung 2026 (\texttt{src/sbp/config.py}); seed của mỗi lần chạy là \texttt{run\_seed(instance, k)}. Với ngân sách số mẫu, mọi số liệu trừ thời gian và bộ nhớ lặp lại đúng trên mọi máy (unit test của runner).
+  \item Máy đã chạy các số liệu trong báo cáo: \MachineCPU, \MachineCores{} vCPU, Python \MachinePython, numpy \MachineNumpy, OMPL \MachineOMPL; commit \MachineCommit. Thông tin máy của từng thí nghiệm nằm trong \texttt{reports/*/tables/}.
+  \item Mọi con số trong văn bản lấy từ các macro trong \texttt{report/tables/*\_macros.tex}, do script sinh ra từ \texttt{reports/*/tables/*.csv}; mỗi thư mục \texttt{reports/<phần>/} có \texttt{summary.md} dựng từ chính các CSV đó.
+\end{itemize}
+
+\subsection{Khai báo công cụ AI}
+
+Theo mục 5.4 của đề bài. Mã nguồn và văn bản của các phần RRT\textsuperscript{*} (cây tìm kiếm, planner, ngưỡng $\gamma^*$, độ phức tạp, ablation A2, animation; Mục~3--4 phần RRT\textsuperscript{*}) và phần thực nghiệm (runner, metric, đồ thị tầm nhìn, thống kê, bảng và hình, cấu hình thí nghiệm, ablation A4; Mục~5, 7 và phụ lục) được soạn với sự hỗ trợ của Claude (Anthropic). Thành viên phụ trách mỗi phần chịu trách nhiệm kiểm tra, chạy lại và giải thích mã, chứng minh và độ phức tạp của phần mình trong video. \emph{Các thành viên khác bổ sung công cụ và phạm vi sử dụng của mình tại đây.}
+
+\subsection{Hình bổ sung}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{../reports/experiments/figures/figA_cost_samples.pdf}
+  \caption{Trung vị và IQR của cost/ref theo số mẫu (thí nghiệm chính, không gồm RRT-Connect vì OMPL không báo số mẫu của nó).}
+  \label{fig:cost-samples}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{../reports/experiments/figures/figA_box_cost.pdf}
+  \caption{Phân bố cost/ref cuối của 50 lần chạy mỗi planner (thí nghiệm chính).}
+  \label{fig:box}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{../reports/animation/figures/tree_C1_gap0.03_s100.pdf}
+  \caption{Khung cuối của animation dùng trong video (\texttt{scripts/animate\_tree.py}): RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} cùng seed trên C1; elip đỏ là tập informed $E(c_{\mathrm{best}})$.}
+  \label{fig:anim}
+\end{figure}

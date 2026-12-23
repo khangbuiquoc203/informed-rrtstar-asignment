@@ -220,14 +220,16 @@ def num(v, spec: str = ".3g") -> str:
 
 
 def latex_table(path: Path, header: Sequence[str], rows: Sequence[Sequence[str]], *,
-                caption: str, label: str, colspec: str | None = None, note: str = "") -> None:
-    """Write a self-contained LaTeX table (booktabs-free, works with plain \\hline)."""
+                caption: str, label: str, colspec: str | None = None, note: str = "",
+                resize: bool = False, size: str = "small") -> None:
+    """Write a self-contained LaTeX table (booktabs-free, works with plain \\hline);
+    ``resize`` scales it to the text width (only for tables that would not fit)."""
     colspec = colspec or "l" * len(header)
     esc = lambda s: str(s).replace("∞", r"$\infty$").replace("−", "-").replace("%", r"\%") \
         .replace("_", r"\_").replace("±", r"$\pm$")                       # noqa: E731
-    lines = [r"\begin{table}[t]", r"  \centering", r"  \small",
+    lines = [r"\begin{table}[t]", r"  \centering", f"  \\{size}",
              f"  \\caption{{{caption}}}", f"  \\label{{{label}}}",
-             r"  \resizebox{\linewidth}{!}{%",
+             r"  \resizebox{\linewidth}{!}{%" if resize else "  {%",
              f"  \\begin{{tabular}}{{{colspec}}}", r"    \hline",
              "    " + " & ".join(esc(h) for h in header) + r" \\", r"    \hline"]
     lines += ["    " + " & ".join(esc(c) for c in row) + r" \\" for row in rows]
