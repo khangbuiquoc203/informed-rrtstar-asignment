@@ -46,7 +46,7 @@ Bảng~\ref{tab:main}, Hình~\ref{fig:cost-time} và~\ref{fig:success} tóm tắ
 \subsection{Tái hiện bài báo Informed RRT\textsuperscript{*}}
 \label{sec:paper}
 
-Bài báo~\cite{gammell2014informed} (mục VI) đo thời gian tới khi cost không quá 1{,}02 lần tối ưu trên hai bài toán đơn giản: thay đổi độ rộng bản đồ so với khoảng cách start--goal (Hình~8 của bài báo, tương ứng C2 với tỷ lệ 1--6) và thay đổi độ cao khe của bức tường (Hình~10, tương ứng C1 với khe 5\%--2\%), cùng thí nghiệm độ chặt mục tiêu từ 3\% xuống 1\% (Hình~9). Nhóm lặp lại cả ba với RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} của mình: planner dừng ngay khi đạt mục tiêu, tối đa 15\,000 mẫu, 50 lần chạy cặp mỗi instance (\texttt{configs/paper\_repro.yaml}); bài báo dùng 100 lần chạy và mã C++.
+Bài báo~\cite{gammell2014informed} (mục VI, 100 lần chạy mỗi điểm) đo thời gian trung vị tới một mục tiêu cost trên hai bài toán đơn giản. Hình~8 của bài báo thay đổi độ rộng bản đồ ở bài toán 5(a), mục tiêu là cost không quá 2\% trên tối ưu, tức $c \le 1{,}02\,c^*$; Hình~9 thay đổi dung sai đó trên cùng bài toán; Hình~10 thay đổi tỷ lệ khe ở bài toán 5(b), mục tiêu là một đường rẻ hơn đường vòng qua vật cản. Nhóm lặp lại ba thí nghiệm với RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} của mình: độ rộng bản đồ trên C2 với tỷ lệ 1--6, dung sai từ 3\% xuống 1\% trên C2 tỷ lệ 2, và tỷ lệ khe trên C1 với khe 5\%--2\%. Vì C1 không có đường vòng (Mục~\ref{sec:problem}), mục tiêu của Hình~10 không có nghĩa ở đây; nhóm dùng cùng mục tiêu $c \le 1{,}02\,c^*$ như Hình~8, nên thí nghiệm khe đo thời gian lọt qua khe và cải thiện tới 2\%, chứ không đo thời gian tìm ra lối qua khe. Planner dừng ngay khi đạt mục tiêu, tối đa 15\,000 mẫu, 50 lần chạy cặp mỗi instance (\texttt{configs/paper\_repro.yaml}).
 
 \input{tables/tab4_paper}
 
@@ -54,7 +54,7 @@ Bài báo~\cite{gammell2014informed} (mục VI) đo thời gian tới khi cost k
   \centering
   \includegraphics[width=0.49\linewidth]{../reports/experiments/figures/fig6_width_time.pdf}\hfill
   \includegraphics[width=0.49\linewidth]{../reports/experiments/figures/fig7_gap_time.pdf}
-  \caption{Thời gian tới $c \le 1{,}02\,c^*$: theo độ rộng bản đồ trên C2 (trái, so với Hình~8 của~\cite{gammell2014informed}) và theo độ cao khe trên C1 (phải, so với Hình~10). Trung vị và khoảng tin cậy 95\% chính xác của 50 lần chạy; mũi tên: cận trên của khoảng tin cậy là $\infty$ (quá nhiều lần chạy chưa đạt trong 15\,000 mẫu).}
+  \caption{Thời gian tới $c \le 1{,}02\,c^*$: theo độ rộng bản đồ trên C2 (trái, so với Hình~8 của~\cite{gammell2014informed}) và theo độ cao khe trên C1 (phải; Hình~10 của bài báo đo một mục tiêu khác, xem văn bản). Trung vị và khoảng tin cậy 95\% chính xác của 50 lần chạy; mũi tên: cận trên của khoảng tin cậy là $\infty$ (quá nhiều lần chạy chưa đạt trong 15\,000 mẫu).}
   \label{fig:paper}
 \end{figure}
 
@@ -65,7 +65,7 @@ Kết luận định tính của bài báo lặp lại được (Bảng~\ref{tab
   \item \textbf{Độ chặt mục tiêu (C2 tỷ lệ 2, Hình~\ref{fig:tolerance}).} Khi mục tiêu chặt dần từ 3\% xuống 1\%, thời gian của RRT\textsuperscript{*} tăng từ \tolRsThree{}\,s lên \tolRsOne{}\,s, của Informed RRT\textsuperscript{*} từ \tolInfThree{}\,s lên \tolInfOne{}\,s.
   \item Mọi so sánh thời gian tới mục tiêu giữa hai planner đều có ý nghĩa sau hiệu chỉnh Holm (lớn nhất là $p$ \pptWOne{} ở C2 tỷ lệ 1; \texttt{paper\_tests.csv}).
 \end{itemize}
-Khác biệt với bài báo: mã Python thay vì C++, 50 thay vì 100 lần chạy, trần 15\,000 mẫu, và Informed RRT\textsuperscript{*} của nhóm không tỉa cây (Mục~\ref{sec:alg-informed}); vì vậy nhóm so sánh xu hướng và số mẫu, không so giá trị tuyệt đối của thời gian.
+Khác biệt với bài báo: mã Python thay vì C++, 50 thay vì 100 lần chạy, trần 15\,000 mẫu, C1 không có đường vòng nên thí nghiệm khe dùng mục tiêu $1{,}02\,c^*$ thay cho mục tiêu của Hình~10, và Informed RRT\textsuperscript{*} của nhóm không tỉa cây (Mục~\ref{sec:alg-informed}); vì vậy nhóm so sánh xu hướng và số mẫu, không so giá trị tuyệt đối của thời gian.
 
 \begin{figure}[t]
   \centering
