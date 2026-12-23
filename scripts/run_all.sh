@@ -53,6 +53,8 @@ python scripts/build_kdtree_summary.py
 python scripts/build_ompl_summary.py
 python scripts/build_informed_probability_summary.py
 python scripts/build_fcit_lite_summary.py
+python scripts/build_profiling_summary.py
+python scripts/build_ablation_sampling_summary.py
 python scripts/ablation_delta.py --summary
 python scripts/scaling.py --summary
 python scripts/ablation_gamma.py --summary
