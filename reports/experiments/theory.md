@@ -38,5 +38,5 @@ Mỗi lần chạy là một tiến trình con riêng, có hạn cứng (`timeou
 ### Hạn chế của phép đo
 
 - Thời gian phụ thuộc máy, tải và ngôn ngữ: mã của nhóm là Python, OMPL là C++ nhưng gọi bộ kiểm tra va chạm Python qua callback ở mỗi trạng thái, nên thời gian của OMPL ở đây chủ yếu là thời gian của callback. Số check và số mẫu là đại lượng độc lập ngôn ngữ và là cơ sở chính để so sánh.
-- Thí nghiệm chạy trên máy ảo 2 vCPU với 2 lần chạy song song; thời gian của mỗi lần chạy có nhiễu do tranh chấp bộ nhớ đệm.
+- Các lần chạy song song với nhau (máy và số lần chạy song song ở mục 0, `tables/run_info.csv`); thời gian của mỗi lần chạy có nhiễu do tranh chấp bộ nhớ đệm.
 - OMPL RRT\* và Informed RRT\* dùng goal bias 5 % (mặc định của OMPL), còn planner của nhóm lấy mẫu đều thuần túy như paper; điều này làm OMPL có lời giải đầu sớm hơn.

@@ -111,7 +111,8 @@ Trọng Anh: FCITLite, profiling ──► mục Extensions
 - **TA2 cần ở `RRTStar`:** thuộc tính `best_cost` (∞ tới lời giải đầu); mỗi vòng lặp gọi `_sample()` đúng một lần; `n_samples` = số lần gọi `_sample()`. `InformedRRTStar._sample` gọi `super()._sample()` khi chưa có lời giải hoặc ở mode `uniform`, nên cây giống hệt RRT\* cùng seed. Mặc định của planner vẫn là `mode="direct"`.
 
 - **Branch `feat/extensions` (TA5, một phần TA6):** `src/sbp/extensions/fcit_lite.py` (mỗi lần tìm trả về đường ngắn nhất của đồ thị nối đầy đủ, chứng minh ở `reports/fcit_lite/theory.md`); `scripts/profile_collision.py` tự bỏ qua planner chưa có, chạy lại khi có `RRTStar`.
-- **Branch `feat/informed-planner` (TA2, TA4):** `src/sbp/planners/informed_rrt_star.py`, `scripts/ablation_sampling.py`; import `RRTStar` nên chỉ merge sau `feat/rrt-star`, chưa có số liệu.
+- **Branch `feat/informed-planner` (TA2, TA4):** `src/sbp/planners/informed_rrt_star.py`, `scripts/ablation_sampling.py`; import `RRTStar` nên chỉ merge sau `feat/rrt-star`.
+- **Branch `feat/informed-ablation` (TA4, TA6):** chạy A3 và profiling khi đã có `RRTStar`; `scripts/build_ablation_sampling_summary.py` → `reports/ablation_sampling/` (Bảng A3, Hình A3, kiểm định G1 giữa ba mode informed), `scripts/build_profiling_summary.py` → `reports/profiling/` (Bảng E1); Mục 4 thêm ablation A3, Mục 6 thêm Bảng E1. `scripts/profile_collision.py` đếm thời gian của `solve` lồng nhau một lần (`InformedRRTStar.solve` gọi `RRTStar.solve`).
 - **Báo cáo:** `report/sections/` có `01_intro`, `02_problem`, `03_algorithms_informed`, `04_analysis_kdtree`, `04_analysis_informed`, `06_extensions`. `03_algorithms.tex` và `04_analysis.tex` `\input` các file con này sau phần RRT\*. `main.tex` cần `amsmath`, `amssymb`, `amsthm` (môi trường `proposition`, `corollary`), `graphicx`, `algorithm`, `algpseudocode`, hỗ trợ tiếng Việt.
 
 - **Nhận:** `RRTStar` của Hoàng Anh; `CollisionChecker.is_motion_valid_batch` của Khang (cho FCITLite).
@@ -133,7 +134,7 @@ Trọng Anh: FCITLite, profiling ──► mục Extensions
 - **Nhận:** mọi planner (Khang, Hoàng Anh, Trọng Anh) theo chữ ký chung ở mục 3.
 - **Giao cho:** cả nhóm runner và config mẫu `configs/smoke.yaml` để tự chạy thử; bảng/hình cho mục 5.
 - **Đã có (KN1–KN8):** branch `feat/bench-pipeline` (KN1 runner + `configs/smoke.yaml`, KN2 metric, KN3 `c*` bằng đồ thị tầm nhìn, KN4 thống kê); branch `feat/experiments` (gộp `feat/informed-planner`; KN5 `tables.py`, `plots.py`, `scripts/build_experiments_summary.py`; KN6 `configs/main.yaml`, `configs/paper_repro.yaml`, `scripts/run_all.sh`, kết quả 2 100 lần chạy trong `reports/experiments/`; KN7 `scripts/ablation_delta.py` → `reports/ablation_delta/`, Hình A4); branch `docs/report-final` (KN8: `report/main.tex`, `05_experiments.tex`, `07_conclusion.tex`, `08_appendix.tex`, `report/main.pdf`). Số liệu trong văn bản lấy từ các macro `report/tables/*_macros.tex` do script sinh.
-- **Còn chờ nhóm:** % đóng góp và MSSV ở phụ lục; khai báo AI của từng người; chạy lại `scripts/profile_collision.py` (nay đã có `RRTStar`) và `scripts/ablation_sampling.py` (A3) để điền Bảng E1, Hình A3.
+- **Còn chờ nhóm:** % đóng góp và MSSV ở phụ lục; khai báo AI của từng người.
 
 ---
 

@@ -13,7 +13,7 @@
 
 \paragraph{Đại lượng và thống kê.} Thành công (kèm khoảng Wilson 95\%), thời gian và số check tới lời giải đầu, và cost cuối chia cho giá trị tham chiếu: $c^*$ chính xác ở 2-D (đồ thị tầm nhìn và Dijkstra, kiểm với dạng đóng của C1, C2 và lời giải tính tay), $c_{\min}$ ở C3 (chỉ là cận dưới, nên tỷ số ở C3 phóng đại khoảng cách tới tối ưu). Báo cáo trung vị kèm IQR hoặc khoảng tin cậy 95\% chính xác của trung vị (thống kê thứ tự, với $n = 50$ là $[x_{(18)}, x_{(33)}]$). So sánh hai planner bằng kiểm định Mann--Whitney hai phía, hiệu chỉnh Holm trên mọi so sánh của một bảng; lần chạy thất bại mang giá trị $\infty$ và không bị loại. Kết luận ``A tốt hơn B'' chỉ được viết khi $p$ sau hiệu chỉnh nhỏ hơn 0{,}05.
 
-\paragraph{Máy và hạn chế của phép đo thời gian.} \MachineCPU, \MachineCores{} vCPU, \MainWorkers{} lần chạy song song; Python \MachinePython, OMPL \MachineOMPL. Mã của nhóm là Python; OMPL là C++ nhưng gọi bộ kiểm tra va chạm Python ở mỗi trạng thái, nên thời gian của nó chủ yếu là thời gian của callback. Vì vậy số check và số mẫu là cơ sở so sánh chính, còn thời gian chỉ so trong cùng một cài đặt. OMPL dùng goal bias 5\% mặc định; planner của nhóm lấy mẫu đều như bài báo.
+\paragraph{Máy và hạn chế của phép đo thời gian.} \MachineCPU, \MachineCores{} CPU logic, \MainWorkers{} lần chạy song song; Python \MachinePython, OMPL \MachineOMPL. Mã của nhóm là Python; OMPL là C++ nhưng gọi bộ kiểm tra va chạm Python ở mỗi trạng thái, nên thời gian của nó chủ yếu là thời gian của callback. Vì vậy số check và số mẫu là cơ sở so sánh chính, còn thời gian chỉ so trong cùng một cài đặt. OMPL dùng goal bias 5\% mặc định; planner của nhóm lấy mẫu đều như bài báo.
 
 \subsection{Kết quả chính}
 
@@ -65,7 +65,7 @@ Kết luận định tính của bài báo lặp lại được (Bảng~\ref{tab
   \item \textbf{Độ chặt mục tiêu (C2 tỷ lệ 2, Hình~\ref{fig:tolerance}).} Khi mục tiêu chặt dần từ 3\% xuống 1\%, thời gian của RRT\textsuperscript{*} tăng từ \tolRsThree{}\,s lên \tolRsOne{}\,s, của Informed RRT\textsuperscript{*} từ \tolInfThree{}\,s lên \tolInfOne{}\,s.
   \item Mọi so sánh thời gian tới mục tiêu giữa hai planner đều có ý nghĩa sau hiệu chỉnh Holm (lớn nhất là $p$ \pptWOne{} ở C2 tỷ lệ 1; \texttt{paper\_tests.csv}).
 \end{itemize}
-Khác biệt với bài báo: mã Python thay vì C++, 50 thay vì 100 lần chạy và trần 15\,000 mẫu; vì vậy nhóm so sánh xu hướng và số mẫu, không so giá trị tuyệt đối của thời gian.
+Khác biệt với bài báo: mã Python thay vì C++, 50 thay vì 100 lần chạy, trần 15\,000 mẫu, và Informed RRT\textsuperscript{*} của nhóm không tỉa cây (Mục~\ref{sec:alg-informed}); vì vậy nhóm so sánh xu hướng và số mẫu, không so giá trị tuyệt đối của thời gian.
 
 \begin{figure}[t]
   \centering

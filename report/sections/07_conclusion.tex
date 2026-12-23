@@ -13,7 +13,7 @@
 
 \paragraph{Hạn chế.}
 \begin{itemize}
-  \item Thời gian đo bằng Python trên máy ảo 2 vCPU với 2 lần chạy song song; thời gian của OMPL gồm callback Python. Số check và số mẫu so sánh được giữa các cài đặt, thời gian tuyệt đối thì không.
+  \item Thời gian đo bằng Python trên \MachineCPU{} (\MachineCores{} CPU logic) với \MainWorkers{} lần chạy song song; thời gian của OMPL gồm callback Python. Số check và số mẫu so sánh được giữa các cài đặt, thời gian tuyệt đối thì không.
   \item C3 không có $c^*$ chính xác; tỷ số với $c_{\min}$ phóng đại khoảng cách tới tối ưu.
   \item Bộ kiểm tra rời rạc cho phép cắt góc hộp sâu tới $\delta/2$, nên một số lời giải ngắn hơn $c^*$ của hộp chính xác một chút; các bảo đảm PC và AO hiểu theo nghĩa của không gian tự do mà bộ kiểm tra nhìn thấy.
   \item Mỗi lớp môi trường dùng một instance báo cáo trong thí nghiệm chính, và tái hiện bài báo dùng 50 thay vì 100 lần chạy, trần 15\,000 mẫu; thí nghiệm thế giới ngẫu nhiên tới $\mathbb{R}^{16}$ của bài báo chỉ được làm tới $d = 4$.

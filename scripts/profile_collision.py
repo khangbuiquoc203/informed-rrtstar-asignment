@@ -49,6 +49,15 @@ def entered(stats: pstats.Stats, module: str) -> float:
                for caller, edge in callers.items() if not inside(caller))
 
 
+def solve_time(stats: pstats.Stats) -> float:
+    """Cumulative seconds of the outermost ``solve``.
+
+    A subclass's ``solve`` may call its parent's (InformedRRTStar -> RRTStar); the cumulative
+    time of the outer call already contains the inner one, so the largest is taken, not the sum.
+    """
+    return max(v[3] for f, v in stats.stats.items() if f[2] == "solve")
+
+
 def profile(label: str, instance: str) -> dict:
     module, cls, params, n = PLANNERS[label]
     planner_cls = getattr(importlib.import_module(module), cls)
@@ -65,7 +74,7 @@ def profile(label: str, instance: str) -> dict:
     result = planner.solve(max_samples=n)
     prof.disable()
     stats = pstats.Stats(prof)
-    total = sum(v[3] for f, v in stats.stats.items() if f[2] == "solve")
+    total = solve_time(stats)
     row = {"planner": label, "instance": instance, "n_samples": result.n_samples,
            "n_nodes": result.n_nodes, "n_state_checks": result.n_state_checks,
            "wall_s": f"{wall.time_total:.3f}", "profiled_s": f"{total:.3f}"}

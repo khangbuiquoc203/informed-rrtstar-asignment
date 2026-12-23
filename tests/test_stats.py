@@ -69,3 +69,35 @@ def test_mann_whitney_holm_family():
     assert out["same"][1] >= out["same"][0]
     with pytest.raises(ValueError):
         mann_whitney_holm(g, "nope")
+
+
+def _oracle_quantile(a: np.ndarray, q: float) -> float:
+    """Linear quantile with inf as a limit: replace +inf by two different large finite values;
+    if numpy's quantile changes, the result depends on an infinite value and is +inf."""
+    lo = np.quantile(np.where(np.isinf(a), 1e12, a), q)
+    hi = np.quantile(np.where(np.isinf(a), 1e15, a), q)
+    return float(lo) if lo == hi else math.inf
+
+
+def test_quantile_between_a_finite_value_and_inf_is_inf():
+    # Q3 of [1, 2, 3, inf] sits at position 2.25: 3 + 0.25 (inf - 3) = inf
+    assert median_iqr([1, 2, 3, math.inf]) == (2.5, 1.75, math.inf)
+    # the case of the cost curves: 13 of 50 runs solved, Q1 at position 12.25
+    x = [1.0 + i / 100 for i in range(13)] + [math.inf] * 37
+    m, q1, q3 = median_iqr(x)
+    assert (m, q1, q3) == (math.inf, math.inf, math.inf)
+    # 14 of 50 solved: Q1 at 12.25 lies between two finite values
+    x = [1.0 + i / 100 for i in range(14)] + [math.inf] * 36
+    assert median_iqr(x)[1] == pytest.approx(1.1225, abs=1e-12)
+
+
+def test_median_iqr_matches_the_limit_oracle():
+    rng = np.random.default_rng(5)
+    for _ in range(2000):
+        n = int(rng.integers(1, 60))
+        a = rng.normal(10, 3, n)
+        a[rng.random(n) < rng.random()] = math.inf
+        got = median_iqr(a)
+        want = tuple(_oracle_quantile(a, q) for q in (0.5, 0.25, 0.75))
+        for g, w in zip(got, want):
+            assert (g == w == math.inf) or (math.isfinite(g) and g == pytest.approx(w, rel=1e-12))

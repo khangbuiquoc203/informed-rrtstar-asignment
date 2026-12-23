@@ -8,6 +8,13 @@ outside E(c) cannot lie on a path shorter than c, so no improving state is lost
 Everything else (steering, choice of parent, rewiring, radius) is inherited from
 :class:`~sbp.planners.rrt_star.RRTStar`. Before the first solution, and always in mode
 ``uniform``, the parent's ``_sample`` is called, so with the same seed the tree is that of RRT*.
+
+Difference from the paper: Algorithm 1 of Gammell et al. also prunes, after each improvement,
+the vertices v with |v - start| + |v - goal| > c. Every path through such a vertex is longer
+than c, so pruning drops no state that could improve the solution; it keeps the tree, and
+hence the neighbour queries, smaller. This class does not prune, so it does the same work per
+iteration as RRT*. OMPL's InformedRRTstar prunes by default (``getTreePruning() == True``),
+one reason its time per sample differs from ours.
 """
 
 from __future__ import annotations

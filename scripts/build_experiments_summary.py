@@ -52,7 +52,7 @@ def stage1() -> None:
         meta = json.loads((RAW / f"{name}.jsonl.meta.json").read_text(encoding="utf-8"))
         m, g = meta["machine"], meta["git"]
         info.append({"config": name, "jobs": meta["jobs"], "wall_s": meta["wall_s"],
-                     "workers": meta["config"]["workers"], "commit": (g["commit"] or "")[:7],
+                     "workers": meta.get("workers", meta["config"]["workers"]), "commit": (g["commit"] or "")[:7],
                      "dirty": g["dirty"], "start": meta["start"], "cpu": m["cpu"],
                      "cpu_count": m["cpu_count"], "mem_total_gb": m["mem_total_gb"],
                      "platform": m["platform"], "python": m["python"], "numpy": m["numpy"],
@@ -311,7 +311,7 @@ Nguồn: `tables/main_summary.csv`, `tables/main_tests.csv`; hình `figures/fig2
 - Trước lời giải đầu hai planner của nhóm dựng cùng một cây (cùng seed), nên cột "check tới lời giải đầu" của RRT\\* và Informed RRT\\* trùng nhau từng lần chạy; khác biệt chỉ đến sau lời giải đầu."""
 
 
-def md_paper(psumm, ptests) -> str:
+def md_paper(psumm, ptests, info) -> str:
     rows = []
     for r in order(psumm, OURS + ["RRTstar-tol", "InformedRRTstar-tol"]):
         rows.append([r["instance"], short(r["label"]) + (" (dừng ở 1 %)" if r["label"].endswith("-tol") else ""),
@@ -365,7 +365,7 @@ Nguồn: `tables/paper_summary.csv`, `tables/paper_tests.csv`; hình `figures/fi
 
 - Paper (Hình 8): thời gian của RRT\\* tăng theo độ rộng bản đồ, còn của Informed RRT\\* gần như không phụ thuộc độ rộng. Ở đây: {"; ".join(lines)}.
 - Paper (Hình 10) thay đổi độ cao khe của bức tường. Ở đây (C1), từ khe {gaps[0]} tới khe {gaps[-1]}: {"; ".join(gap_lines)}.
-- Khác biệt với paper: mã Python (paper: C++), 50 thay vì 100 lần chạy, trần 15 000 mẫu, đo trên máy ảo 2 vCPU với 2 lần chạy song song; so sánh nên đọc theo xu hướng và theo số mẫu, không theo giá trị tuyệt đối của thời gian."""
+- Khác biệt với paper: mã Python (paper: C++), 50 thay vì 100 lần chạy, trần 15 000 mẫu, đo trên {info[1]['cpu']} với {info[1]['workers']} lần chạy song song; so sánh nên đọc theo xu hướng và theo số mẫu, không theo giá trị tuyệt đối của thời gian."""
 
 
 def md_validity(runs, pruns) -> str:
@@ -413,7 +413,7 @@ def stage2() -> None:
     macros(summ, tests, psumm, ptests, runs, pruns)
     P.write([P.header("Thực nghiệm chính và tái hiện paper", "build_experiments_summary.py",
                       "0, 3–5", "1–2"),
-             section0(info), P.theory(), md_main(summ, tests), md_paper(psumm, ptests),
+             section0(info), P.theory(), md_main(summ, tests), md_paper(psumm, ptests, info),
              md_validity(runs, pruns)])
 
 

@@ -30,6 +30,9 @@ def test_same_config_same_numbers(tmp_path):
     assert all(r["path_valid"] for r in a if r["success"])
     meta = json.loads((tmp_path / "a.jsonl.meta.json").read_text())
     assert meta["machine"]["cpu_count"] >= 1 and meta["jobs"] == 8 and "commit" in meta["git"]
+    # the number of parallel runs actually used: the config's, or the override of run_config
+    assert meta["workers"] == 2
+    assert json.loads((tmp_path / "b.jsonl.meta.json").read_text())["workers"] == 1
 
 
 def test_seeds_are_paired_across_planners(tmp_path):
