@@ -77,7 +77,7 @@ Vì có thể cắt góc, chi phí đo được có thể nhỏ hơn $c^*$ một
   \label{fig:envs}
 \end{figure}
 
-Bảng~\ref{tab:envs} và Hình~\ref{fig:envs} mô tả ba lớp bài toán. C1 và C2 dựa theo hai thí nghiệm của bài báo Informed RRT\textsuperscript{*}~\cite{gammell2014informed}: độ khó tăng khi khe hẹp dần (C1) và khi bản đồ rộng dần (C2). C3 đo ảnh hưởng của số chiều. Bản đồ mê cung chỉ dùng để minh họa trường hợp lấy mẫu trong ellipsoid không có lợi.
+Bảng~\ref{tab:envs} và Hình~\ref{fig:envs} mô tả ba lớp bài toán. C2 dựng theo bài toán ở Hình~5(a) của bài báo Informed RRT\textsuperscript{*}~\cite{gammell2014informed}: một hộp có bề rộng ngẫu nhiên nằm giữa start và goal, và bản đồ rộng dần trong khi khoảng cách start--goal giữ nguyên. C1 lấy ý khe hẹp của Hình~5(b) nhưng khác ở một điểm: tường chắn kín chiều cao bản đồ, nên khe là lối đi duy nhất. Ở bài báo vật cản có thể đi vòng, và câu hỏi là bao lâu thì tìm được đường qua khe rẻ hơn đường vòng; ở C1 mọi lời giải đều qua khe, nên độ khó chỉ còn nằm ở việc lọt qua khe hẹp. C3 đo ảnh hưởng của số chiều. Bản đồ mê cung chỉ dùng để minh họa trường hợp lấy mẫu trong ellipsoid không có lợi.
 
 \begin{table}[t]
   \centering

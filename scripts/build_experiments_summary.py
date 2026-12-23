@@ -364,7 +364,7 @@ Nguồn: `tables/paper_summary.csv`, `tables/paper_tests.csv`; hình `figures/fi
 ### 4.4 Đối chiếu với paper
 
 - Paper (Hình 8): thời gian của RRT\\* tăng theo độ rộng bản đồ, còn của Informed RRT\\* gần như không phụ thuộc độ rộng. Ở đây: {"; ".join(lines)}.
-- Paper (Hình 10) thay đổi độ cao khe của bức tường. Ở đây (C1), từ khe {gaps[0]} tới khe {gaps[-1]}: {"; ".join(gap_lines)}.
+- Paper (Hình 10) thay đổi tỷ lệ khe, với mục tiêu là một đường rẻ hơn đường vòng qua vật cản. Tường của C1 chắn kín bản đồ nên không có đường vòng; ở đây mục tiêu vẫn là 1,02·c\\*. Trên C1, từ khe {gaps[0]} tới khe {gaps[-1]}: {"; ".join(gap_lines)}.
 - Khác biệt với paper: mã Python (paper: C++), 50 thay vì 100 lần chạy, trần 15 000 mẫu, đo trên {info[1]['cpu']} với {info[1]['workers']} lần chạy song song; so sánh nên đọc theo xu hướng và theo số mẫu, không theo giá trị tuyệt đối của thời gian."""
 
 

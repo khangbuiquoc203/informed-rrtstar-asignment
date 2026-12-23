@@ -8,6 +8,8 @@
 
 RRT\textsuperscript{*} hạn chế số cạnh bằng bán kính co dần, và cần một cấu trúc láng giềng gần để tìm chúng. FCIT\textsuperscript{*}~\cite{wilson2025fcit} đi theo hướng ngược lại: lấy mẫu theo batch và coi mọi cặp trạng thái là cạnh ứng viên. Nhóm cài một bản rút gọn, gọi là FCITLite, để kiểm tra ý tưởng này trên các môi trường của bài.
 
+\paragraph{Phạm vi so với đề.} Đề gợi ý tái hiện EIT\textsuperscript{*} hoặc FCIT\textsuperscript{*} trên MotionBenchMaker (tay máy Panda 7 bậc tự do) và đo tỷ trọng thời gian của kiểm tra va chạm. Nhóm làm phần thứ hai đầy đủ (Mục~\ref{sec:profile}) và làm phần thứ nhất trên C1--C3 trong $\mathbb{R}^2$--$\mathbb{R}^4$ thay cho Panda, với cùng lý do như ở Mục~\ref{sec:protocol}: bộ kiểm tra va chạm tự viết của nhóm làm việc với hộp, không có mô hình robot hay lưới tam giác, và giữ chung bộ kiểm tra thì số check của FCITLite so sánh trực tiếp được với RRT\textsuperscript{*}. Cái giá là FCITLite chưa được thử trên tay máy nhiều bậc tự do như đề gợi ý; đây là hướng tiếp theo ở Mục~\ref{sec:conclusion}.
+
 \paragraph{Thuật toán.}
 Gọi $V$ là tập trạng thái hợp lệ đã lấy, gồm cả $x_{\mathrm{start}}$ và $x_{\mathrm{goal}}$. Mỗi batch thêm 100 trạng thái lấy đều trong $E(c) \cap X$, rồi tìm từ $x_{\mathrm{start}}$ theo thứ tự tăng của khóa
 \[
@@ -54,6 +56,7 @@ Với 1000 mẫu, chi phí trung vị cách $c^*$ không quá 1\% trên C1 và C
 Kiểm tra lười có tác dụng rõ. Trong một lần chạy 300 mẫu trên mỗi instance, planner chỉ kiểm 3{,}6\% tới 12{,}1\% số cạnh của đồ thị. Kiểm mọi cạnh sẽ tốn gấp 13 tới 45 lần số state check.
 
 \subsection{Tỷ trọng thời gian kiểm tra va chạm}
+\label{sec:profile}
 
 \input{tables/profile_macros}
 Với FCITLite, kiểm tra va chạm chiếm từ \ProfFcitCollisionMin{} tới \ProfFcitCollisionMax{} thời gian trên bốn instance ở Bảng~\ref{tab:fcit}, đo bằng \texttt{cProfile} với \ProfFcitN{} mẫu, mỗi instance một lần chạy (Bảng~\ref{tab:profile}). Phần còn lại chủ yếu là tính khóa và sắp xếp hàng đợi. Bộ đo làm chậm các hàm Python ngắn, nên các tỷ lệ này là gần đúng.

@@ -1,25 +1,43 @@
 % Báo cáo BTL CO5115 — Chủ đề 1: Informed & batch sampling-based planning.
 % Biên dịch (từ thư mục report/):  latexmk -xelatex main.tex   (hoặc pdflatex với gói vntex)
+% Trình bày theo mẫu báo cáo của Khoa KH&KT Máy tính (trang bìa, header/footer, lề, cỡ chữ).
 % Chỉ Kiều Ngân sửa file này (PLAN.md, mục 3); mỗi mục nội dung nằm trong sections/.
-\documentclass[11pt,a4paper]{article}
+\documentclass[a4paper]{article}
 
 \usepackage{iftex}
 \ifPDFTeX
-  \usepackage[utf8]{vietnam}          % pdflatex: cần gói vntex (MiKTeX, TeX Live đầy đủ, Overleaf)
+  \usepackage[utf8]{vietnam}          % pdflatex: gói vntex (MiKTeX, TeX Live đầy đủ, Overleaf)
+  \usepackage{mathptmx}               % Times, như mẫu
 \else
   \usepackage{fontspec}               % xelatex / lualatex
-  \setmainfont{Latin Modern Roman}[SmallCapsFont={Latin Modern Roman Caps}]
+  \IfFontExistsTF{TeX Gyre Termes}{%  % Times; nếu máy thiếu thì dùng Latin Modern
+    \setmainfont{TeX Gyre Termes}%
+  }{%
+    \setmainfont{Latin Modern Roman}[SmallCapsFont={Latin Modern Roman Caps}]%
+  }
   \setsansfont{Latin Modern Sans}
   \setmonofont{Latin Modern Mono}
 \fi
-\usepackage[margin=2.3cm]{geometry}
+\usepackage{setspace}
+\renewcommand{\baselinestretch}{1.3}
+\usepackage{geometry}
+\geometry{a4paper, left=30mm, top=30mm, right=20mm, bottom=25mm}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{graphicx}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 \usepackage{array}
 \usepackage{url}
-\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{eso-pic}                  % khung trang bìa
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{parskip}
+\usepackage{caption}
+\usepackage[unicode]{hyperref}
+\hypersetup{urlcolor=blue, linkcolor=black, citecolor=black, colorlinks=true}
 \pdfstringdefDisableCommands{\def\textsuperscript#1{#1}}
 
 % Tên tiếng Việt cho các môi trường và chú thích
@@ -33,12 +51,56 @@
 \renewcommand{\tablename}{Bảng}
 \renewcommand{\contentsname}{Mục lục}
 \renewcommand{\refname}{Tài liệu tham khảo}
-\renewcommand{\abstractname}{Tóm tắt}
 \makeatletter
 \renewcommand{\ALG@name}{Thuật toán}
 \makeatother
 \algrenewcommand\algorithmicrequire{\textbf{Vào:}}
 \algrenewcommand\algorithmicensure{\textbf{Ra:}}
+
+% Header, footer và cỡ tiêu đề theo mẫu
+\setlength{\headheight}{40pt}
+\pagestyle{fancy}
+\fancyhead{}
+\fancyhead[L]{%
+  \renewcommand{\arraystretch}{1}%
+  \begin{tabular}{rl}
+    \begin{picture}(25,15)(0,0)
+      \put(0,-8){\includegraphics[width=8mm, height=8mm]{Images/hcmut.png}}
+    \end{picture} &
+    \renewcommand{\arraystretch}{0.5}%
+    \begin{tabular}{l}
+      \textbf{\ttfamily Trường Đại Học Bách khoa TP. Hồ Chí Minh} \\
+      \textbf{\ttfamily Khoa Khoa học \& Kỹ thuật Máy tính} \vspace{5pt}
+    \end{tabular}
+  \end{tabular}}
+\fancyfoot{}
+\fancyfoot[L]{\scriptsize\ttfamily Bài tập lớn Giải thuật Nâng cao (CO5115)}
+\fancyfoot[R]{\scriptsize\ttfamily Trang {\thepage}/\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.3pt}
+
+\titleformat{\section}{\normalfont\fontsize{15pt}{18pt}\selectfont\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\fontsize{14pt}{17pt}\selectfont\bfseries}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalfont\fontsize{13pt}{16pt}\selectfont\bfseries}{\thesubsubsection}{1em}{}
+\renewcommand{\cfttoctitlefont}{\hfill\fontsize{18pt}{25pt}\selectfont\bfseries\MakeUppercase}
+\renewcommand{\cftaftertoctitle}{\hfill}
+\setlength{\cftbeforetoctitleskip}{0pt}
+\setlength{\cftaftertoctitleskip}{15pt}
+
+% Tiêu đề không đánh số, căn giữa, có trong mục lục (Lời mở đầu, Lời kết)
+\newcommand{\unnumberedchapter}[1]{%
+  \phantomsection\addcontentsline{toc}{section}{#1}%
+  \noindent\makebox[\textwidth][c]{\fontsize{18pt}{25pt}\selectfont\bfseries #1}\par\medskip}
+
+\newcommand\BackgroundPic{%
+  \put(2.5cm,0){%
+    \parbox[b][\paperheight]{\paperwidth}{%
+      \vfill
+      \includegraphics[width=(\paperwidth-4cm), height=(\paperheight-3cm)]{Images/background.png}%
+      \vfill}}}
+
+\captionsetup[figure]{labelfont={small,bf}, textfont={small,it}}
+\captionsetup[table]{labelfont={small,bf}, textfont={small,it}}
 
 % Số liệu trích trong văn bản: sinh bởi script từ reports/*/tables/*.csv
 \input{tables/exp_macros}
@@ -46,21 +108,68 @@
 \input{tables/ablation_gamma_macros}
 \input{tables/ablation_delta_macros}
 
-\title{\textbf{Informed \& batch sampling-based planning}\\[2pt]
-  \large Bài tập lớn Giải thuật nâng cao (CO5115) --- Chủ đề 1}
-\author{Trọng Anh (trưởng nhóm) \and Bùi Quốc Khang \and Trịnh Hoàng Anh \and La Thị Kiều Ngân}
-\date{\today}
-
 \begin{document}
-\maketitle
 
-\begin{abstract}
-Nhóm tự cài RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} trong $\mathbb{R}^2$--$\mathbb{R}^4$, cùng kd-tree, bộ kiểm tra va chạm có đếm và bộ lấy mẫu trong ellipsoid, và so với RRT-Connect, RRT\textsuperscript{*}, Informed RRT\textsuperscript{*} của OMPL trên ba lớp bài toán. Mọi planner, kể cả của OMPL, đi qua cùng một bộ kiểm tra va chạm, nên số phép kiểm tra là thước đo chung không phụ thuộc ngôn ngữ. Báo cáo chứng minh các bất biến và tính đúng của cài đặt, phân biệt probabilistic completeness với asymptotic optimality, phân tích độ phức tạp và kiểm chứng bằng đồ thị log--log, rồi đo thực nghiệm theo giao thức ghép cặp (50 lần chạy mỗi planner, trung vị kèm khoảng tin cậy chính xác, kiểm định Mann--Whitney có hiệu chỉnh Holm). Phần tái hiện bài báo Informed RRT\textsuperscript{*} lặp lại thí nghiệm theo độ rộng bản đồ, độ hẹp của khe và độ chặt của mục tiêu. Phần mở rộng là FCITLite, một bản rút gọn của FCIT\textsuperscript{*}.
-\end{abstract}
+% ---------------------------------------------------------------- trang bìa
+\AddToShipoutPicture*{\BackgroundPic}
+\begin{titlepage}
+\fontsize{15pt}{15pt}\selectfont
+\begin{center}
+ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH \\
+TRƯỜNG ĐẠI HỌC BÁCH KHOA \\
+KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH
+\end{center}
 
+\vspace{1.5cm}
+\begin{center}
+\includegraphics[width=5cm]{Images/hcmut.png}
+\end{center}
+\vspace{1.5cm}
+
+\fontsize{15pt}{18pt}\selectfont
+\begin{center}
+\begin{tabular}{c}
+  \textbf{\LARGE GIẢI THUẬT NÂNG CAO (CO5115)} \\
+  \\
+  \hline
+  \\
+  \textbf{\LARGE Báo cáo Bài tập lớn} \\
+  \\
+  \textbf{\Large INFORMED \& BATCH SAMPLING-BASED PLANNING} \\
+  \\
+  \hline
+\end{tabular}
+\end{center}
+
+\vspace{1cm}
+{\fontsize{13pt}{15pt}\selectfont
+\begin{tabular}{rrll}
+  \hspace{5cm} & \textbf{GVHD:} & \multicolumn{2}{l}{PGS. TS. Lê Hồng Trang} \\[0.2cm]
+  & \textbf{NHÓM:} & \multicolumn{2}{l}{NMMB} \\[0.2cm]
+  & \textbf{HVTH:} & Nguyễn Trọng Anh & -- 2670251 \\[0.2cm]
+  & & Trịnh Hoàng Anh & -- 2670250 \\[0.2cm]
+  & & Bùi Quốc Khang & -- 2670303 \\[0.2cm]
+  & & Lã Thị Kiều Ngân & -- 2670333 \\
+\end{tabular}\par}
+
+\vspace{1.7cm}
+\begin{center}
+{\fontsize{13pt}{13pt}\selectfont TP. Hồ Chí Minh, tháng 12/2026}
+\end{center}
+\end{titlepage}
+
+% ---------------------------------------------------------------- mục lục
+\newpage
+\fontsize{13pt}{15pt}\selectfont
 \tableofcontents
-\clearpage
+\thispagestyle{empty}
 
+% ---------------------------------------------------------------- nội dung
+\newpage
+\setcounter{page}{1}
+\pagenumbering{arabic}
+
+\input{sections/00_preface}
 \input{sections/01_intro}
 \input{sections/02_problem}
 \input{sections/03_algorithms}
@@ -68,9 +177,16 @@ Nhóm tự cài RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} trong
 \input{sections/05_experiments}
 \input{sections/06_extensions}
 \input{sections/07_conclusion}
+\input{sections/09_closing}
 
+\clearpage
+\begingroup                          % tiêu đề căn giữa như mẫu, có trong mục lục
+\titleformat{\section}[block]{\centering\normalfont\fontsize{18pt}{25pt}\selectfont\bfseries}{\thesection}{1em}{}
+\renewcommand{\refname}{TÀI LIỆU THAM KHẢO}
+\phantomsection\addcontentsline{toc}{section}{TÀI LIỆU THAM KHẢO}
 \bibliographystyle{plain}
 \bibliography{refs}
+\endgroup
 
 \appendix
 \input{sections/08_appendix}

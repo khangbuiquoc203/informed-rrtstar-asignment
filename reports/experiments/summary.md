@@ -1,4 +1,4 @@
-# Thực nghiệm chính và tái hiện paper — 2026-12-23, commit 11073c8
+# Thực nghiệm chính và tái hiện paper — 2026-12-23, commit 7ff1c5e
 
 > Mọi con số ở mục 0, 3–5 được sinh bởi `scripts/build_experiments_summary.py` từ `reports/experiments/tables/*.csv` (do `scripts/run_experiments.py configs/main.yaml` và `configs/paper_repro.yaml`, rồi stage 1 của `scripts/build_experiments_summary.py` tạo ra). Mục 1–2 viết tay ở `reports/experiments/theory.md`.
 
@@ -20,7 +20,7 @@ Nguồn: `tables/run_info.csv` (chép từ `raw/*.jsonl.meta.json` của runner)
 
 1. Trên cùng ngân sách số mẫu, Informed RRT\* của nhóm có cho cost nhỏ hơn RRT\* của nhóm không, và chênh lệch phụ thuộc lớp bài toán thế nào (C1 khe hẹp, C2 khối giữa, C3 hộp ngẫu nhiên d = 3, 4)?
 2. RRT\* và Informed RRT\* của nhóm có cho chất lượng lời giải ngang OMPL không (kiểm chứng cài đặt), và so với RRT-Connect (baseline chỉ tìm một lời giải) thì đánh đổi giữa thời gian tới lời giải đầu và chất lượng ra sao?
-3. Các kết luận định tính của paper Informed RRT\* (Gammell và cộng sự, IROS 2014, mục VI) có lặp lại được không: thời gian tới mục tiêu 1,02·c\* theo độ rộng bản đồ (Hình 8 của paper), theo độ hẹp của khe (Hình 10), và theo độ chặt của mục tiêu (Hình 9)?
+3. Các kết luận định tính của paper Informed RRT\* (Gammell và cộng sự, IROS 2014, mục VI) có lặp lại được không: thời gian tới mục tiêu 1,02·c\* theo độ rộng bản đồ (Hình 8 của paper), theo độ chặt của mục tiêu (Hình 9), và theo độ hẹp của khe (so với Hình 10; paper dùng mục tiêu "rẻ hơn đường vòng", còn tường C1 chắn kín bản đồ nên ở đây vẫn dùng 1,02·c\*)?
 
 ### 1.2 Instance, planner và ngân sách
 
@@ -199,7 +199,7 @@ Nguồn: `tables/paper_summary.csv`, `tables/paper_tests.csv`; hình `figures/fi
 ### 4.4 Đối chiếu với paper
 
 - Paper (Hình 8): thời gian của RRT\* tăng theo độ rộng bản đồ, còn của Informed RRT\* gần như không phụ thuộc độ rộng. Ở đây: `C2_w1_s100`: trung vị RRT\* 0.449 s, Informed 0.218 s, tỷ số 2.1; `C2_w6_s100`: trung vị RRT\* ∞ s, Informed 0.590 s, tỷ số ∞ (RRT\* chưa đạt ở trung vị).
-- Paper (Hình 10) thay đổi độ cao khe của bức tường. Ở đây (C1), từ khe 5 % tới khe 2 %: RRT* 1.972 s → 2.070 s; Informed RRT* 0.620 s → 0.803 s.
+- Paper (Hình 10) thay đổi tỷ lệ khe, với mục tiêu là một đường rẻ hơn đường vòng qua vật cản. Tường của C1 chắn kín bản đồ nên không có đường vòng; ở đây mục tiêu vẫn là 1,02·c\*. Trên C1, từ khe 5 % tới khe 2 %: RRT* 1.972 s → 2.070 s; Informed RRT* 0.620 s → 0.803 s.
 - Khác biệt với paper: mã Python (paper: C++), 50 thay vì 100 lần chạy, trần 15 000 mẫu, đo trên Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz với 6 lần chạy song song; so sánh nên đọc theo xu hướng và theo số mẫu, không theo giá trị tuyệt đối của thời gian.
 
 ## 5. Kiểm tra tính hợp lệ của mọi lần chạy

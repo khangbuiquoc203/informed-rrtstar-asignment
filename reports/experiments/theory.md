@@ -4,7 +4,7 @@
 
 1. Trên cùng ngân sách số mẫu, Informed RRT\* của nhóm có cho cost nhỏ hơn RRT\* của nhóm không, và chênh lệch phụ thuộc lớp bài toán thế nào (C1 khe hẹp, C2 khối giữa, C3 hộp ngẫu nhiên d = 3, 4)?
 2. RRT\* và Informed RRT\* của nhóm có cho chất lượng lời giải ngang OMPL không (kiểm chứng cài đặt), và so với RRT-Connect (baseline chỉ tìm một lời giải) thì đánh đổi giữa thời gian tới lời giải đầu và chất lượng ra sao?
-3. Các kết luận định tính của paper Informed RRT\* (Gammell và cộng sự, IROS 2014, mục VI) có lặp lại được không: thời gian tới mục tiêu 1,02·c\* theo độ rộng bản đồ (Hình 8 của paper), theo độ hẹp của khe (Hình 10), và theo độ chặt của mục tiêu (Hình 9)?
+3. Các kết luận định tính của paper Informed RRT\* (Gammell và cộng sự, IROS 2014, mục VI) có lặp lại được không: thời gian tới mục tiêu 1,02·c\* theo độ rộng bản đồ (Hình 8 của paper), theo độ chặt của mục tiêu (Hình 9), và theo độ hẹp của khe (so với Hình 10; paper dùng mục tiêu "rẻ hơn đường vòng", còn tường C1 chắn kín bản đồ nên ở đây vẫn dùng 1,02·c\*)?
 
 ### 1.2 Instance, planner và ngân sách
 
