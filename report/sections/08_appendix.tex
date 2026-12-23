@@ -31,7 +31,7 @@ Video: Khang $\to$ Hoàng Anh $\to$ Trọng Anh $\to$ Kiều Ngân, mỗi ngư�
   \item Toàn bộ: \texttt{bash scripts/run\_all.sh}; chỉ dựng lại bảng, hình và \texttt{summary.md} từ CSV đã commit: \texttt{QUICK=1 bash scripts/run\_all.sh}.
   \item Từng phần: thí nghiệm chính \texttt{python scripts/run\_experiments.py configs/main.yaml}; tái hiện paper \texttt{configs/paper\_repro.yaml}; rồi \texttt{python scripts/build\_experiments\_summary.py}. Ablation: \texttt{scripts/ablation\_gamma.py} (A2), \texttt{scripts/ablation\_delta.py} (A4); độ phức tạp: \texttt{scripts/scaling.py}; animation: \texttt{scripts/animate\_tree.py}.
   \item Seed chung 2026 (\texttt{src/sbp/config.py}); seed của mỗi lần chạy là \texttt{run\_seed(instance, k)}. Với ngân sách số mẫu, mọi số liệu trừ thời gian và bộ nhớ lặp lại đúng trên mọi máy (unit test của runner).
-  \item Máy đã chạy các số liệu trong báo cáo: \MachineCPU, \MachineCores{} vCPU, Python \MachinePython, numpy \MachineNumpy, OMPL \MachineOMPL; commit \MachineCommit. Thông tin máy của từng thí nghiệm nằm trong \texttt{reports/*/tables/}.
+  \item Máy đã chạy các số liệu trong báo cáo: \MachineCPU, \MachineCores{} CPU logic, Python \MachinePython, numpy \MachineNumpy, OMPL \MachineOMPL; commit \MachineCommit. Thông tin máy của từng thí nghiệm nằm trong \texttt{reports/*/tables/}.
   \item Mọi con số trong văn bản lấy từ các macro trong \texttt{report/tables/*\_macros.tex}, do script sinh ra từ \texttt{reports/*/tables/*.csv}; mỗi thư mục \texttt{reports/<phần>/} có \texttt{summary.md} dựng từ chính các CSV đó.
 \end{itemize}
 
