@@ -55,6 +55,7 @@ Hình~\ref{fig:prob} so công thức với Monte Carlo, $10^6$ mẫu mỗi ô, $
 \end{figure}
 
 \begin{proposition}[Chi phí lấy mẫu]
+\label{prop:draws}
 Số lần rút kỳ vọng cho một mẫu là $\lambda(E(c)) / \lambda(E(c) \cap X)$ với cách trực tiếp và $\lambda(X) / \lambda(E(c) \cap X)$ với cách loại bỏ. Cách trực tiếp cần ít lần rút hơn khi và chỉ khi $\lambda(E(c)) < \lambda(X)$.
 \end{proposition}
 \begin{proof}
@@ -65,3 +66,24 @@ Dựng $C$ tốn $O(d^3)$ một lần. Mỗi lần rút tốn $O(d^2)$ với cá
 
 \paragraph{Completeness và optimality.}
 Trước lời giải đầu, Informed RRT\textsuperscript{*} trùng với RRT\textsuperscript{*}, nên thừa hưởng probabilistic completeness. Về asymptotic optimality, Mệnh đề~\ref{prop:informed} bảo đảm không trạng thái cải thiện được nào bị loại, và Mệnh đề~\ref{prop:uniform} cho mật độ mẫu dương trên toàn bộ $E(c) \cap X$. Đây là hai điều kiện mà lập luận của Gammell và cộng sự~\cite{gammell2014informed} dựa vào để giữ tính tiệm cận tối ưu của RRT\textsuperscript{*}; nhóm không chứng minh lại định lý gốc.
+
+\subsection{Ablation A3: cách lấy mẫu trong tập informed}
+\label{sec:a3}
+\input{tables/ablation_sampling_macros}
+
+Ablation A3 chạy Informed RRT\textsuperscript{*} với bốn mode của sampler: \texttt{direct}, \texttt{rejection}, \texttt{auto} (chọn \texttt{direct} khi và chỉ khi $\lambda(E(c)) < \lambda(X)$, tức mode cần ít lần rút hơn theo Mệnh đề~\ref{prop:draws}) và \texttt{uniform}, chính là RRT\textsuperscript{*}. Mỗi mode chạy \AThreeRuns{} lần trên hai instance C2 và hai instance C3, mỗi lần \AThreeSamples{} mẫu. Bốn mode dùng chung seed; trước lời giải đầu sampler gọi đúng \texttt{rng.uniform} như RRT\textsuperscript{*}, nên bốn mode có cùng cây và cùng lời giải đầu, và các lần chạy được ghép cặp theo seed. Kết quả ở Bảng~\ref{tab:a3} và Hình~\ref{fig:a3}.
+
+\input{tables/tabA3_sampling}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../reports/ablation_sampling/figures/ablation_sampling.pdf}
+  \caption{Ablation A3: trung vị cost/ref theo số mẫu của bốn mode, \AThreeRuns{} lần chạy mỗi instance và mode. ref $= c^*$ trên C2 và $c_{\min}$ trên C3.}
+  \label{fig:a3}
+\end{figure}
+
+\paragraph{Trên C2, lấy mẫu informed có lợi rõ.} Gap trung vị sau \AThreeSamples{} mẫu giảm từ \AThreeGapUniformWTwo{} xuống \AThreeGapDirectWTwo{} với bề rộng 2 và từ \AThreeGapUniformWSix{} xuống \AThreeGapDirectWSix{} với bề rộng 6 (p Holm so với \texttt{uniform} bằng \AThreePWTwo{} và \AThreePWSix). Ellipse nằm trong bản đồ nên \texttt{direct} chỉ cần một lần rút cho một mẫu. Cách loại bỏ cần \AThreeDrawsRejectionWTwo{} và \AThreeDrawsRejectionWSix{} lần rút, nên chậm hơn.
+
+\paragraph{Trên C3, lợi ích nhỏ.} Với $d = 3$, chi phí trung vị chỉ giảm \AThreeImpDThree{} (p Holm = \AThreePDThree); với $d = 4$ giảm \AThreeImpDFour{} (p Holm = \AThreePDFour), và \AThreeSuccDFour{} lần chạy có lời giải. Lý do: sau \AThreeSamples{} mẫu chi phí vẫn còn xa $c_{\min}$, nên $E(c)$ phủ gần hết bản đồ. Tỷ lệ lần rút được nhận của cách loại bỏ, xấp xỉ $\lambda(E(c) \cap X)/\lambda(X)$, là \AThreeAcceptDThree{} với $d = 3$ và \AThreeAcceptDFour{} với $d = 4$. Khi $E(c) \supseteq X$, tập informed là cả bản đồ và Informed RRT\textsuperscript{*} trùng với RRT\textsuperscript{*}. Với $d = 4$, mode \texttt{rejection} lặp lại đúng từng bit lần chạy \texttt{uniform} cùng seed ở \AThreeSameDFour/\AThreeRuns{} lần chạy. Đây là giới hạn đã biết của Informed RRT\textsuperscript{*}: nó chỉ có lợi khi ellipse đã nhỏ hơn bản đồ.
+
+\paragraph{Ba mode informed cho cùng chi phí, khác nhau ở số lần rút.} Kiểm định Wilcoxon ghép cặp của \texttt{rejection} và \texttt{auto} so với \texttt{direct}, hiệu chỉnh Holm trên \AThreeGOneRows{} dòng, có p nhỏ nhất bằng \AThreeGOnePMin, nên không thấy khác biệt về chi phí cuối. Điều này phù hợp với Mệnh đề~\ref{prop:uniform}: ba mode cùng lấy mẫu đều trên $E(c) \cap X$. Số lần rút thì khác nhau đúng như Mệnh đề~\ref{prop:draws}. Với $d = 4$, phần lớn ellipse nằm ngoài bản đồ nên \texttt{direct} cần \AThreeDrawsDirectDFour{} lần rút cho một mẫu, còn \texttt{auto} chọn cách loại bỏ và chỉ cần \AThreeDrawsAutoDFour. Với $d = 3$, \texttt{auto} cần \AThreeDrawsAutoDThree{} lần rút, so với \AThreeDrawsDirectDThree{} của \texttt{direct} và \AThreeDrawsRejectionDThree{} của \texttt{rejection}. Vì vậy \texttt{auto} là lựa chọn mặc định hợp lý: cùng chất lượng lời giải, số lần rút không lớn hơn mode tốt hơn.
