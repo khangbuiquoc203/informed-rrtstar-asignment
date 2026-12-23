@@ -52,7 +52,7 @@ def stage1() -> None:
         meta = json.loads((RAW / f"{name}.jsonl.meta.json").read_text(encoding="utf-8"))
         m, g = meta["machine"], meta["git"]
         info.append({"config": name, "jobs": meta["jobs"], "wall_s": meta["wall_s"],
-                     "workers": meta["config"]["workers"], "commit": (g["commit"] or "")[:7],
+                     "workers": meta.get("workers", meta["config"]["workers"]), "commit": (g["commit"] or "")[:7],
                      "dirty": g["dirty"], "start": meta["start"], "cpu": m["cpu"],
                      "cpu_count": m["cpu_count"], "mem_total_gb": m["mem_total_gb"],
                      "platform": m["platform"], "python": m["python"], "numpy": m["numpy"],

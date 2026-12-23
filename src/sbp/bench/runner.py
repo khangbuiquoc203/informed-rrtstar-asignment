@@ -38,8 +38,9 @@ Output: ``<out>`` gets one JSON object per line: every Result field (Result.to_d
 ``delta``, ``params``, ``budget``, ``ref_cost`` and ``ref_kind`` (reference of the optimality
 gap: ``"cstar"`` or ``"cmin"``), ``peak_mem_mb``, ``mem_method``, ``timeout`` (bool),
 ``error`` (str or null), ``violations`` (list) and ``path_valid``. ``<out>.meta.json`` holds the
-machine (platform, CPU, Python and library versions), the git commit and the config. Lines
-are written as runs finish (order varies); :func:`load_runs` returns them sorted.
+machine (platform, CPU, Python and library versions), the git commit, the config and the
+number of runs in parallel (``workers``). Lines are written as runs finish (order varies);
+:func:`load_runs` returns them sorted.
 
 Reproducibility: with a ``max_samples`` budget and no time limit reached, the planners of the
 project are deterministic given the seed, so two executions of a config give the same rows
@@ -352,6 +353,7 @@ def run_config(cfg: dict, *, out: str | Path | None = None, workers: int | None 
             pass                                         # the child will record the error
     meta = {"config": {k: v for k, v in cfg.items() if not k.startswith("_")},
             "config_path": cfg["_path"], "instances": cfg["_instances"], "jobs": len(todo),
+            "workers": workers,                  # the runs in parallel: --workers or the config
             "machine": machine_info(), "git": _git(),
             "start": dt.datetime.now().isoformat(timespec="seconds")}
     meta["config_sha1"] = hashlib.sha1(json.dumps(meta["config"], sort_keys=True).encode()).hexdigest()
