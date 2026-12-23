@@ -64,3 +64,16 @@ def test_protocol_name_and_bad_mode():
     assert isinstance(pl, Planner) and pl.mode == "direct" and pl.name == "InformedRRTstar"
     with pytest.raises(ValueError):
         InformedRRTStar(*args, mode="nope")
+
+
+def test_tree_is_not_pruned():
+    """The class keeps every vertex (no pruning step of Gammell et al., see the module docstring):
+    after the solution improves, vertices with |v - start| + |v - goal| > c stay in the tree."""
+    name, delta, eta = CASES[1]
+    p = get_problem(name)
+    pl = InformedRRTStar(p, CollisionChecker(p, delta), np.random.default_rng(0), eta=eta)
+    r = pl.solve(max_samples=2000)
+    assert r.success and r.n_nodes == len(pl.tree)
+    pts = pl.tree.points
+    f = np.linalg.norm(pts - p.start, axis=1) + np.linalg.norm(pts - p.goal, axis=1)
+    assert np.sum(f > r.cost) > 0
