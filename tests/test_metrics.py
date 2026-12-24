@@ -59,3 +59,20 @@ def test_success_at_and_cost_at():
     trace = [(0.1, 10, 100, 9.0), (0.5, 50, 400, 7.0), (2.0, 300, 900, 6.5)]
     assert cost_at(trace, 0.05) == math.inf and cost_at(trace, 0.5) == 7.0
     assert cost_at(trace, 100, axis=1) == 7.0 and cost_at(trace, 1e9) == 6.5
+
+
+def test_degenerate_paths_and_empty_trace():
+    for pts in [np.zeros((0, 2)), np.array([[1.0, 2.0]]), np.array([[0.0, 0.0], [3.0, 4.0]])]:
+        assert smoothness(pts) == 0.0 and max_turn(pts) == 0.0
+    p3 = Problem(
+        name="hand3d", dim=3, lo=[0, 0, 0], hi=[10, 10, 10],
+        start=[0, 0, 0], goal=[10, 10, 10], goal_radius=1.0,
+        obstacles=[Box([2, 2, 2], [4, 4, 4])], seed=0,
+    )
+    assert math.isclose(clearance(np.array([[0, 0, 0], [10, 0, 0]]), p3), math.sqrt(8.0))
+    assert cost_at([], 10.0) == math.inf and cost_at([], 100, axis=1) == math.inf
+
+
+def test_success_rate_all_failures():
+    p, lo, hi = success_rate([False] * 5)
+    assert p == 0.0 and lo == 0.0 and math.isclose(hi, 0.4345, abs_tol=1e-4)
