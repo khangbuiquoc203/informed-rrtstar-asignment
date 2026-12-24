@@ -67,7 +67,7 @@ def test_protocol_name_and_bad_mode():
 
 
 def test_tree_is_not_pruned():
-    """The class keeps every vertex (no pruning step of Gammell et al., see the module docstring):
+    """The class keeps every vertex (no pruning, unlike OMPL's default; see the module docstring):
     after the solution improves, vertices with |v - start| + |v - goal| > c stay in the tree."""
     name, delta, eta = CASES[1]
     p = get_problem(name)
