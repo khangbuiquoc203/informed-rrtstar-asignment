@@ -213,7 +213,9 @@ def tex_tables(out: Path, summ, tests, psumm, ptests) -> None:
                           "học của đường đi cuối, trung vị của 50 lần chạy. Bộ nhớ: phần bộ nhớ "
                           "thường trú đỉnh (peak RSS) tăng thêm trong lần chạy. Clearance: khoảng "
                           "cách nhỏ nhất từ đường đi tới vật cản. Góc quay: tổng các góc đổi hướng "
-                          "dọc đường đi, dùng để đo độ trơn (0 với đường thẳng).",
+                          "dọc đường đi, dùng để đo độ trơn (0 với đường thẳng). "
+                          "Tứ phân vị (Q1, Q3) của mọi đại lượng được ghi đầy đủ trong "
+                          "\\texttt{reports/experiments/tables/main\\_summary.csv}.",
                   label="tab:quality", size="footnotesize", tabcolsep="5pt", group="rule",
                   note="Nguồn: reports/experiments/tables/main\\_summary.csv.")
     pt = {(t["instance"], t["metric"]): t for t in ptests if t["reference"] == "RRTstar"}
