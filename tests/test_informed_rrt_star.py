@@ -77,3 +77,26 @@ def test_tree_is_not_pruned():
     pts = pl.tree.points
     f = np.linalg.norm(pts - p.start, axis=1) + np.linalg.norm(pts - p.goal, axis=1)
     assert np.sum(f > r.cost) > 0
+
+
+@pytest.mark.parametrize("mode", ["direct", "auto"])
+def test_same_seed_same_result(mode):
+    _, a, _ = _run(InformedRRTStar, CASES[1], 1500, seed=7, mode=mode)
+    _, b, _ = _run(InformedRRTStar, CASES[1], 1500, seed=7, mode=mode)
+    assert a.success and b.success
+    assert np.array_equal(a.path, b.path) and a.cost == b.cost
+    assert (a.n_nodes, a.n_state_checks, a.n_motion_checks) == (b.n_nodes, b.n_state_checks, b.n_motion_checks)
+    assert a.extra["sampler_draws"] == b.extra["sampler_draws"]
+
+
+def test_stop_cost_halts_early():
+    name, delta, eta = CASES[1]
+    p = get_problem(name)
+    full = InformedRRTStar(p, CollisionChecker(p, delta), np.random.default_rng(3), eta=eta).solve(max_samples=2500)
+    assert full.success
+    target = full.cost * 1.05
+    early = InformedRRTStar(
+        p, CollisionChecker(p, delta), np.random.default_rng(3), eta=eta, stop_cost=target
+    ).solve(max_samples=2500)
+    assert early.success and check_result(early, p) == []
+    assert early.cost <= target and early.n_samples < full.n_samples
