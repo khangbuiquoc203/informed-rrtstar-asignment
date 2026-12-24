@@ -2,31 +2,31 @@
 \begin{table}[tbp]
   \centering
   \footnotesize
-  \caption{Ablation A3: Informed RRT\textsuperscript{*} với bốn cách lấy mẫu, 50 lần chạy ghép cặp theo seed mỗi mode, 5000 mẫu; \texttt{uniform} chính là RRT\textsuperscript{*}. Cost/ref: trung vị của chi phí cuối chia cho $c^*$ (C2) hoặc $c_{\min}$ (C3). Rút/mẫu: số lần rút của bộ lấy mẫu cho một mẫu, tính sau lời giải đầu. $t$: trung vị của thời gian chạy. $p$: Wilcoxon ghép cặp hai phía của chi phí cuối so với \texttt{uniform}, hiệu chỉnh Holm trên 12 so sánh của bảng.}
+  \caption{Ablation A3: Informed RRT\textsuperscript{*} với bốn cách lấy mẫu, 50 lần chạy ghép cặp theo seed mỗi mode, 5000 mẫu; \texttt{uniform} chính là RRT\textsuperscript{*}. Cost/ref: trung vị [tứ phân vị] của chi phí cuối chia cho $c^*$ (C2) hoặc $c_{\min}$ (C3). Rút/mẫu: số lần rút của bộ lấy mẫu cho một mẫu, tính sau lời giải đầu. $t$: trung vị của thời gian chạy. $p$: Wilcoxon ghép cặp hai phía của chi phí cuối so với \texttt{uniform}, hiệu chỉnh Holm trên 12 so sánh của bảng.}
   \label{tab:a3}
   \begin{tabular}{llrrrrr}
     \hline
     Instance & Mode & Thành công & Cost/ref & Rút/mẫu & $t$ [s] & $p$ Holm \\
     \hline
-    C2, $\rho = 2$ & \texttt{uniform} & 50/50 & 1{,}0136 & -- & 3{,}067 & -- \\
-     & \texttt{direct} & 50/50 & 1{,}0015 & 1{,}000 & 3{,}399 & $2{,}1 \cdot 10^{-14}$ \\
-     & \texttt{rejection} & 50/50 & 1{,}0015 & 6{,}655 & 5{,}268 & $2{,}1 \cdot 10^{-14}$ \\
-     & \texttt{auto} & 50/50 & 1{,}0014 & 1{,}000 & 4{,}027 & $2{,}1 \cdot 10^{-14}$ \\
+    C2, $\rho = 2$ & \texttt{uniform} & 50/50 & 1{,}0136 [1{,}0099; 1{,}0174] & -- & 3{,}067 & -- \\
+     & \texttt{direct} & 50/50 & 1{,}0015 [1{,}0005; 1{,}0019] & 1{,}000 & 3{,}399 & $2{,}1 \cdot 10^{-14}$ \\
+     & \texttt{rejection} & 50/50 & 1{,}0015 [1{,}0007; 1{,}0023] & 6{,}655 & 5{,}268 & $2{,}1 \cdot 10^{-14}$ \\
+     & \texttt{auto} & 50/50 & 1{,}0014 [1{,}0005; 1{,}0019] & 1{,}000 & 4{,}027 & $2{,}1 \cdot 10^{-14}$ \\
     \hline
-    C2, $\rho = 6$ & \texttt{uniform} & 50/50 & 1{,}3675 & -- & 2{,}784 & -- \\
-     & \texttt{direct} & 50/50 & 1{,}0020 & 1{,}000 & 3{,}260 & $2{,}1 \cdot 10^{-14}$ \\
-     & \texttt{rejection} & 50/50 & 1{,}0022 & 54{,}812 & 14{,}664 & $2{,}1 \cdot 10^{-14}$ \\
-     & \texttt{auto} & 50/50 & 1{,}0020 & 1{,}000 & 3{,}471 & $2{,}1 \cdot 10^{-14}$ \\
+    C2, $\rho = 6$ & \texttt{uniform} & 50/50 & 1{,}3675 [1{,}2151; 1{,}6909] & -- & 2{,}784 & -- \\
+     & \texttt{direct} & 50/50 & 1{,}0020 [1{,}0014; 1{,}0028] & 1{,}000 & 3{,}260 & $2{,}1 \cdot 10^{-14}$ \\
+     & \texttt{rejection} & 50/50 & 1{,}0022 [1{,}0014; 1{,}0031] & 54{,}812 & 14{,}664 & $2{,}1 \cdot 10^{-14}$ \\
+     & \texttt{auto} & 50/50 & 1{,}0020 [1{,}0014; 1{,}0028] & 1{,}000 & 3{,}471 & $2{,}1 \cdot 10^{-14}$ \\
     \hline
-    C3, $d = 3$ & \texttt{uniform} & 50/50 & 1{,}2428 & -- & 3{,}032 & -- \\
-     & \texttt{direct} & 50/50 & 1{,}2222 & 2{,}146 & 3{,}136 & 0{,}078 \\
-     & \texttt{rejection} & 50/50 & 1{,}2313 & 1{,}189 & 2{,}957 & $9{,}9 \cdot 10^{-8}$ \\
-     & \texttt{auto} & 50/50 & 1{,}2228 & 1{,}100 & 2{,}971 & $2{,}7 \cdot 10^{-5}$ \\
+    C3, $d = 3$ & \texttt{uniform} & 50/50 & 1{,}2428 [1{,}2171; 1{,}2711] & -- & 3{,}032 & -- \\
+     & \texttt{direct} & 50/50 & 1{,}2222 [1{,}1778; 1{,}2598] & 2{,}146 & 3{,}136 & 0{,}078 \\
+     & \texttt{rejection} & 50/50 & 1{,}2313 [1{,}1893; 1{,}2542] & 1{,}189 & 2{,}957 & $9{,}9 \cdot 10^{-8}$ \\
+     & \texttt{auto} & 50/50 & 1{,}2228 [1{,}1925; 1{,}2541] & 1{,}100 & 2{,}971 & $2{,}7 \cdot 10^{-5}$ \\
     \hline
-    C3, $d = 4$ & \texttt{uniform} & 46/50 & 1{,}9033 & -- & 2{,}242 & -- \\
-     & \texttt{direct} & 46/50 & 1{,}8740 & 17{,}668 & 4{,}591 & 1 \\
-     & \texttt{rejection} & 46/50 & 1{,}9033 & 1{,}000 & 2{,}708 & 1 \\
-     & \texttt{auto} & 46/50 & 1{,}9033 & 1{,}000 & 2{,}559 & 1 \\
+    C3, $d = 4$ & \texttt{uniform} & 46/50 & 1{,}9033 [1{,}7384; 2{,}1120] & -- & 2{,}242 & -- \\
+     & \texttt{direct} & 46/50 & 1{,}8740 [1{,}7704; 2{,}0913] & 17{,}668 & 4{,}591 & 1 \\
+     & \texttt{rejection} & 46/50 & 1{,}9033 [1{,}7384; 2{,}1120] & 1{,}000 & 2{,}708 & 1 \\
+     & \texttt{auto} & 46/50 & 1{,}9033 [1{,}7384; 2{,}1120] & 1{,}000 & 2{,}559 & 1 \\
     \hline
   \end{tabular}
 \end{table}

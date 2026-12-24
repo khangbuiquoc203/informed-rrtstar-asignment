@@ -21,6 +21,9 @@ from _summary import Part, md_table
 
 from sbp import config
 from sbp.analysis import tables as T
+from sbp.analysis.stats import median_iqr
+from sbp.env.cstar import closed_form_cstar
+from sbp.env.generators import get_problem
 
 P = Part("ablation_sampling", "`scripts/ablation_sampling.py`")
 INFORMED = ("direct", "rejection", "auto")
@@ -58,8 +61,13 @@ def identical_to_uniform(runs: list[dict], name: str, mode: str) -> int:
     return int(np.sum(final_costs(runs, name, mode) == final_costs(runs, name, "uniform")))
 
 
-def tex_table(summary: list[dict]) -> str:
+def tex_table(summary: list[dict], runs: list[dict] | None = None) -> str:
     """Table A3: one block per instance, its name printed once."""
+    refs = {}
+    if runs is not None:
+        for name in S.INSTANCES:
+            prob = get_problem(name)
+            refs[name] = prob.c_min if name.startswith("C3") else closed_form_cstar(prob)
     lines, last = [], None
     for r in summary:
         first = T.tex_instance(r["instance"]) if r["instance"] != last else ""
@@ -67,9 +75,14 @@ def tex_table(summary: list[dict]) -> str:
             lines.append(r"    \hline")
         last = r["instance"]
         draws, p = r["draws_per_informed_sample"], r["p_holm_vs_uniform"]
+        cost_cell = T.vn(float(r["ratio_median"]), ".4f")
+        if runs is not None:
+            ratios = final_costs(runs, r["instance"], r["mode"]) / refs[r["instance"]]
+            _, q1, q3 = median_iqr(ratios)
+            cost_cell = f"{cost_cell} [{T.vn(q1, '.4f')}; {T.vn(q3, '.4f')}]"
         lines.append("    " + " & ".join([
             first, rf"\texttt{{{r['mode']}}}", f"{r['success']}/{r['runs']}",
-            T.vn(float(r["ratio_median"]), ".4f"), T.vn(float(draws), ".3f") if draws else "--",
+            cost_cell, T.vn(float(draws), ".3f") if draws else "--",
             T.vn(float(r["time_median_s"]), ".3f"), T.pval(float(p)) if p else "--"]) + r" \\")
     body = "\n".join(lines)
     n_tests = sum(bool(r["p_holm_vs_uniform"]) for r in summary)
@@ -77,7 +90,7 @@ def tex_table(summary: list[dict]) -> str:
 \begin{{table}}[tbp]
   \centering
   \footnotesize
-  \caption{{Ablation A3: Informed RRT\textsuperscript{{*}} với bốn cách lấy mẫu, {S.RUNS} lần chạy ghép cặp theo seed mỗi mode, {S.CHECKPOINTS[-1]} mẫu; \texttt{{uniform}} chính là RRT\textsuperscript{{*}}. Cost/ref: trung vị của chi phí cuối chia cho $c^*$ (C2) hoặc $c_{{\min}}$ (C3). Rút/mẫu: số lần rút của bộ lấy mẫu cho một mẫu, tính sau lời giải đầu. $t$: trung vị của thời gian chạy. $p$: Wilcoxon ghép cặp hai phía của chi phí cuối so với \texttt{{uniform}}, hiệu chỉnh Holm trên {n_tests} so sánh của bảng.}}
+  \caption{{Ablation A3: Informed RRT\textsuperscript{{*}} với bốn cách lấy mẫu, {S.RUNS} lần chạy ghép cặp theo seed mỗi mode, {S.CHECKPOINTS[-1]} mẫu; \texttt{{uniform}} chính là RRT\textsuperscript{{*}}. Cost/ref: trung vị [tứ phân vị] của chi phí cuối chia cho $c^*$ (C2) hoặc $c_{{\min}}$ (C3). Rút/mẫu: số lần rút của bộ lấy mẫu cho một mẫu, tính sau lời giải đầu. $t$: trung vị của thời gian chạy. $p$: Wilcoxon ghép cặp hai phía của chi phí cuối so với \texttt{{uniform}}, hiệu chỉnh Holm trên {n_tests} so sánh của bảng.}}
   \label{{tab:a3}}
   \begin{{tabular}}{{llrrrrr}}
     \hline
@@ -144,7 +157,7 @@ def macros(summary: list[dict], g1: list[dict], runs: list[dict]) -> str:
 def write_tex(out: Path) -> None:
     """Table A3 and ablation_sampling_macros.tex from the committed CSVs."""
     runs, summary = P.read("runs.csv"), P.read("summary.csv")
-    for name, text in (("tabA3_sampling.tex", tex_table(summary)),
+    for name, text in (("tabA3_sampling.tex", tex_table(summary, runs)),
                        ("ablation_sampling_macros.tex", macros(summary, g1_tests(runs), runs))):
         (out / name).write_text(text, encoding="utf-8", newline="\n")
 
