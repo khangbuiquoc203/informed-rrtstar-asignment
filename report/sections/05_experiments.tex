@@ -7,7 +7,7 @@
 \subsection{Giao thức}
 \label{sec:protocol}
 
-\paragraph{Thí nghiệm chính.} Một instance báo cáo cho mỗi lớp môi trường (C1 khe 3\%, C2 tỷ lệ độ rộng 4, C3 với $d = 3$ và $d = 4$; seed 100, tách khỏi seed 0--9 dùng để chỉnh tham số). Năm planner: RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} của nhóm, RRT-Connect, RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} của OMPL~\cite{sucan2012ompl}. Mọi planner tối ưu có cùng ngân sách 10\,000 mẫu và cùng tầm lái $\eta$ (5 ở 2-D, 10 ở C3); RRT-Connect dừng ở lời giải đầu nên nhận 10\,s. Mỗi planner chạy 50 lần mỗi instance (\texttt{configs/main.yaml}).
+\paragraph{Thí nghiệm chính.} Một instance báo cáo cho mỗi lớp môi trường (C1 khe 3\%, C2 tỷ lệ độ rộng 4, C3 với $d = 3$ và $d = 4$; seed 100, tách khỏi seed 0--9 dùng để chỉnh tham số). Năm planner: RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} của nhóm, RRT-Connect, RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} của OMPL~\cite{sucan2012ompl}. Mọi planner tối ưu có cùng ngân sách 10\,000 mẫu và cùng tầm lái $\eta$ (5 ở 2-D, 10 ở C3); RRT-Connect dừng ở lời giải đầu nên nhận 10\,s. Mỗi planner chạy 50 lần mỗi instance (\path{configs/main.yaml}).
 
 \paragraph{Vì sao dùng bộ bài toán riêng.} Đề gợi ý OMPL và Planner Arena, MotionBenchMaker, và cho dùng bộ bài toán khác nếu nêu lý do. Nhóm dùng OMPL làm baseline nhưng tự dựng ba lớp C1--C3, vì ba lý do. (i)~Yêu cầu tối thiểu là $\mathbb{R}^2$--$\mathbb{R}^4$, còn các bài toán của MotionBenchMaker là tay máy từ 7 bậc tự do, cần mô hình động học của robot và kiểm tra va chạm trên lưới tam giác. (ii)~Bộ kiểm tra va chạm là phần lõi nhóm tự viết, và mọi planner, kể cả OMPL, phải đi qua cùng bộ kiểm tra đó để số check so sánh được; bộ kiểm tra của nhóm làm việc với hộp trong $\mathbb{R}^d$, không với lưới tam giác. (iii)~Optimality gap cần giá trị tối ưu hoặc một cận dưới: trên C1, C2 nhóm có $c^*$ chính xác (Mục~\ref{sec:problem}), trên C3 có cận dưới $c_{\min}$, còn các bài toán của MotionBenchMaker không đi kèm giá trị tối ưu. Vì runner cần ghi những đại lượng riêng này (số check qua bộ kiểm tra chung, cost tham chiếu, seed ghép cặp), nhóm ghi kết quả ra JSONL và sinh bảng, hình bằng script thay vì dùng Planner Arena.
 
@@ -21,7 +21,7 @@
 
 \input{tables/tab2_main}
 
-Bảng~\ref{tab:main}, Hình~\ref{fig:cost-time} và~\ref{fig:success} tóm tắt kết quả; bảng đầy đủ (số mẫu, bộ nhớ, tổng số check, cỡ hiệu ứng) ở \texttt{reports/experiments/summary.md}.
+Bảng~\ref{tab:main}, Hình~\ref{fig:cost-time} và~\ref{fig:success} tóm tắt kết quả; bảng đầy đủ (số mẫu, bộ nhớ, tổng số check, cỡ hiệu ứng) ở \path{reports/experiments/summary.md}.
 
 \begin{itemize}
   \item \textbf{Mọi planner đều thành công} ở cả 50 lần chạy trên mọi instance (cột ``Thành công'' của Bảng~\ref{tab:main}).
@@ -31,16 +31,16 @@ Bảng~\ref{tab:main}, Hình~\ref{fig:cost-time} và~\ref{fig:success} tóm tắ
   \item \textbf{Lời giải đầu.} RRT\textsuperscript{*} của nhóm cần nhiều check hơn OMPL để có lời giải đầu (\cfirstRsCOne{} so với \cfirstORsCOne{} trên C1, \cfirstRsCFour{} so với \cfirstORsCFour{} trên C3 $d = 4$), chủ yếu do goal bias của OMPL: ở $d = 4$ quả cầu đích bán kính 10 chiếm phần rất nhỏ của bản đồ, nên lấy mẫu đều thuần túy cần lâu hơn để có một đỉnh trong đó.
 \end{itemize}
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=\linewidth]{../reports/experiments/figures/fig2_cost_time.pdf}
+  \includegraphics[width=\linewidth]{reports/experiments/figures/fig2_cost_time.pdf}
   \caption{Cost/ref theo thời gian: trung vị (đường) và IQR (dải) của 50 lần chạy. Đường trung vị bắt đầu khi quá nửa số lần chạy đã có lời giải. Thời gian của OMPL gồm callback Python của bộ kiểm tra va chạm.}
   \label{fig:cost-time}
 \end{figure}
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=\linewidth]{../reports/experiments/figures/fig3_success_time.pdf}
+  \includegraphics[width=\linewidth]{reports/experiments/figures/fig3_success_time.pdf}
   \caption{Tỷ lệ lần chạy đã có lời giải theo thời gian (50 lần chạy mỗi planner).}
   \label{fig:success}
 \end{figure}
@@ -48,14 +48,14 @@ Bảng~\ref{tab:main}, Hình~\ref{fig:cost-time} và~\ref{fig:success} tóm tắ
 \subsection{Tái hiện bài báo Informed RRT\textsuperscript{*}}
 \label{sec:paper}
 
-Bài báo~\cite{gammell2014informed} (mục VI, 100 lần chạy mỗi điểm) đo thời gian trung vị tới một mục tiêu cost trên hai bài toán đơn giản. Hình~8 của bài báo thay đổi độ rộng bản đồ ở bài toán 5(a), mục tiêu là cost không quá 2\% trên tối ưu, tức $c \le 1{,}02\,c^*$; Hình~9 thay đổi dung sai đó trên cùng bài toán; Hình~10 thay đổi tỷ lệ khe ở bài toán 5(b), mục tiêu là một đường rẻ hơn đường vòng qua vật cản. Nhóm lặp lại ba thí nghiệm với RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} của mình: độ rộng bản đồ trên C2 với tỷ lệ 1--6, dung sai từ 3\% xuống 1\% trên C2 tỷ lệ 2, và tỷ lệ khe trên C1 với khe 5\%--2\%. Vì C1 không có đường vòng (Mục~\ref{sec:problem}), mục tiêu của Hình~10 không có nghĩa ở đây; nhóm dùng cùng mục tiêu $c \le 1{,}02\,c^*$ như Hình~8, nên thí nghiệm khe đo thời gian lọt qua khe và cải thiện tới 2\%, chứ không đo thời gian tìm ra lối qua khe. Planner dừng ngay khi đạt mục tiêu, tối đa 15\,000 mẫu, 50 lần chạy cặp mỗi instance (\texttt{configs/paper\_repro.yaml}).
+Bài báo~\cite{gammell2014informed} (mục VI, 100 lần chạy mỗi điểm) đo thời gian trung vị tới một mục tiêu cost trên hai bài toán đơn giản. Hình~8 của bài báo thay đổi độ rộng bản đồ ở bài toán 5(a), mục tiêu là cost không quá 2\% trên tối ưu, tức $c \le 1{,}02\,c^*$; Hình~9 thay đổi dung sai đó trên cùng bài toán; Hình~10 thay đổi tỷ lệ khe ở bài toán 5(b), mục tiêu là một đường rẻ hơn đường vòng qua vật cản. Nhóm lặp lại ba thí nghiệm với RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} của mình: độ rộng bản đồ trên C2 với tỷ lệ 1--6, dung sai từ 3\% xuống 1\% trên C2 tỷ lệ 2, và tỷ lệ khe trên C1 với khe 5\%--2\%. Vì C1 không có đường vòng (Mục~\ref{sec:problem}), mục tiêu của Hình~10 không có nghĩa ở đây; nhóm dùng cùng mục tiêu $c \le 1{,}02\,c^*$ như Hình~8, nên thí nghiệm khe đo thời gian lọt qua khe và cải thiện tới 2\%, chứ không đo thời gian tìm ra lối qua khe. Planner dừng ngay khi đạt mục tiêu, tối đa 15\,000 mẫu, 50 lần chạy cặp mỗi instance (\path{configs/paper_repro.yaml}).
 
 \input{tables/tab4_paper}
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=0.49\linewidth]{../reports/experiments/figures/fig6_width_time.pdf}\hfill
-  \includegraphics[width=0.49\linewidth]{../reports/experiments/figures/fig7_gap_time.pdf}
+  \includegraphics[width=0.49\linewidth]{reports/experiments/figures/fig6_width_time.pdf}\hfill
+  \includegraphics[width=0.49\linewidth]{reports/experiments/figures/fig7_gap_time.pdf}
   \caption{Thời gian tới $c \le 1{,}02\,c^*$: theo độ rộng bản đồ trên C2 (trái, so với Hình~8 của~\cite{gammell2014informed}) và theo độ cao khe trên C1 (phải; Hình~10 của bài báo đo một mục tiêu khác, xem văn bản). Trung vị và khoảng tin cậy 95\% chính xác của 50 lần chạy; mũi tên: cận trên của khoảng tin cậy là $\infty$ (quá nhiều lần chạy chưa đạt trong 15\,000 mẫu).}
   \label{fig:paper}
 \end{figure}
@@ -65,13 +65,13 @@ Kết luận định tính của bài báo lặp lại được (Bảng~\ref{tab
   \item \textbf{Độ rộng bản đồ (C2).} Thời gian tới mục tiêu của Informed RRT\textsuperscript{*} gần như không đổi theo độ rộng: \pttInfWOne{}\,s ở tỷ lệ 1 và \pttInfWSix{}\,s ở tỷ lệ 6 (số mẫu \ptsInfWOne{} và \ptsInfWSix). Thời gian của RRT\textsuperscript{*} tăng nhanh: \pttRsWOne{}\,s ở tỷ lệ 1, \pttRsWFour{}\,s ở tỷ lệ 4, và ở tỷ lệ 5, 6 chỉ \preachRsWFive{} và \preachRsWSix{} lần chạy đạt mục tiêu trong 15\,000 mẫu. Lý do: sau lời giải đầu, RRT\textsuperscript{*} vẫn rải mẫu trên cả bản đồ, mà phần bản đồ có thể cải thiện lời giải co lại tỷ lệ nghịch với diện tích bản đồ; Informed RRT\textsuperscript{*} chỉ lấy mẫu trong phần đó.
   \item \textbf{Độ cao khe (C1).} Informed RRT\textsuperscript{*} tới mục tiêu nhanh hơn ở mọi độ cao khe (\pttInfGFive{}\,s so với \pttRsGFive{}\,s ở khe 5\%, \pttInfGTwo{}\,s so với \pttRsGTwo{}\,s ở khe 2\%). Trong khoảng khe 5\%--2\% thời gian của cả hai thay đổi ít (với RRT\textsuperscript{*} không đơn điệu): ở các khe này lời giải đầu đến sớm (trung vị \tfirstRsCOne{}\,s ở khe 3\% trong thí nghiệm chính), nên phần lớn thời gian là cải thiện lời giải sau khi đã qua khe, chứ không phải tìm khe.
   \item \textbf{Độ chặt mục tiêu (C2 tỷ lệ 2, Hình~\ref{fig:tolerance}).} Khi mục tiêu chặt dần từ 3\% xuống 1\%, thời gian của RRT\textsuperscript{*} tăng từ \tolRsThree{}\,s lên \tolRsOne{}\,s, của Informed RRT\textsuperscript{*} từ \tolInfThree{}\,s lên \tolInfOne{}\,s.
-  \item Mọi so sánh thời gian tới mục tiêu giữa hai planner đều có ý nghĩa sau hiệu chỉnh Holm (lớn nhất là $p$ \pptWOne{} ở C2 tỷ lệ 1; \texttt{paper\_tests.csv}).
+  \item Mọi so sánh thời gian tới mục tiêu giữa hai planner đều có ý nghĩa sau hiệu chỉnh Holm (lớn nhất là $p$ \pptWOne{} ở C2 tỷ lệ 1; \path{paper_tests.csv}).
 \end{itemize}
 Khác biệt với bài báo: mã Python thay vì C++, 50 thay vì 100 lần chạy, trần 15\,000 mẫu, C1 không có đường vòng nên thí nghiệm khe dùng mục tiêu $1{,}02\,c^*$ thay cho mục tiêu của Hình~10, và Informed RRT\textsuperscript{*} của nhóm không tỉa cây (Mục~\ref{sec:alg-informed}); vì vậy nhóm so sánh xu hướng và số mẫu, không so giá trị tuyệt đối của thời gian.
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=0.6\linewidth]{../reports/experiments/figures/fig9_tolerance_time.pdf}
+  \includegraphics[width=0.6\linewidth]{reports/experiments/figures/fig9_tolerance_time.pdf}
   \caption{Thời gian tới mục tiêu theo độ chặt của mục tiêu trên C2 tỷ lệ 2 (so với Hình~9 của~\cite{gammell2014informed}).}
   \label{fig:tolerance}
 \end{figure}
@@ -79,16 +79,16 @@ Khác biệt với bài báo: mã Python thay vì C++, 50 thay vì 100 lần ch�
 \subsection{Ablation A4: bước kiểm tra $\delta$ và ngân sách}
 \label{sec:a4}
 
-Bước $\delta$ của bộ kiểm tra chuyển động là tham số dùng chung duy nhất mà kết quả phụ thuộc trực tiếp. Ablation A4 chạy RRT\textsuperscript{*} với năm giá trị $\delta$ mỗi instance, từ một nửa giá trị mặc định tới bề dày vật cản mỏng nhất, 30 lần chạy cặp, 5\,000 mẫu (\texttt{scripts/ablation\_delta.py}, Hình~\ref{fig:a4}). \begin{itemize}
+Bước $\delta$ của bộ kiểm tra chuyển động là tham số dùng chung duy nhất mà kết quả phụ thuộc trực tiếp. Ablation A4 chạy RRT\textsuperscript{*} với năm giá trị $\delta$ mỗi instance, từ một nửa giá trị mặc định tới bề dày vật cản mỏng nhất, 30 lần chạy cặp, 5\,000 mẫu (\path{scripts/ablation_delta.py}, Hình~\ref{fig:a4}). \begin{itemize}
   \item \textbf{Chi phí.} Số state check giảm theo $\delta$ với hệ số góc log--log $\DeltaSlopeCOne$ (C1), $\DeltaSlopeCTwo$ (C2), $\DeltaSlopeCThree$ (C3): trên C1 từ \DeltaChecksMinCOne{} check ở $\delta = 0{,}25$ xuống \DeltaChecksMaxCOne{} ở $\delta = \DeltaMaxCOne$. Hệ số không đạt $-1$ vì một cạnh dài $L$ tốn $\max(1, \lceil L/\delta \rceil)$ check: phép làm tròn lên và các cạnh ngắn hơn $\delta$ không giảm tỷ lệ với $\delta$.
   \item \textbf{Chất lượng.} Cost sau 5\,000 mẫu gần như không đổi theo $\delta$; khác biệt so với $\delta$ mặc định chỉ có ý nghĩa ở $\delta$ lớn nhất trên C1 (\DeltaRatioMaxCOne{} so với \DeltaRatioDefCOne{} lần $c^*$, $p$ Holm \DeltaPMaxCOne) và C3 (\DeltaRatioMaxCThree{} so với \DeltaRatioDefCThree{} lần $c_{\min}$, $p$ \DeltaPMaxCThree), theo hướng cost \emph{nhỏ hơn}: $\delta$ lớn cho phép cắt góc sâu hơn.
   \item \textbf{Tính đúng.} Số đường đi cắt vào một hộp (theo phép kiểm tra chính xác) tăng theo $\delta$ (trên C1: \DeltaCutDefCOne{}/30 ở $\delta$ mặc định, \DeltaCutMaxCOne{}/30 ở $\delta = \DeltaMaxCOne$), nhưng điểm sâu nhất của mọi đường đi trong một hộp chỉ là $\DeltaDepthMax\,\delta$, dưới cận $\delta/2$ của bộ kiểm tra (Mục~\ref{sec:problem}). Không đường nào xuyên qua vật cản.
 \end{itemize}
 Kết luận của Mục~\ref{sec:experiments} vì vậy không phụ thuộc vào lựa chọn $\delta$ trong khoảng đã thử; $\delta$ mặc định đổi khoảng gấp 4--5 lần số check lấy độ sâu cắt góc nhỏ hơn.
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=\linewidth]{../reports/ablation_delta/figures/figA4_delta.pdf}
+  \includegraphics[width=\linewidth]{reports/ablation_delta/figures/figA4_delta.pdf}
   \caption{Ablation A4: số state check (trái), cost/ref sau 5\,000 mẫu (giữa) và độ sâu lớn nhất của đường đi trong một hộp chia cho $\delta$ (phải; đường chấm: cận $\delta/2$ của bộ kiểm tra) theo $\delta$.}
   \label{fig:a4}
 \end{figure}

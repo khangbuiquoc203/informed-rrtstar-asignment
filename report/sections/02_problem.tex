@@ -61,7 +61,7 @@ Số ô vẫn tăng theo hàm mũ của $d$, và cách làm này cần biết t�
 
 \subsection{Bộ kiểm tra va chạm}
 
-Cạnh $[a, b]$ được kiểm tại $k = \max(1, \lceil \lVert b - a \rVert / \delta \rceil)$ điểm cách đều, gồm cả $b$, và dừng ở điểm va chạm đầu tiên. Mỗi điểm được đánh giá tính là một state check. Phép kiểm tra rời rạc này có hai tính chất~(chứng minh trong \texttt{reports/core\_env/theory.md}):
+Cạnh $[a, b]$ được kiểm tại $k = \max(1, \lceil \lVert b - a \rVert / \delta \rceil)$ điểm cách đều, gồm cả $b$, và dừng ở điểm va chạm đầu tiên. Mỗi điểm được đánh giá tính là một state check. Phép kiểm tra rời rạc này có hai tính chất~(chứng minh trong \path{reports/core_env/theory.md}):
 \begin{itemize}
   \item Cạnh nằm trọn trong $X_{\mathrm{free}}$ không bao giờ bị từ chối.
   \item Cạnh được chấp nhận chỉ có thể cắt vào vật cản theo dây cung ngắn hơn $\delta$, sâu không quá $\delta/2$. Khi mọi vật cản dày ít nhất $\delta$, đường đi không thể xuyên qua bề dày của vật cản, nhưng vẫn có thể cắt góc.
@@ -70,16 +70,16 @@ Vì có thể cắt góc, chi phí đo được có thể nhỏ hơn $c^*$ một
 
 \subsection{Môi trường thí nghiệm}
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=\linewidth]{../reports/envs/figures/envs.pdf}
+  \includegraphics[width=\linewidth]{reports/envs/figures/envs.pdf}
   \caption{Các lớp môi trường thí nghiệm.}
   \label{fig:envs}
 \end{figure}
 
 Bảng~\ref{tab:envs} và Hình~\ref{fig:envs} mô tả ba lớp bài toán. C2 dựng theo bài toán ở Hình~5(a) của bài báo Informed RRT\textsuperscript{*}~\cite{gammell2014informed}: một hộp có bề rộng ngẫu nhiên nằm giữa start và goal, và bản đồ rộng dần trong khi khoảng cách start--goal giữ nguyên. C1 lấy ý khe hẹp của Hình~5(b) nhưng khác ở một điểm: tường chắn kín chiều cao bản đồ, nên khe là lối đi duy nhất. Ở bài báo vật cản có thể đi vòng, và câu hỏi là bao lâu thì tìm được đường qua khe rẻ hơn đường vòng; ở C1 mọi lời giải đều qua khe, nên độ khó chỉ còn nằm ở việc lọt qua khe hẹp. C3 đo ảnh hưởng của số chiều. Bản đồ mê cung chỉ dùng để minh họa trường hợp lấy mẫu trong ellipsoid không có lợi.
 
-\begin{table}[t]
+\begin{table}[tbp]
   \centering
   \caption{Tham số các lớp môi trường. $\delta$ là bước kiểm tra cạnh.}
   \label{tab:envs}
@@ -107,4 +107,4 @@ Trên C1 và C2, $c^*$ có công thức đóng. Với C1, gọi $e$ là khoảng
 Trên C3 không tính được $c^*$ chính xác, nên nhóm so với $c_{\min}$; theo Hệ quả~\ref{cor:gap}, đó là cận trên của gap thật.
 
 \paragraph{Tính khả thi của C3.}
-Hộp ngẫu nhiên có thể chặn mọi đường. Lọc instance bằng một planner sẽ thiên vị planner đó, nên mỗi seed C3 được chứng nhận khả thi bằng một thuật toán tất định, độc lập với mọi planner: tìm đường trên lưới rồi kiểm từng đoạn bằng phép giao đoạn--hộp chính xác. Mọi seed được dùng đều có chứng chỉ (\texttt{reports/envs/tables/c3\_certificates.csv}).
+Hộp ngẫu nhiên có thể chặn mọi đường. Lọc instance bằng một planner sẽ thiên vị planner đó, nên mỗi seed C3 được chứng nhận khả thi bằng một thuật toán tất định, độc lập với mọi planner: tìm đường trên lưới rồi kiểm từng đoạn bằng phép giao đoạn--hộp chính xác. Mọi seed được dùng đều có chứng chỉ (\path{reports/envs/tables/c3_certificates.csv}).

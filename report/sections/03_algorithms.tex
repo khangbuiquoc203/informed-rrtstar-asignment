@@ -55,7 +55,7 @@ Cây lưu trong bốn mảng song song (điểm, chỉ số cha, độ dài cạ
   \item mọi cạnh của cây và mọi cạnh tới đích đã qua \textsc{MotionValid};
   \item $c_{\mathrm{best}}$ không tăng; mỗi lần nó giảm, một dòng $(t, n_{\mathrm{mẫu}}, n_{\mathrm{check}}, c_{\mathrm{best}})$ được ghi vào trace.
 \end{itemize}
-Các bất biến này được kiểm bằng \texttt{Tree.check\_invariants} và \texttt{check\_result} trong unit test (\texttt{tests/test\_tree.py}, \texttt{tests/test\_rrt\_star.py}).
+Các bất biến này được kiểm bằng \path{Tree.check_invariants} và \path{check_result} trong unit test (\path{tests/test_tree.py}, \path{tests/test_rrt_star.py}).
 
 \paragraph{Điều kiện dừng.} Hết ngân sách số mẫu hoặc thời gian; tùy chọn dừng sớm khi $c_{\mathrm{best}} \le c_{\mathrm{stop}}$ (dùng cho thí nghiệm thời gian tới mục tiêu ở Mục~\ref{sec:experiments}).
 

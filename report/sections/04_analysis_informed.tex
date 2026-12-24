@@ -47,9 +47,9 @@ Từ đó có ba hệ quả:
 \paragraph{Kiểm chứng.}
 Hình~\ref{fig:prob} so công thức với Monte Carlo, $10^6$ mẫu mỗi ô, $d$ từ 2 tới 8 và $c / c_{\min} \in \{1{,}05;\ 1{,}2;\ 1{,}5\}$. Hai thiết lập có $E(c) \subset X$ gồm 42 ô, và cả 42 ô đều qua kiểm định nhị thức chính xác hai phía, hiệu chỉnh Bonferroni theo từng thiết lập. Các ô có xác suất rất nhỏ chỉ có vài lần trúng (ở $d = 8$, $c / c_{\min} = 1{,}05$ là 3 lần), nên kiểm định ở đó hợp lệ nhưng ít nhạy.
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=\linewidth]{../reports/informed_probability/figures/fig5_informed_probability.pdf}
+  \includegraphics[width=\linewidth]{reports/informed_probability/figures/fig5_informed_probability.pdf}
   \caption{Xác suất một mẫu đều rơi vào tập informed theo số chiều: công thức ở Mệnh đề~\ref{prop:eq3} và Monte Carlo.}
   \label{fig:prob}
 \end{figure}
@@ -75,9 +75,9 @@ Ablation A3 chạy Informed RRT\textsuperscript{*} với bốn mode của sample
 
 \input{tables/tabA3_sampling}
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=\linewidth]{../reports/ablation_sampling/figures/ablation_sampling.pdf}
+  \includegraphics[width=\linewidth]{reports/ablation_sampling/figures/ablation_sampling.pdf}
   \caption{Ablation A3: trung vị cost/ref theo số mẫu của bốn mode, \AThreeRuns{} lần chạy mỗi instance và mode. ref $= c^*$ trên C2 và $c_{\min}$ trên C3.}
   \label{fig:a3}
 \end{figure}
