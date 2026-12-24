@@ -165,7 +165,7 @@ def plot(rows: list[dict], path) -> None:
     axes[1].set(xscale="log", xlabel="số mẫu $n$", ylabel="µs mỗi vòng lặp",
                 title="(b) thời gian mỗi vòng lặp")
     axes[2].set(xlabel=r"$\log n$", ylabel=r"$|X_{\mathrm{near}}|$ mỗi vòng lặp",
-                title="(c) số đỉnh lân cận")
+                title="(c) số láng giềng")
     axes[1].set_ylim(bottom=0)
     axes[2].set_ylim(bottom=0)
     F.comma(axes[1], "y")

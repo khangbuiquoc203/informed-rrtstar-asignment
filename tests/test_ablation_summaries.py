@@ -98,7 +98,7 @@ def test_tex_table_escapes_and_fills_empty_cells():
     uniform = [line for line in tex.splitlines() if r"\texttt{uniform}" in line and "&" in line]
     assert all(line.count("--") == 2 for line in uniform)            # no draws, no p-value
     direct = [line for line in tex.splitlines() if r"\texttt{direct}" in line][0]
-    assert r"& 1{,}0000 & 2{,}000 & 1{,}000 & $10^{-9}$ \\" in direct
+    assert r"& 1{,}0000 & 2{,}000 & 1{,}000 & $1{,}0 \cdot 10^{-9}$ \\" in direct
     cells = [c for line in tex.splitlines() if "&" in line for c in line.split("&")[2:]]
     assert not any("." in c or "e-" in c for c in cells)            # decimal comma, as the text
 

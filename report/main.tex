@@ -126,6 +126,11 @@
 \input{tables/kdtree_macros}
 \input{tables/prob_macros}
 
+% A page never ends between a lead-in line and the list it introduces.
+\makeatletter
+\@beginparpenalty=10000
+\makeatother
+
 \begin{document}
 
 % ---------------------------------------------------------------- trang bìa
@@ -210,6 +215,7 @@ KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH
 \bibliography{refs}
 \endgroup
 
+\newpage
 \appendix
 \input{sections/08_appendix}
 

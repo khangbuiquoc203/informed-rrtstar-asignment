@@ -125,7 +125,7 @@ def plot(summary: list[dict], path) -> None:
             ("e = 1/(2d)", F.GOLD, "s", r"$e = 1/(2d)$"),
             ("e = 1/(d+1)", F.GREEN, "s", r"$e = 1/(d+1)$"),
             ("e = 2/d", F.PINK, "s", r"$e = 2/d$"),
-            ("k-nearest", F.AQUA, "^", r"$k$ lân cận gần nhất"),
+            ("k-nearest", F.AQUA, "^", r"$k$ láng giềng gần nhất"),
             ("RRT (no rewire)", F.ORANGE, "D", "RRT")):
         style[c] = {"color": col, "ls": "--", "marker": marker, "label": text}
     fig, axes = F.figure(1, len(INSTANCES), height=3.0)

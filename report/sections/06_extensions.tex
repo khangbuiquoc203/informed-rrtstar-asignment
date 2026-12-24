@@ -49,7 +49,7 @@ Bảng~\ref{tab:fcit-rrtstar} đặt FCITLite cạnh hai planner của thí nghi
 
 \begin{itemize}
   \item Trên C3, FCITLite dùng số check cùng cỡ với RRT\textsuperscript{*} (\FcitChecksCThree{} so với \checksRsCThree{} ở $d = 3$, \FcitChecksCFour{} so với \checksRsCFour{} ở $d = 4$) nhưng cho chi phí nhỏ hơn có ý nghĩa: \FcitRatioCThree{} so với \ratioRsCThree{} lần $c_{\min}$ ở $d = 3$, và \FcitRatioCFour{} so với \ratioRsCFour{} ở $d = 4$. Nó cũng tốt hơn Informed RRT\textsuperscript{*} ở cả hai.
-  \item Trên C1 thì ngược lại. FCITLite tốn gấp \FcitMoreChecksvsRsCOne{} lần số check của RRT\textsuperscript{*} mà chi phí không khác có ý nghĩa ($p$ Holm \FcitPvsRsCOne), và kém Informed RRT\textsuperscript{*} ($p$ \FcitPvsInfCOne).
+  \item Trên C1 thì ngược lại. FCITLite tốn gấp \FcitMoreChecksvsRsCOne{} lần số check của RRT\textsuperscript{*} mà chi phí không khác có ý nghĩa ($p$ Holm $=$ \FcitPvsRsCOne), và kém Informed RRT\textsuperscript{*} ($p =$ \FcitPvsInfCOne).
 \end{itemize}
 Cách giải thích hợp lý nhất là hình học của hai lớp bài toán. Trên C3, đường tốt gồm ít đoạn dài, và đồ thị đầy đủ thử được các cạnh dài ngay, còn RRT\textsuperscript{*} chỉ nối trong bán kính $\eta = 10$. Trên C1, phần lớn cạnh nối hai nửa bản đồ bị tường chặn, nên mỗi lần tìm phải kiểm rất nhiều cạnh trước khi gặp cạnh lọt qua khe. So sánh này gắn với $\eta$ của thí nghiệm chính: RRT\textsuperscript{*} với $\eta$ lớn hơn có thể thu hẹp khoảng cách trên C3 (Mục~\ref{sec:main-results}).
 

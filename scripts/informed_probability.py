@@ -229,8 +229,8 @@ def plot(rows: list[dict], figures: Path) -> None:
         ax.set_xlabel("số chiều $d$")
         ax.set_xticks(list(DIMS))
     ax_a.set_ylabel(r"xác suất mẫu đều rơi vào $E(c)$")
-    ax_a.set_title(r"(a) $E(c) \subset \mathcal{X}$: công thức là đẳng thức")
-    ax_b.set_title(r"(b) $E(c)$ tràn khỏi $\mathcal{X}$: chỉ là cận trên")
+    ax_a.set_title(r"(a) $E(c) \subset X$: công thức là đẳng thức")
+    ax_b.set_title(r"(b) $E(c)$ tràn khỏi $X$: chỉ là cận trên")
     top = max(x["p_eq3"] for x in rows if x["setting"] == "S3") * 1.5
     ax_b.axhspan(1.0, top, color="#ececec", zorder=0, lw=0)
     ax_b.set_ylim(top=top)
