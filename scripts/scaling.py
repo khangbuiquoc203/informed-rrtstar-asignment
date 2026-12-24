@@ -194,7 +194,10 @@ def build_summary() -> None:
     regimes = "\n".join(lines)
     codes = {"C1 d=2 kd-tree": "COne", "C3 d=3 kd-tree": "CThree", "C3 d=4 kd-tree": "CFour",
              "C1 d=2 brute force": "Brute"}
-    mac = {"ScalingRuns": str(f[0]["runs"]), "ProfileN": str(prof[0]["n"])}
+    mac = {"ScalingRuns": str(f[0]["runs"]), "ProfileN": str(prof[0]["n"]),
+           # machine of Fig. 2 and of the profile (times depend on it, counters do not)
+           "ScalingCPU": str(info["cpu"]).replace("_", r"\_"), "ScalingCores": str(info["cpu_count"]),
+           "ScalingPython": str(info["python"]), "ScalingWorkers": str(info["workers"])}
     for r in f:
         c = codes[r["config"]]
         mac.update({f"Nstar{c}": T.num(r["n_star"], ".0f"), f"Slope{c}": T.vn(r["slope_time_s"], ".2f"),

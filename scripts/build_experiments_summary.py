@@ -160,10 +160,10 @@ def tex_tables(summ, tests, psumm, ptests) -> None:
             continue
         t = pv.get((r["instance"], r["label"], "ratio"))
         rows.append([r["instance"].replace("_s100", ""), short(r["label"]),
-                     f"{r['success']}/{r['runs']}", T.num(r["t_first_med"], ".3f"),
-                     T.num(r["checks_first_med"], ".0f"),
-                     f"{T.num(r['ratio_med'], '.4f')} [{T.num(r['ratio_ci_lo'], '.4f')}, {T.num(r['ratio_ci_hi'], '.4f')}]",
-                     "" if t is None else T.num(t["p_holm"], ".2g")])
+                     f"{r['success']}/{r['runs']}", T.vn(r["t_first_med"], ".3f"),
+                     T.vn(r["checks_first_med"], ".0f"),
+                     f"{T.vn(r['ratio_med'], '.4f')} [{T.vn(r['ratio_ci_lo'], '.4f')}; {T.vn(r['ratio_ci_hi'], '.4f')}]",
+                     "" if t is None else T.vn(t["p_holm"], ".2g")])
     T.latex_table(TEX / "tab2_main.tex",
                   ["Instance", "Planner", "Thành công", "t đầu [s]", "check đầu",
                    "cost / ref, trung vị [CI 95%]", "p vs RRT*"], rows, colspec="llrrrlr",
@@ -183,9 +183,9 @@ def tex_tables(summ, tests, psumm, ptests) -> None:
         t = pt.get((r["instance"], "t_target_20"))
         rows.append([r["instance"].replace("_s100", ""), short(r["label"]),
                      f"{r['t_target_20_reached']}/{r['runs']}",
-                     f"{T.num(r['t_target_20_med'], '.3f')} [{T.num(r['t_target_20_ci_lo'], '.3f')}, {T.num(r['t_target_20_ci_hi'], '.3f')}]",
-                     f"{T.num(r['s_target_20_med'], '.0f')} [{T.num(r['s_target_20_ci_lo'], '.0f')}, {T.num(r['s_target_20_ci_hi'], '.0f')}]",
-                     "" if (t is None or r["label"] == "RRTstar") else T.num(t["p_holm"], ".2g")])
+                     f"{T.vn(r['t_target_20_med'], '.3f')} [{T.vn(r['t_target_20_ci_lo'], '.3f')}; {T.vn(r['t_target_20_ci_hi'], '.3f')}]",
+                     f"{T.vn(r['s_target_20_med'], '.0f')} [{T.vn(r['s_target_20_ci_lo'], '.0f')}; {T.vn(r['s_target_20_ci_hi'], '.0f')}]",
+                     "" if (t is None or r["label"] == "RRTstar") else T.vn(t["p_holm"], ".2g")])
     T.latex_table(TEX / "tab4_paper.tex",
                   ["Instance", "Planner", "Đạt", "thời gian tới 1,02 c* [s]",
                    "số mẫu tới 1,02 c*", "p Holm"], rows, colspec="llrllr",
@@ -239,6 +239,16 @@ def macros(summ, tests, psumm, ptests, runs, pruns) -> None:
             code = (f"W{WORDS[int(float(inst.split('_w')[1].split('_')[0]))]}" if inst.startswith("C2")
                     else f"G{WORDS[round(100 * float(inst.split('gap')[1].split('_')[0]))]}")
             m[f"ppt{code}"] = T.vn(t["p_holm"], ".2g")
+    # largest Holm p of all time-to-target comparisons (gap, width and tolerance experiments)
+    worst = max((t for t in ptests if t["metric"].startswith("t_target")), key=lambda t: t["p_holm"])
+    winst = worst["instance"]
+    m["pptMax"] = T.vn(worst["p_holm"], ".2g")
+    m["pptMaxWhere"] = (f"C2 tỷ lệ {int(float(winst.split('_w')[1].split('_')[0]))}"
+                        if winst.startswith("C2") else
+                        f"C1 khe {round(100 * float(winst.split('gap')[1].split('_')[0]))}\\%")
+    if worst["label"].endswith("-tol"):
+        m["pptMaxWhere"] += (", mục tiêu $"
+                             + T.vn(1 + int(worst["metric"].split("_")[-1]) / 1000, ".3g") + r"\,c^*$")
     tol = {r["label"]: r for r in psumm if r["label"].endswith("-tol")}
     for lab, code in (("RRTstar-tol", "Rs"), ("InformedRRTstar-tol", "Inf")):
         for t in TARGETS:
