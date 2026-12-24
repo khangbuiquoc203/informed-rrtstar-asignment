@@ -12,11 +12,11 @@ Một \emph{đường khả thi} là ánh xạ liên tục $\sigma \colon [0,1] 
 \begin{itemize}
   \item \textbf{Input:} $X$, $x_{\mathrm{start}}$, $x_{\mathrm{goal}}$, một oracle trả lời ``$x$ có thuộc $X_{\mathrm{free}}$ không'', và ngân sách (thời gian hoặc số mẫu).
   \item \textbf{Output:} một đường $\sigma \in \Sigma$, hoặc báo chưa tìm được.
-  \item \textbf{Mục tiêu:} cực tiểu hóa $c(\sigma)$. Giá trị tối ưu là $c^* = \inf_{\sigma \in \Sigma} c(\sigma)$.
+  \item \textbf{Hàm mục tiêu:} độ dài $c(\sigma)$, cần cực tiểu hóa. Giá trị tối ưu là $c^* = \inf_{\sigma \in \Sigma} c(\sigma)$.
   \item \textbf{Ràng buộc:} $\sigma(t) \in X_{\mathrm{free}}$ với mọi $t \in [0,1]$.
 \end{itemize}
 
-Planner không biết $X_{\mathrm{obs}}$ dưới dạng tường minh. Mỗi lần hỏi oracle là một \emph{state check}. Số state check là thước đo chi phí không phụ thuộc ngôn ngữ cài đặt, nên được báo cáo cùng thời gian chạy. Planner chạy theo kiểu anytime: nó trả về một dãy lời giải có chi phí giảm dần.
+Planner không biết $X_{\mathrm{obs}}$ dưới dạng tường minh. Mỗi lần hỏi oracle là một \emph{state check}. Số state check là thước đo chi phí không phụ thuộc ngôn ngữ cài đặt, nên được báo cáo cùng thời gian chạy. Các planner tối ưu (RRT\textsuperscript{*}, Informed RRT\textsuperscript{*}, FCITLite) chạy theo kiểu anytime: chúng trả về một dãy lời giải có chi phí giảm dần; RRT-Connect dừng ở lời giải đầu.
 
 \begin{proposition}[Cận dưới]
 \label{prop:cmin}
@@ -28,14 +28,14 @@ Planner không biết $X_{\mathrm{obs}}$ dưới dạng tường minh. Mỗi l�
 
 \begin{corollary}
 \label{cor:gap}
-Với mọi $c \ge c^*$, $\dfrac{c - c_{\min}}{c_{\min}} \ge \dfrac{c - c^*}{c^*}$. Khi không tính được $c^*$, khoảng cách tới $c_{\min}$ là cận trên của optimality gap thật.
+Với mọi $c \ge c^*$, $\dfrac{c - c_{\min}}{c_{\min}} \ge \dfrac{c - c^*}{c^*}$. Khi không tính được $c^*$, khoảng cách tới $c_{\min}$ là cận trên của khoảng cách tới tối ưu (optimality gap) thật.
 \end{corollary}
 \begin{proof}
 Vì $0 < c_{\min} \le c^*$, vế trái có tử không nhỏ hơn và mẫu không lớn hơn vế phải.
 \end{proof}
 
 \paragraph{Đích là một điểm.}
-Các định nghĩa về completeness và optimality trong~\cite{karaman2011} dùng một vùng đích. Nhóm yêu cầu lời giải kết thúc đúng tại $x_{\mathrm{goal}}$: mỗi khi có đỉnh mới cách $x_{\mathrm{goal}}$ không quá $r_{\mathrm{goal}}$, planner thử nối thẳng tới $x_{\mathrm{goal}}$. Nếu một quả cầu quanh $x_{\mathrm{goal}}$ nằm trong $X_{\mathrm{free}}$, mọi đỉnh trong quả cầu đó nối được với $x_{\mathrm{goal}}$, nên quy tắc này không làm mất bảo đảm. Nhờ vậy, chi phí so được với $c^*$ và ellipsoid của Informed RRT\textsuperscript{*} có đúng hai tiêu điểm.
+Các định nghĩa về tính đầy đủ và tính tối ưu trong~\cite{karaman2011} dùng một vùng đích. Nhóm yêu cầu lời giải kết thúc đúng tại $x_{\mathrm{goal}}$: mỗi khi có đỉnh mới cách $x_{\mathrm{goal}}$ không quá $r_{\mathrm{goal}}$, planner thử nối thẳng tới $x_{\mathrm{goal}}$. Nếu một quả cầu tâm $x_{\mathrm{goal}}$, bán kính không quá $r_{\mathrm{goal}}$, nằm trong $X_{\mathrm{free}}$, thì mọi đỉnh trong quả cầu đó đều được thử nối và nối được với $x_{\mathrm{goal}}$ (đoạn nối nằm trong quả cầu), nên quy tắc này không làm mất bảo đảm. Nhờ vậy, chi phí so được với $c^*$ và ellipsoid của Informed RRT\textsuperscript{*} có đúng hai tiêu điểm.
 
 \subsection{Độ khó}
 
@@ -54,7 +54,9 @@ Với $m$ hộp cho tường minh, có thể quyết định $\Sigma \ne \emptys
 \begin{proof}
 Trên mỗi trục, các đầu mút của $m$ hộp và hai biên của $X$ cho không quá $2m+2$ giá trị. Chúng chia đoạn $[\mathit{lo}_i, \mathit{hi}_i]$ thành không quá $2m+2$ điểm và $2m+1$ khoảng mở. Tích của các điểm và khoảng này theo $d$ trục chia $X$ thành không quá $(4m+3)^d$ ô rời nhau. Mỗi ô nằm trọn trong hoặc trọn ngoài từng hộp, nên $X_{\mathrm{free}}$ là hợp của một số ô.
 
-Mỗi ô là tập lồi. Nối hai ô tự do bằng một cạnh khi ô này giao với bao đóng của ô kia. Từ một điểm chung như vậy, đoạn thẳng đi vào ô có bao đóng chứa điểm đó nằm trọn trong hai ô, nên hai ô nối được với nhau. Ngược lại, một đường khả thi đi qua các ô tự do, và mỗi lần chuyển ô phải qua một cặp ô như trên. Vậy $\Sigma \ne \emptyset$ khi và chỉ khi hai ô chứa $x_{\mathrm{start}}$ và $x_{\mathrm{goal}}$ liên thông trong đồ thị này.
+Mỗi ô là tập lồi. Nối hai ô tự do bằng một cạnh khi ô này giao với bao đóng của ô kia. Từ một điểm chung như vậy, đoạn thẳng đi vào ô có bao đóng chứa điểm đó nằm trọn trong hai ô, nên hai ô nối được với nhau.
+
+Ngược lại, gọi $K$ là hợp của các ô cùng thành phần liên thông với ô chứa $x_{\mathrm{start}}$. Nếu một dãy điểm của $K$ hội tụ về một điểm của $X_{\mathrm{free}}$ thì, vì số ô hữu hạn, một ô của $K$ chứa vô số điểm của dãy. Ô chứa giới hạn giao với bao đóng của ô đó, nên cũng thuộc $K$. Vậy $K$ đóng trong $X_{\mathrm{free}}$; phần bù của $K$ trong $X_{\mathrm{free}}$ cũng đóng theo cùng lập luận. Một đường khả thi là tập liên thông, nên không rời được $K$. Do đó $\Sigma \ne \emptyset$ khi và chỉ khi hai ô chứa $x_{\mathrm{start}}$ và $x_{\mathrm{goal}}$ liên thông trong đồ thị này.
 \end{proof}
 
 Số ô vẫn tăng theo hàm mũ của $d$, và cách làm này cần biết tường minh $X_{\mathrm{obs}}$. Planner lấy mẫu bỏ yêu cầu thứ hai: chúng chỉ dùng oracle, nên áp dụng được cho robot có hình học phức tạp, nơi $X_{\mathrm{obs}}$ không có dạng tường minh. Vật cản hộp trong $\mathbb{R}^2$ tới $\mathbb{R}^4$ là môi trường có kiểm soát để đo các planner đó.
@@ -73,38 +75,38 @@ Vì có thể cắt góc, chi phí đo được có thể nhỏ hơn $c^*$ một
 \begin{figure}[tbp]
   \centering
   \includegraphics[width=\linewidth]{figures/envs.pdf}
-  \caption{Các lớp môi trường thí nghiệm.}
+  \caption{Ba lớp môi trường, seed 100: C1 với khe 3\%, C2 với $\rho = 3$ và C3 với $d = 3$ (chiếu lên $(x_1, x_2)$, hộp càng đậm thì càng dày theo $x_3$). Chấm đen: điểm đầu; vòng tròn xanh lục: vùng đích bán kính $r_{\mathrm{goal}}$. Đường tham chiếu (nét đứt) là đường tối ưu trên C1, C2 và là đường của chứng chỉ khả thi trên C3, nên ở C3 độ dài của nó chỉ là cận trên của $c^*$.}
   \label{fig:envs}
 \end{figure}
 
-Bảng~\ref{tab:envs} và Hình~\ref{fig:envs} mô tả ba lớp bài toán. C2 dựng theo bài toán ở Hình~5(a) của bài báo Informed RRT\textsuperscript{*}~\cite{gammell2014informed}: một hộp có bề rộng ngẫu nhiên nằm giữa start và goal, và bản đồ rộng dần trong khi khoảng cách start--goal giữ nguyên. C1 lấy ý khe hẹp của Hình~5(b) nhưng khác ở một điểm: tường chắn kín chiều cao bản đồ, nên khe là lối đi duy nhất. Ở bài báo vật cản có thể đi vòng, và câu hỏi là bao lâu thì tìm được đường qua khe rẻ hơn đường vòng; ở C1 mọi lời giải đều qua khe, nên độ khó chỉ còn nằm ở việc lọt qua khe hẹp. C3 đo ảnh hưởng của số chiều. Bản đồ mê cung chỉ dùng để minh họa trường hợp lấy mẫu trong ellipsoid không có lợi.
+Bảng~\ref{tab:envs} và Hình~\ref{fig:envs} mô tả ba lớp bài toán. C2 dựng theo bài toán ở Hình~5(a) của bài báo Informed RRT\textsuperscript{*}~\cite{gammell2014informed}: một hộp có bề rộng ngẫu nhiên nằm giữa điểm đầu và điểm đích, và bản đồ rộng dần trong khi khoảng cách 40 giữa hai điểm này giữ nguyên. Tham số $\rho$ là tỷ lệ giữa cạnh bản đồ và khoảng cách đó; riêng $\rho = 1$ dùng cạnh 48 để hai điểm không nằm trên biên bản đồ. C1 lấy ý khe hẹp của Hình~5(b) nhưng khác ở một điểm: tường chắn kín chiều cao bản đồ, nên khe là lối đi duy nhất. Ở bài báo vật cản có thể đi vòng, và câu hỏi là bao lâu thì tìm được đường qua khe rẻ hơn đường vòng; ở C1 mọi lời giải đều qua khe, nên độ khó chỉ còn nằm ở việc lọt qua khe hẹp. C3 đo ảnh hưởng của số chiều. Ngoài ba lớp này, bản đồ mê cung $[0,100] \times [0,60]$ (điểm đầu $(10,30)$, điểm đích $(90,30)$, ba bức tường dày 4 so le nhau buộc đường đi phải vòng lên xuống) chỉ dùng để minh họa trường hợp lấy mẫu trong ellipsoid không có lợi (Mục~\ref{sec:analysis-informed}); nó không có trong Hình~\ref{fig:envs} và không dùng trong thí nghiệm.
 
 \begin{table}[tbp]
   \centering
-  \caption{Tham số các lớp môi trường. $\delta$ là bước kiểm tra cạnh.}
+  \caption{Tham số các lớp môi trường. $\delta$ là bước kiểm tra cạnh; $\mathcal{U}[a, b]$ là phân bố đều; $\mathbf{1}$ là vectơ toàn 1.}
   \label{tab:envs}
   \begin{tabular}{llllc}
     \hline
     Lớp & Không gian & Đầu $\to$ đích & Vật cản & $\delta$ \\
     \hline
-    C1 & $[0,100]^2$ & $(20,50) \to (80,50)$ & tường $x \in [48,52]$, khe rộng 2--5 & 0{,}5 \\
-    C2 & cạnh $\max(40\rho, 48)$, $\rho = 1..6$ & $(-20,0) \to (20,0)$ & một hộp cao 20, rộng $U[4,16]$ & 0{,}5 \\
-    C3, $d=3$ & $[0,100]^3$ & $10\cdot\mathbf{1} \to 90\cdot\mathbf{1}$ & 30 hộp, cạnh $U[10,30]$ & 1 \\
-    C3, $d=4$ & $[0,100]^4$ & $10\cdot\mathbf{1} \to 90\cdot\mathbf{1}$ & 40 hộp, cạnh $U[15,40]$ & 1 \\
+    C1 & $[0,100]^2$ & $(20,50) \to (80,50)$ & tường $x \in [48,52]$, khe cao 2--5 & 0{,}5 \\
+    C2 & cạnh $\max(40\rho, 48)$, $\rho = 1, \dots, 6$ & $(-20,0) \to (20,0)$ & một hộp cao 20, rộng $\mathcal{U}[4,16]$ & 0{,}5 \\
+    C3, $d=3$ & $[0,100]^3$ & $10\cdot\mathbf{1} \to 90\cdot\mathbf{1}$ & 30 hộp, cạnh $\mathcal{U}[10,30]$ & 1 \\
+    C3, $d=4$ & $[0,100]^4$ & $10\cdot\mathbf{1} \to 90\cdot\mathbf{1}$ & 40 hộp, cạnh $\mathcal{U}[15,40]$ & 1 \\
     \hline
   \end{tabular}
 \end{table}
 
 \paragraph{Tái lập.}
-Mỗi instance là hàm tất định của tham số và seed. Seed 0--9 dùng để chỉnh tham số, seed từ 100 dùng để báo cáo.
+Mỗi instance là hàm tất định của tham số và seed. Seed 0--9 dành cho việc phát triển và thử, seed từ 100 dùng để báo cáo.
 
 \paragraph{Giá trị tham chiếu.}
-Trên C1 và C2, $c^*$ có công thức đóng. Với C1, gọi $e$ là khoảng cách từ $y = 50$ tới mép khe gần nhất; với C2, gọi $w$ là bề rộng hộp:
+Trên C1 và C2, $c^*$ có công thức đóng. Với C1, gọi $e$ là khoảng cách từ $y = 50$ tới mép khe gần nhất (khe được dựng sao cho không chứa $y = 50$); với C2, gọi $w$ là bề rộng hộp:
 \[
   c^*_{\mathrm{C1}} = 2\sqrt{28^2 + e^2} + 4, \qquad
   c^*_{\mathrm{C2}} = 2\sqrt{(20 - w/2)^2 + 10^2} + w .
 \]
-Trên C3 không tính được $c^*$ chính xác, nên nhóm so với $c_{\min}$; theo Hệ quả~\ref{cor:gap}, đó là cận trên của gap thật.
+Trên C3 không tính được $c^*$ chính xác, nên nhóm so với $c_{\min}$; theo Hệ quả~\ref{cor:gap}, khoảng cách tới $c_{\min}$ là cận trên của khoảng cách tới tối ưu.
 
 \paragraph{Tính khả thi của C3.}
-Hộp ngẫu nhiên có thể chặn mọi đường. Lọc instance bằng một planner sẽ thiên vị planner đó, nên mỗi seed C3 được chứng nhận khả thi bằng một thuật toán tất định, độc lập với mọi planner: tìm đường trên lưới rồi kiểm từng đoạn bằng phép giao đoạn--hộp chính xác. Mọi seed được dùng đều có chứng chỉ (\path{reports/envs/tables/c3_certificates.csv}).
+Hộp ngẫu nhiên có thể chặn mọi đường. Lọc instance bằng một planner sẽ thiên vị planner đó, nên mỗi seed C3 được chứng nhận khả thi bằng một thuật toán tất định, độc lập với mọi planner: tìm đường trên lưới rồi kiểm từng đoạn bằng phép giao đoạn--hộp chính xác. Mọi seed được dùng đều có chứng chỉ (\path{reports/envs/tables/c3_certificates.csv}). Đường của chứng chỉ hợp lệ tuyệt đối, nên độ dài của nó là một cận trên của $c^*$: trên hai instance báo cáo, $c^* \le \certCThree\,c_{\min}$ với $d = 3$ và $c^* \le \certCFour\,c_{\min}$ với $d = 4$.

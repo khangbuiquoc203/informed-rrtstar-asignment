@@ -1,4 +1,4 @@
-# FCITLite: đồ thị nối đầy đủ, kiểm tra cạnh lười — 2026-12-21, commit ed9a174
+# FCITLite: đồ thị nối đầy đủ, kiểm tra cạnh lười — 2026-12-24, commit 9b9c746 (+ thay đổi chưa commit)
 
 > Mọi con số ở mục 0 và 3 được sinh bởi `scripts/build_fcit_lite_summary.py` từ `reports/fcit_lite/tables/*.csv` (do `scripts/fcit_lite_study.py` tạo ra). Mục 1–2 viết tay ở `reports/fcit_lite/theory.md`.
 
@@ -130,10 +130,28 @@ Nguồn: `tables/lazy.csv`, một lần chạy 300 mẫu mỗi instance. Cột c
 
 - Chỉ 3.6%–12.1% số cạnh được kiểm; kiểm mọi cạnh tốn gấp 13–45 lần số state check.
 
+### 3.4 So với RRT\* và Informed RRT\* trên cùng instance
+
+Nguồn: `tables/vs_rrtstar.csv`, tính từ `tables/runs.csv` và `reports/experiments/tables/main_runs.csv` (cùng bản đồ, cùng `delta`, cùng `CollisionChecker`). Trung vị của số state check và trung vị [tứ phân vị] của chi phí cuối / tham chiếu; `A = P(FCITLite rẻ hơn)`; p Mann–Whitney hai phía, Holm trên cả bảng.
+
+| instance | planner | số mẫu | state check | chi phí / tham chiếu | A | p Holm |
+|---|---|---|---|---|---|---|
+| C1_gap0.03_s100 | FCITLite | 1000 | 3283294 | 1.0090 [1.0071, 1.0122] |  |  |
+| C1_gap0.03_s100 | RRT\* | 10000 | 153736 | 1.0092 [1.0075, 1.0114] | 0.50 | 0.98 |
+| C1_gap0.03_s100 | Informed RRT\* | 10000 | 157854 | 1.0017 [1.0013, 1.0022] | 0.00 | 4.2e-17 |
+| C3_d3_s100 | FCITLite | 1000 | 156288 | 1.0510 [1.0452, 1.0563] |  |  |
+| C3_d3_s100 | RRT\* | 10000 | 174582 | 1.1328 [1.1177, 1.1497] | 1.00 | 4.2e-17 |
+| C3_d3_s100 | Informed RRT\* | 10000 | 167998 | 1.0932 [1.0796, 1.1131] | 0.98 | 3e-16 |
+| C3_d4_s100 | FCITLite | 1000 | 120718 | 1.1267 [1.1135, 1.1372] |  |  |
+| C3_d4_s100 | RRT\* | 10000 | 118000 | 1.7434 [1.6655, 1.8472] | 1.00 | 4.2e-17 |
+| C3_d4_s100 | Informed RRT\* | 10000 | 117704 | 1.7720 [1.6842, 1.8966] | 1.00 | 4.2e-17 |
+
+- Số mẫu không so được giữa hai họ planner (FCITLite xét mọi cặp mẫu), số state check thì so được.
+- RRT\* và Informed RRT\* dùng `eta` của thí nghiệm chính (10 trên C3), không được chỉnh.
+
 ## 4. Giới hạn
 
 - Đây là bản rút gọn trên hộp trong ℝ²–ℝ⁴, viết bằng Python; không tái hiện các con số của bài báo (Panda 7 bậc tự do, SIMD, MotionBenchMaker).
-- Mục này chưa so với RRT\*, Informed RRT\* hay RRT-Connect; phép so sánh cùng ngân sách thuộc phần thực nghiệm chung.
 - Số cạnh phải kiểm tăng nhanh theo số mẫu (Mệnh đề 4), nên với ngân sách dài FCITLite sẽ chậm dần.
 - Mục 3.3 chỉ có một lần chạy mỗi instance.
 

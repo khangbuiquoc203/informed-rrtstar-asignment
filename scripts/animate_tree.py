@@ -7,9 +7,10 @@ recorded every ``--every`` samples through the planners' ``on_iteration`` hook (
 vertices, the parent array and the best path).
 
     python scripts/animate_tree.py [--instance C1_gap0.03_s100] [--samples 3000] [--every 30]
+    python scripts/animate_tree.py --still      # only the picture of the last frame
 
-Outputs reports/animation/figures/tree_<instance>.mp4 (if ffmpeg is installed), .gif and a still
-of the last frame (.png, .pdf) for the report.
+Outputs reports/animation/figures/tree_<instance>.mp4 (if ffmpeg is installed), .gif and, for
+the report, the last frame in the print style of the other figures (.png, .pdf).
 """
 
 from __future__ import annotations
@@ -72,6 +73,37 @@ def ellipse(p, c: float) -> Ellipse | None:
     return Ellipse(centre, 2 * a, 2 * b, angle=ang, fill=False, color="tab:red", lw=1.2)
 
 
+def still(p, runs: dict[str, list[dict]], stem: str) -> None:
+    """The last frame of both planners at printed size."""
+    from sbp.analysis import figstyle as F  # here: the print style must not reach the animation
+
+    fig, axes = F.figure(1, 2, height=3.47, layout="none")
+    fig.subplots_adjust(left=0.005, right=0.995, bottom=0.005, top=0.89, wspace=0.03)
+    for ax, (label, frames) in zip(axes[0], runs.items()):
+        f = frames[-1]
+        P, par, col = f["points"], f["parent"], F.ORANGE if label.startswith("Informed") else F.BLUE
+        for o in p.obstacles:
+            ax.add_patch(Rectangle(o.lo, *(o.hi - o.lo), color="#777777", lw=0))
+        ax.add_collection(LineCollection(np.stack([P[par[1:]], P[1:]], axis=1), colors=col,
+                                         linewidths=0.35, alpha=0.8))
+        ax.plot(f["path"][:, 0], f["path"][:, 1], "-", color=F.INK, lw=1.6, zorder=4)
+        ax.plot(*p.start, "o", color=F.INK, ms=4.5, zorder=5)
+        ax.add_patch(plt.Circle(p.goal, p.goal_radius, fill=False, color=F.GREEN, lw=1.2, zorder=5))
+        ax.plot(*p.goal, "o", color=F.GREEN, ms=3, zorder=5)
+        if label.startswith("Informed"):
+            e = ellipse(p, f["cost"])
+            e.set(color="#d02020", linewidth=1.1, linestyle="--", zorder=6)
+            ax.add_patch(e)
+        ax.set(xlim=(p.lo[0], p.hi[0]), ylim=(p.lo[1], p.hi[1]), aspect="equal", xticks=[], yticks=[])
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(True)
+        cost = F.vn(f["cost"], ".2f").replace(",", "{,}")
+        ax.set_title(f"{label}\n{f['n']} mẫu, {len(P)} đỉnh, $c_{{\\mathrm{{best}}}} = {cost}$")
+    F.save(fig, f"{stem}.pdf")
+    F.save(fig, f"{stem}.png")
+    F.close(fig)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--instance", default="C1_gap0.03_s100")
@@ -79,11 +111,20 @@ def main() -> None:
     ap.add_argument("--every", type=int, default=30)
     ap.add_argument("--run", type=int, default=0)
     ap.add_argument("--fps", type=int, default=12)
+    ap.add_argument("--still", action="store_true", help="only write the last frame (.pdf, .png)")
     args = ap.parse_args()
     p = get_problem(args.instance)
     seed = run_seed(args.instance, args.run)
     runs = {"RRT*": record(RRTStar, p, seed, args.samples, args.every, eta=5.0),
             "Informed RRT*": record(InformedRRTStar, p, seed, args.samples, args.every, eta=5.0)}
+    _, figures = part_dirs("animation")
+    stem = figures / f"tree_{args.instance}"
+    if not args.still:
+        animate(args, p, seed, runs, stem)
+    still(p, runs, stem)
+
+
+def animate(args, p, seed: int, runs: dict[str, list[dict]], stem) -> None:
     n_frames = min(len(f) for f in runs.values())
     fig, axes = plt.subplots(1, 2, figsize=(9, 4.6))
     artists = {}
@@ -118,8 +159,6 @@ def main() -> None:
             out += [a["lc"], a["path"], a["title"]]
         return out
 
-    _, figures = part_dirs("animation")
-    stem = figures / f"tree_{args.instance}"
     anim = FuncAnimation(fig, update, frames=n_frames, blit=False)
     if shutil.which("ffmpeg"):
         anim.save(f"{stem}.mp4", writer=FFMpegWriter(fps=args.fps, bitrate=1200))
@@ -127,9 +166,6 @@ def main() -> None:
     fig.set_dpi(60)
     anim.save(f"{stem}.gif", writer=PillowWriter(fps=args.fps), dpi=60)
     print(f"  wrote {stem}.gif")
-    update(n_frames - 1)
-    fig.savefig(f"{stem}.png", dpi=150)
-    fig.savefig(f"{stem}.pdf", metadata={"CreationDate": None})
     plt.close(fig)
 
 

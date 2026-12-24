@@ -1,4 +1,4 @@
-# Thực nghiệm chính và tái hiện paper — 2026-12-23, commit 7ff1c5e
+# Thực nghiệm chính và tái hiện paper — 2026-12-24, commit 9b9c746 (+ thay đổi chưa commit)
 
 > Mọi con số ở mục 0, 3–5 được sinh bởi `scripts/build_experiments_summary.py` từ `reports/experiments/tables/*.csv` (do `scripts/run_experiments.py configs/main.yaml` và `configs/paper_repro.yaml`, rồi stage 1 của `scripts/build_experiments_summary.py` tạo ra). Mục 1–2 viết tay ở `reports/experiments/theory.md`.
 
@@ -47,7 +47,7 @@ Mỗi lần chạy là một tiến trình con riêng, có hạn cứng (`timeou
 
 - Phân phối của cost và thời gian lệch và có đuôi dài (một số lần chạy tìm lời giải muộn), nên báo cáo **trung vị** kèm **IQR**, và khoảng tin cậy 95 % của trung vị dựng từ thống kê thứ tự `[x_(k), x_(n+1−k)]`, với k lớn nhất thỏa P(Bin(n, ½) ≤ k − 1) ≤ 0,025. Khoảng này đúng với mọi phân phối liên tục, không cần giả định chuẩn (với n = 50: [x₍₁₈₎, x₍₃₃₎], độ phủ 96,7 %).
 - Tỷ lệ thành công kèm khoảng Wilson 95 %.
-- So sánh hai planner trên một instance: **kiểm định Mann–Whitney hai phía**; mọi so sánh trong một bảng là một họ, p-value hiệu chỉnh **Holm** để giữ xác suất sai loại I của cả họ ≤ 0,05. Kèm cỡ hiệu ứng A = P(X < Y) + ½P(X = Y) (Vargha–Delaney): A = 0,5 là không khác, A > 0,5 là planner đứng trước có giá trị nhỏ hơn. Một kết luận "A tốt hơn B" chỉ được viết khi p sau hiệu chỉnh < 0,05.
+- So sánh hai planner trên một instance: **kiểm định Mann–Whitney hai phía**. Mỗi cặp (đại lượng, planner đối chứng) là một họ, gồm mọi instance và mọi planner được so với planner đối chứng đó, kể cả RRT-Connect; p-value hiệu chỉnh **Holm** để giữ xác suất sai loại I của mỗi họ ≤ 0,05. Kèm cỡ hiệu ứng A = P(X < Y) + ½P(X = Y) (Vargha–Delaney): A = 0,5 là không khác, A > 0,5 là planner đứng trước có giá trị nhỏ hơn. Một kết luận "A tốt hơn B" chỉ được viết khi p sau hiệu chỉnh < 0,05.
 - Lần chạy thất bại mang giá trị ∞: đứng cuối trong mọi thứ hạng, nên vẫn được tính và làm xấu đi planner hay thất bại, thay vì bị loại.
 - Kiểm định Mann–Whitney không dùng thông tin ghép cặp (Wilcoxon có dùng). Nhóm chọn nó vì nó áp dụng được cho mọi cặp planner, kể cả OMPL (seed của OMPL lấy từ cùng `rng` nhưng chuỗi ngẫu nhiên khác), và vì nó bảo thủ hơn khi cặp có tương quan dương.
 
@@ -86,40 +86,85 @@ Nguồn: `tables/main_summary.csv`, `tables/main_tests.csv`; hình `figures/fig2
 | C3_d4_s100 | OMPL RRT* | 50/50 [0.93, 1.00] | 0.057 [0.043, 0.100] | 3630 | 470 | 1.6749 [1.5950, 1.7617] | c_min | 122999 | 3.88 | 13.8 | 0 |
 | C3_d4_s100 | OMPL Informed RRT* | 50/50 [0.93, 1.00] | 0.077 [0.054, 0.101] | 4650 | 574 | 1.6846 [1.6292, 1.7193] | c_min | 122402 | 4.28 | 13.9 | 0 |
 
-### 3.2 Kiểm định (Mann–Whitney hai phía, Holm trên toàn bảng)
+### 3.2 Chất lượng đường đi và số đỉnh (trung vị)
+
+Clearance là khoảng cách nhỏ nhất từ đường đi cuối tới một vật cản; tổng góc quay đo độ trơn (0 với đường thẳng).
+
+| instance | planner | check tổng | số đỉnh | clearance | tổng góc quay [rad] |
+|---|---|---|---|---|---|
+| C1_gap0.03_s100 | RRT* | 153736 | 9455 | 0.0000 | 2.895 |
+| C1_gap0.03_s100 | Informed RRT* | 157854 | 9166 | 0.0000 | 1.651 |
+| C1_gap0.03_s100 | OMPL RRT-Connect | 1077 | 78 | 0.2228 | 11.949 |
+| C1_gap0.03_s100 | OMPL RRT* | 195379 | 9432 | 0.0000 | 2.387 |
+| C1_gap0.03_s100 | OMPL Informed RRT* | 189922 | 8747 | 0.0000 | 1.464 |
+| C2_w4_s100 | RRT* | 203616 | 9881 | 0.0338 | 2.974 |
+| C2_w4_s100 | Informed RRT* | 163280 | 7178 | 0.0000 | 1.386 |
+| C2_w4_s100 | OMPL RRT-Connect | 392 | 32 | 0.8747 | 7.825 |
+| C2_w4_s100 | OMPL RRT* | 208164 | 9882 | 0.0218 | 3.202 |
+| C2_w4_s100 | OMPL Informed RRT* | 134581 | 6624 | 0.0000 | 1.444 |
+| C3_d3_s100 | RRT* | 174582 | 7330 | 0.0000 | 9.281 |
+| C3_d3_s100 | Informed RRT* | 167998 | 6714 | 0.0000 | 7.407 |
+| C3_d3_s100 | OMPL RRT-Connect | 688 | 43 | 0.0497 | 16.672 |
+| C3_d3_s100 | OMPL RRT* | 177246 | 7319 | 0.0045 | 9.176 |
+| C3_d3_s100 | OMPL Informed RRT* | 167950 | 4235 | 0.0000 | 7.655 |
+| C3_d4_s100 | RRT* | 118000 | 7796 | 0.0843 | 28.580 |
+| C3_d4_s100 | Informed RRT* | 117704 | 7792 | 0.1152 | 29.093 |
+| C3_d4_s100 | OMPL RRT-Connect | 926 | 58 | 0.0260 | 23.408 |
+| C3_d4_s100 | OMPL RRT* | 122999 | 7785 | 0.0579 | 24.262 |
+| C3_d4_s100 | OMPL Informed RRT* | 122402 | 7760 | 0.0485 | 24.639 |
+
+### 3.3 Kiểm định (Mann–Whitney hai phía)
+
+Hiệu chỉnh Holm theo từng họ: mỗi cặp (đại lượng, planner đối chứng) là một họ, gồm mọi instance và planner của cặp đó.
 
 | instance | planner | so với | đại lượng | trung vị | trung vị đối chứng | A = P(planner < đối chứng) | p (Holm) |
 |---|---|---|---|---|---|---|---|
-| C1_gap0.03_s100 | Informed RRT* | RRT* | ratio | 1.002 | 1.009 | 1.00 | 5.7e-17 |
-| C1_gap0.03_s100 | OMPL RRT* | RRT* | ratio | 1.007 | 1.009 | 0.68 | 0.0073 |
-| C2_w4_s100 | Informed RRT* | RRT* | ratio | 1 | 1.029 | 1.00 | 5.7e-17 |
+| C1_gap0.03_s100 | Informed RRT* | RRT* | ratio | 1.002 | 1.009 | 1.00 | 8.5e-17 |
+| C1_gap0.03_s100 | OMPL RRT-Connect | RRT* | ratio | 1.532 | 1.009 | 0.00 | 8.5e-17 |
+| C1_gap0.03_s100 | OMPL RRT* | RRT* | ratio | 1.007 | 1.009 | 0.68 | 0.0088 |
+| C2_w4_s100 | Informed RRT* | RRT* | ratio | 1 | 1.029 | 1.00 | 8.5e-17 |
+| C2_w4_s100 | OMPL RRT-Connect | RRT* | ratio | 1.607 | 1.029 | 0.00 | 8.5e-17 |
 | C2_w4_s100 | OMPL RRT* | RRT* | ratio | 1.034 | 1.029 | 0.35 | 0.037 |
-| C3_d3_s100 | Informed RRT* | RRT* | ratio | 1.093 | 1.133 | 0.87 | 1.3e-09 |
+| C3_d3_s100 | Informed RRT* | RRT* | ratio | 1.093 | 1.133 | 0.87 | 1.5e-09 |
+| C3_d3_s100 | OMPL RRT-Connect | RRT* | ratio | 1.491 | 1.133 | 0.00 | 8.5e-17 |
 | C3_d3_s100 | OMPL RRT* | RRT* | ratio | 1.122 | 1.133 | 0.59 | 0.27 |
 | C3_d4_s100 | Informed RRT* | RRT* | ratio | 1.772 | 1.743 | 0.44 | 0.3 |
+| C3_d4_s100 | OMPL RRT-Connect | RRT* | ratio | 1.653 | 1.743 | 0.67 | 0.019 |
 | C3_d4_s100 | OMPL RRT* | RRT* | ratio | 1.675 | 1.743 | 0.62 | 0.12 |
 | C1_gap0.03_s100 | Informed RRT* | RRT* | checks_first | 4254 | 4254 | 0.50 | 1 |
+| C1_gap0.03_s100 | OMPL RRT-Connect | RRT* | checks_first | 1077 | 4254 | 0.75 | 0.0001 |
 | C1_gap0.03_s100 | OMPL RRT* | RRT* | checks_first | 2864 | 4254 | 0.54 | 1 |
 | C2_w4_s100 | Informed RRT* | RRT* | checks_first | 5078 | 5078 | 0.50 | 1 |
-| C2_w4_s100 | OMPL RRT* | RRT* | checks_first | 1094 | 5078 | 0.85 | 1.2e-08 |
+| C2_w4_s100 | OMPL RRT-Connect | RRT* | checks_first | 392 | 5078 | 0.95 | 7.7e-14 |
+| C2_w4_s100 | OMPL RRT* | RRT* | checks_first | 1094 | 5078 | 0.85 | 1.4e-08 |
 | C3_d3_s100 | Informed RRT* | RRT* | checks_first | 4680 | 4680 | 0.50 | 1 |
-| C3_d3_s100 | OMPL RRT* | RRT* | checks_first | 2622 | 4680 | 0.83 | 1.1e-07 |
+| C3_d3_s100 | OMPL RRT-Connect | RRT* | checks_first | 687.5 | 4680 | 0.99 | 3.9e-16 |
+| C3_d3_s100 | OMPL RRT* | RRT* | checks_first | 2622 | 4680 | 0.83 | 1.3e-07 |
 | C3_d4_s100 | Informed RRT* | RRT* | checks_first | 1.918e+04 | 1.918e+04 | 0.50 | 1 |
-| C3_d4_s100 | OMPL RRT* | RRT* | checks_first | 3630 | 1.918e+04 | 0.98 | 1.1e-15 |
+| C3_d4_s100 | OMPL RRT-Connect | RRT* | checks_first | 926.5 | 1.918e+04 | 1.00 | 8.5e-17 |
+| C3_d4_s100 | OMPL RRT* | RRT* | checks_first | 3630 | 1.918e+04 | 0.98 | 1.4e-15 |
 | C1_gap0.03_s100 | Informed RRT* | RRT* | t_first | 0.1102 | 0.1129 | 0.52 | 1 |
+| C1_gap0.03_s100 | OMPL RRT-Connect | RRT* | t_first | 0.02351 | 0.1129 | 0.80 | 1.2e-06 |
 | C1_gap0.03_s100 | OMPL RRT* | RRT* | t_first | 0.04425 | 0.1129 | 0.67 | 0.018 |
 | C2_w4_s100 | Informed RRT* | RRT* | t_first | 0.1103 | 0.1181 | 0.50 | 1 |
-| C2_w4_s100 | OMPL RRT* | RRT* | t_first | 0.009485 | 0.1181 | 0.94 | 2.1e-13 |
+| C2_w4_s100 | OMPL RRT-Connect | RRT* | t_first | 0.004741 | 0.1181 | 0.99 | 3.8e-16 |
+| C2_w4_s100 | OMPL RRT* | RRT* | t_first | 0.009485 | 0.1181 | 0.94 | 2.4e-13 |
 | C3_d3_s100 | Informed RRT* | RRT* | t_first | 0.1401 | 0.13 | 0.49 | 1 |
-| C3_d3_s100 | OMPL RRT* | RRT* | t_first | 0.03479 | 0.13 | 0.95 | 8.3e-14 |
+| C3_d3_s100 | OMPL RRT-Connect | RRT* | t_first | 0.01138 | 0.13 | 1.00 | 1.3e-16 |
+| C3_d3_s100 | OMPL RRT* | RRT* | t_first | 0.03479 | 0.13 | 0.95 | 9.5e-14 |
 | C3_d4_s100 | Informed RRT* | RRT* | t_first | 0.6268 | 0.6093 | 0.48 | 1 |
-| C3_d4_s100 | OMPL RRT* | RRT* | t_first | 0.05663 | 0.6093 | 1.00 | 9.1e-17 |
+| C3_d4_s100 | OMPL RRT-Connect | RRT* | t_first | 0.01529 | 0.6093 | 1.00 | 8.5e-17 |
+| C3_d4_s100 | OMPL RRT* | RRT* | t_first | 0.05663 | 0.6093 | 1.00 | 1.3e-16 |
 | C1_gap0.03_s100 | Informed RRT* | OMPL Informed RRT* | ratio | 1.002 | 1.002 | 0.46 | 0.88 |
 | C2_w4_s100 | Informed RRT* | OMPL Informed RRT* | ratio | 1 | 1 | 0.41 | 0.42 |
 | C3_d3_s100 | Informed RRT* | OMPL Informed RRT* | ratio | 1.093 | 1.093 | 0.54 | 0.88 |
 | C3_d4_s100 | Informed RRT* | OMPL Informed RRT* | ratio | 1.772 | 1.685 | 0.31 | 0.0043 |
+| C1_gap0.03_s100 | Informed RRT* | OMPL RRT-Connect | ratio | 1.002 | 1.532 | 1.00 | 2.8e-17 |
+| C2_w4_s100 | Informed RRT* | OMPL RRT-Connect | ratio | 1 | 1.607 | 1.00 | 2.8e-17 |
+| C3_d3_s100 | Informed RRT* | OMPL RRT-Connect | ratio | 1.093 | 1.491 | 1.00 | 2.8e-17 |
+| C3_d4_s100 | Informed RRT* | OMPL RRT-Connect | ratio | 1.772 | 1.653 | 0.30 | 0.00057 |
 
-### 3.3 Đọc kết quả (tính từ bảng trên)
+### 3.4 Đọc kết quả (tính từ bảng trên)
 
 - Cost cuối của Informed RRT\* nhỏ hơn RRT\* có ý nghĩa (p Holm < 0,05, A > 0,5) ở: C1_gap0.03_s100, C2_w4_s100, C3_d3_s100; lớn hơn có ý nghĩa ở: không instance nào.
 - RRT\* của nhóm so với RRT\* của OMPL (cùng 10 000 mẫu, cùng bộ kiểm tra va chạm): khác biệt cost cuối có ý nghĩa ở C1_gap0.03_s100, C2_w4_s100. OMPL dùng goal bias 5 % mặc định nên thường có lời giải đầu sớm hơn; RRT\* của nhóm lấy mẫu đều thuần túy như trong paper.
@@ -166,7 +211,7 @@ Nguồn: `tables/paper_summary.csv`, `tables/paper_tests.csv`; hình `figures/fi
 | 1.5 % | 50/50: 0.367 [0.316, 0.409] | 50/50: 1.929 [1.584, 2.290] |
 | 1.0 % | 50/50: 0.489 [0.417, 0.520] | 47/50: 2.995 [2.509, 3.562] |
 
-### 4.3 Kiểm định Informed RRT\* so với RRT\* (Mann–Whitney hai phía, Holm trên toàn bảng; chưa đạt = ∞)
+### 4.3 Kiểm định Informed RRT\* so với RRT\* (Mann–Whitney hai phía, Holm theo từng đại lượng; chưa đạt = ∞)
 
 | instance | đại lượng | trung vị Informed | trung vị RRT* | A = P(Informed < RRT*) | p (Holm) |
 |---|---|---|---|---|---|
@@ -200,7 +245,7 @@ Nguồn: `tables/paper_summary.csv`, `tables/paper_tests.csv`; hình `figures/fi
 
 - Paper (Hình 8): thời gian của RRT\* tăng theo độ rộng bản đồ, còn của Informed RRT\* gần như không phụ thuộc độ rộng. Ở đây: `C2_w1_s100`: trung vị RRT\* 0.449 s, Informed 0.218 s, tỷ số 2.1; `C2_w6_s100`: trung vị RRT\* ∞ s, Informed 0.590 s, tỷ số ∞ (RRT\* chưa đạt ở trung vị).
 - Paper (Hình 10) thay đổi tỷ lệ khe, với mục tiêu là một đường rẻ hơn đường vòng qua vật cản. Tường của C1 chắn kín bản đồ nên không có đường vòng; ở đây mục tiêu vẫn là 1,02·c\*. Trên C1, từ khe 5 % tới khe 2 %: RRT* 1.972 s → 2.070 s; Informed RRT* 0.620 s → 0.803 s.
-- Khác biệt với paper: mã Python (paper: C++), 50 thay vì 100 lần chạy, trần 15 000 mẫu, đo trên Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz với 6 lần chạy song song; so sánh nên đọc theo xu hướng và theo số mẫu, không theo giá trị tuyệt đối của thời gian.
+- Khác biệt với paper: 50 thay vì 100 lần chạy, trần 15 000 mẫu; bước lái η = 5 cố định, trong khi paper đặt bước lái bằng bán kính nối ở mỗi vòng, và với Informed RRT\* tính bán kính cho bài toán con trong E(c); đo trên Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz với 6 lần chạy song song; so sánh nên đọc theo xu hướng và theo số mẫu, không theo giá trị tuyệt đối của thời gian.
 
 ## 5. Kiểm tra tính hợp lệ của mọi lần chạy
 

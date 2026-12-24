@@ -9,6 +9,7 @@ the runs of one seed share the tree up to the first solution and are paired.
   Holm-corrected over the rows of the table).
 
     python scripts/ablation_sampling.py [--workers N] [--runs R]
+    python scripts/ablation_sampling.py --plot      # only redraw the figure from runs.csv
 
 Everything except the columns named ``*_s`` is deterministic. Times are measured while
 ``workers`` processes run in parallel.
@@ -21,20 +22,18 @@ import csv
 import math
 from concurrent.futures import ProcessPoolExecutor
 
-import matplotlib
+import numpy as np
+import yaml
+from scipy import stats
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import yaml  # noqa: E402
-from scipy import stats  # noqa: E402
-
-from sbp.config import CONFIG_DIR, SEED, part_dirs  # noqa: E402
-from sbp.core.types import check_result  # noqa: E402
-from sbp.env.collision import CollisionChecker  # noqa: E402
-from sbp.env.cstar import closed_form_cstar  # noqa: E402
-from sbp.env.generators import get_problem  # noqa: E402
-from sbp.planners.informed_rrt_star import InformedRRTStar  # noqa: E402
+from sbp.analysis import figstyle as F
+from sbp.analysis.tables import read_csv
+from sbp.config import CONFIG_DIR, SEED, part_dirs
+from sbp.core.types import check_result
+from sbp.env.collision import CollisionChecker
+from sbp.env.cstar import closed_form_cstar
+from sbp.env.generators import get_problem
+from sbp.planners.informed_rrt_star import InformedRRTStar
 
 INSTANCES = ("C2_w2_s100", "C2_w6_s100", "C3_d3_s100", "C3_d4_s100")
 MODES = ("uniform", "direct", "rejection", "auto")
@@ -42,8 +41,9 @@ ETA = {"C2": 5.0, "C3": 10.0}
 RUNS = 50
 CHECKPOINTS = (500, 1000, 2000, 3500, 5000)
 DELTAS = yaml.safe_load((CONFIG_DIR / "envs.yaml").read_text(encoding="utf-8"))["delta"]
-STYLE = {"uniform": ("black", "-"), "direct": ("tab:blue", "-"), "rejection": ("tab:green", "--"),
-         "auto": ("tab:purple", ":")}
+# mode -> (name, colour, line style): uniform sampling is RRT*
+STYLE = {"uniform": ("uniform (RRT*)", F.BLUE, "-"), "direct": ("direct", F.ORANGE, "-"),
+         "rejection": ("rejection", F.GREEN, "--"), "auto": ("auto", F.VIOLET, ":")}
 
 
 def one_run(job: tuple[str, str, int]) -> dict:
@@ -106,9 +106,9 @@ def summarise(rows: list[dict]) -> list[dict]:
     return out
 
 
-def plot(rows: list[dict], runs: int, path) -> None:
-    fig, axes = plt.subplots(1, len(INSTANCES), figsize=(12, 3.2))
-    for ax, name in zip(axes, INSTANCES):
+def plot(rows: list[dict], path) -> None:
+    fig, axes = F.figure(2, 2, height=3.7, sharex=True)
+    for ax, name in zip(axes.flat, INSTANCES):
         p = get_problem(name)
         c3 = name.startswith("C3")
         ref = p.c_min if c3 else closed_form_cstar(p)
@@ -116,16 +116,16 @@ def plot(rows: list[dict], runs: int, path) -> None:
             sel = [r for r in rows if (r["instance"], r["mode"]) == (name, m)]
             med = [np.quantile([float(r[f"cost_{n}"]) for r in sel], 0.5, method="higher") / ref
                    for n in CHECKPOINTS]
-            ax.plot(CHECKPOINTS, med, STYLE[m][1], color=STYLE[m][0], label=m)
-        ax.set_title(name, fontsize=9)
-        ax.set_xlabel("samples")
-        ax.set_ylabel(f"median cost / {'c_min' if c3 else 'c*'}")
-        ax.grid(True, alpha=0.3)
-    axes[0].legend(fontsize=7)
-    fig.text(0.5, 0.005, f"{runs} runs per instance and mode, base seed {SEED}", ha="center", fontsize=7)
-    fig.tight_layout(rect=(0, 0.03, 1, 1))
-    fig.savefig(path, metadata={"CreationDate": None})
-    plt.close(fig)
+            text, col, ls = STYLE[m]
+            ax.plot(CHECKPOINTS, med, ls, marker="o", ms=3, color=col, label=text)
+        ax.set(title=F.title(name), ylabel=F.cost_label("c_min" if c3 else "cstar"))
+        F.fixed_ticks(ax.xaxis, CHECKPOINTS)
+        F.comma(ax, "y")
+    for ax in axes[-1]:
+        ax.set_xlabel("số mẫu")
+    F.legend_above(fig, axes[0, 0], ncol=4)
+    F.save(fig, path)
+    F.close(fig)
 
 
 def write(path, rows: list[dict]) -> None:
@@ -139,15 +139,19 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--runs", type=int, default=RUNS)
+    ap.add_argument("--plot", action="store_true", help="only redraw the figure from runs.csv")
     args = ap.parse_args()
+    tables, figures = part_dirs("ablation_sampling")
+    if args.plot:
+        plot(read_csv(tables / "runs.csv"), figures / "ablation_sampling.pdf")
+        return
     jobs = [(name, mode, run) for name in INSTANCES for mode in MODES for run in range(args.runs)]
     with ProcessPoolExecutor(args.workers) as ex:
         rows = list(ex.map(one_run, jobs))
-    tables, figures = part_dirs("ablation_sampling")
     summary = summarise(rows)
     write(tables / "runs.csv", rows)
     write(tables / "summary.csv", summary)
-    plot(rows, args.runs, figures / "ablation_sampling.pdf")
+    plot(rows, figures / "ablation_sampling.pdf")
     for r in summary:
         print(r)
 

@@ -126,7 +126,7 @@ Trọng Anh: FCITLite, profiling ──► mục Extensions
 | KN2 | `src/sbp/analysis/metrics.py` | `path_length`, `clearance`, `smoothness`, `success_rate` | Test với đường tính tay |
 | KN3 | `src/sbp/analysis/optimal.py` | Visibility graph + Dijkstra cho C1, C2 | 3 bản đồ có đáp án tính tay |
 | KN4 | `src/sbp/analysis/stats.py` | `median_iqr`, `median_ci`, `mann_whitney_holm` | Khớp ví dụ có đáp án |
-| KN5 | `src/sbp/analysis/plots.py`, `tables.py`, `scripts/build_experiments_summary.py` | Cost–time, success-vs-time, boxplot, bảng LaTeX; `summary.md` | Một lệnh sinh lại mọi hình/bảng |
+| KN5 | `src/sbp/analysis/plots.py`, `figstyle.py`, `tables.py`, `scripts/build_experiments_summary.py` | Cost–time, success-vs-time, boxplot, bảng LaTeX; `summary.md` | Một lệnh sinh lại mọi hình/bảng |
 | KN6 | `configs/main.yaml`, `configs/paper_repro.yaml`, `scripts/run_all.sh` | Thí nghiệm chính + tái hiện paper | Chạy trọn trên máy benchmark |
 | KN7 | `scripts/ablation_delta.py` | Ablation A4 (độ nhạy theo `delta`, ngân sách) | `reports/ablation_delta/` (Hình A4) |
 | KN8 | `report/main.tex`, `05_experiments.tex`, `07_conclusion.tex`, `08_appendix.tex` | Khung LaTeX từ ngày đầu, viết + ghép | PDF hoàn chỉnh |

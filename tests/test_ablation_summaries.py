@@ -59,10 +59,15 @@ def test_improvement_and_macros():
                   "auto": "1.012000"}, {"direct": "20.5", "rejection": "1.25", "auto": "1.25"})
     assert abs(A.improvement(s, A.S.INSTANCES[0], "direct") - 0.08) < 1e-12
     text = A.macros(s, [{"p_holm": 0.7}, {"p_holm": 0.4}], _runs({}))
-    assert r"\newcommand{\AThreeImpWSix}{8.0\%}" in text
-    assert r"\newcommand{\AThreeGOnePMin}{0.4}" in text
-    assert r"\newcommand{\AThreeDrawsDirectDFour}{20.50}" in text
+    assert r"\newcommand{\AThreeImpWSix}{8{,}0\%}" in text
+    assert r"\newcommand{\AThreeGOnePMin}{0{,}40}" in text
+    assert r"\newcommand{\AThreeDrawsDirectDFour}{20{,}50}" in text
     assert r"\newcommand{\AThreeAcceptDThree}{80\%}" in text            # 1 / 1.25
+    assert r"\newcommand{\AThreeImpRejectionDThree}{8{,}0\%}" in text
+    assert r"\newcommand{\AThreePAutoDFour}{$1{,}0 \cdot 10^{-9}$}" in text
+    # text of the report: decimal comma and a·10^b, never "0.4" or "2.1e-14"
+    values = [line.split("}{", 1)[1] for line in text.splitlines() if line.startswith(r"\newcommand")]
+    assert not any("." in v or "e-" in v for v in values)
     names = [line.split("}")[0] for line in text.splitlines() if line.startswith(r"\newcommand")]
     assert len(names) == len(set(names))
     assert all(n.split("\\")[-1].isalpha() for n in names)              # letters only in LaTeX
@@ -88,10 +93,14 @@ def test_tex_table_escapes_and_fills_empty_cells():
     s = _summary({m: "1.000000" for m in A.S.MODES}, {"direct": "2.0", "rejection": "1.5",
                                                       "auto": "1.5"})
     tex = A.tex_table(s)
-    assert r"C2\_w2" in tex and "_s100" not in tex
+    assert r"C2, $\rho = 2$" in tex and "_s100" not in tex
     assert tex.count(r"\\") == len(s) + 1                           # header + one row per line
     uniform = [line for line in tex.splitlines() if r"\texttt{uniform}" in line and "&" in line]
     assert all(line.count("--") == 2 for line in uniform)            # no draws, no p-value
+    direct = [line for line in tex.splitlines() if r"\texttt{direct}" in line][0]
+    assert r"& 1{,}0000 & 2{,}000 & 1{,}000 & $1{,}0 \cdot 10^{-9}$ \\" in direct
+    cells = [c for line in tex.splitlines() if "&" in line for c in line.split("&")[2:]]
+    assert not any("." in c or "e-" in c for c in cells)            # decimal comma, as the text
 
 
 def _profile_rows() -> list[dict]:
@@ -110,12 +119,17 @@ def test_profile_ranges_and_macros():
     rows = _profile_rows()
     assert PR.share_range(rows, "RRTstar", "collision") == (0.30, 0.45)
     text = PR.macros(rows)
-    assert r"\newcommand{\ProfRRTCollisionMin}{30.0\%}" in text
-    assert r"\newcommand{\ProfFcitCollisionMax}{87.0\%}" in text
+    assert r"\newcommand{\ProfRRTCollisionMin}{30{,}0\%}" in text
+    assert r"\newcommand{\ProfFcitCollisionMax}{87{,}0\%}" in text
+    values = [line.split("}{", 1)[1] for line in text.splitlines() if line.startswith(r"\newcommand")]
+    assert not any("." in v for v in values)
     assert r"\ProfInf" not in text                                  # planner without rows: no macro
 
 
 def test_profile_tex_table():
     tex = PR.tex_table(_profile_rows())
-    assert r"123\,456" in tex and r"C1\_gap0.03" in tex
+    assert r"123\,456" in tex and r"C1, khe 3\%" in tex
+    assert r"& 30{,}0\% & 30{,}0\% & 5{,}0\% & 0{,}0\% & 35{,}0\% \\" in tex
+    cells = [c for line in tex.splitlines() if "&" in line for c in line.split("&")[2:]]
+    assert not any("." in c for c in cells)                         # decimal comma, as the text
     assert tex.count(r"\\") == len(_profile_rows()) + 1

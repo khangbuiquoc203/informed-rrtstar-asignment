@@ -3,7 +3,7 @@
 \subsection{Informed RRT\textsuperscript{*}}
 \label{sec:alg-informed}
 
-Informed RRT\textsuperscript{*}~\cite{gammell2014informed} chạy như RRT\textsuperscript{*} và chỉ thay bước lấy mẫu. Khi đã có lời giải chi phí $c$, mọi mẫu được lấy đều trong
+Informed RRT\textsuperscript{*}~\cite{gammell2014informed} chạy như RRT\textsuperscript{*} và chỉ thay bước lấy mẫu. Khác với bài báo, nơi bán kính nối được tính lại cho bài toán con mà lời giải hiện tại xác định, nhóm giữ nguyên $r_n$ của RRT\textsuperscript{*}, để hai planner chỉ khác nhau ở bước lấy mẫu. Khi đã có lời giải chi phí $c$, mọi mẫu được lấy đều trong
 \[
   E(c) = \{ x \in \mathbb{R}^d : \lVert x - x_{\mathrm{start}} \rVert + \lVert x - x_{\mathrm{goal}} \rVert \le c \} .
 \]
@@ -19,7 +19,7 @@ Tập này là một ellipsoid tròn xoay có tiêu điểm $x_{\mathrm{start}}$
     \EndIf
     \State $a \gets c/2$;\quad $b \gets \sqrt{c^2 - c_{\min}^2}/2$;\quad $m \gets (x_{\mathrm{start}} + x_{\mathrm{goal}})/2$
     \Repeat
-      \State $G \sim \mathcal{N}(0, I_d)$;\quad $U \sim U(0,1)$;\quad $z \gets U^{1/d}\, G / \lVert G \rVert$
+      \State $G \sim \mathcal{N}(0, I_d)$;\quad $U \sim \mathcal{U}(0,1)$;\quad $z \gets U^{1/d}\, G / \lVert G \rVert$
       \State $x \gets C\, \mathrm{diag}(a, b, \dots, b)\, z + m$
     \Until{$x \in X$}
     \State \Return $x$
@@ -37,7 +37,7 @@ Ma trận $C$ chỉ phụ thuộc $x_{\mathrm{start}}$ và $x_{\mathrm{goal}}$, 
 
 \paragraph{Điều kiện dừng.} Hết ngân sách thời gian hoặc số mẫu, như RRT\textsuperscript{*}.
 
-\paragraph{Khác với bài báo: không tỉa cây.} Thuật toán~1 của~\cite{gammell2014informed} còn tỉa, sau mỗi lần $c$ giảm, các đỉnh $v$ có $\lVert v - x_{\mathrm{start}} \rVert + \lVert v - x_{\mathrm{goal}} \rVert > c$. Mọi đường qua các đỉnh đó đều dài hơn $c$, nên việc tỉa không bỏ trạng thái nào có thể cải thiện lời giải; nó làm cây nhỏ đi, nhờ đó truy vấn láng giềng rẻ hơn. Nhóm không cài bước này, nên mỗi vòng lặp của Informed RRT\textsuperscript{*} tốn công như RRT\textsuperscript{*}, và mọi khác biệt giữa hai planner ở Mục~\ref{sec:experiments} đến từ bước lấy mẫu. Informed RRT\textsuperscript{*} của OMPL tỉa cây theo mặc định.
+\paragraph{Không tỉa cây.} Như Thuật toán~1 của~\cite{gammell2014informed}, cài đặt của nhóm không tỉa cây. Informed RRT\textsuperscript{*} của OMPL thì tỉa theo mặc định: mỗi khi $c$ giảm đủ nhiều (ngưỡng mặc định 5\% so với lần tỉa trước), nó bỏ các đỉnh $v$ có $\lVert v - x_{\mathrm{start}} \rVert + \lVert v - x_{\mathrm{goal}} \rVert > c$. Mọi đường qua các đỉnh đó đều dài hơn $c$, nên việc tỉa không bỏ trạng thái nào có thể cải thiện lời giải; nó làm cây nhỏ đi, nhờ đó truy vấn láng giềng rẻ hơn. Vì nhóm không tỉa, mọi khác biệt giữa hai planner của nhóm ở Mục~\ref{sec:experiments}, kể cả thời gian mỗi vòng lặp, đều đến từ bước lấy mẫu.
 
 \paragraph{Lựa chọn cách lấy mẫu.}
 Ngoài cách trực tiếp ở Thuật toán~\ref{alg:informed}, nhóm cài thêm cách loại bỏ (lấy đều trong $X$, giữ mẫu nằm trong $E(c)$) và cách tự chọn: trực tiếp khi thể tích $E(c)$ nhỏ hơn thể tích $X$, ngược lại loại bỏ. Mục~\ref{sec:analysis-informed} cho thấy các cách này có cùng phân bố và chỉ khác chi phí.

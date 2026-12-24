@@ -25,16 +25,13 @@ from __future__ import annotations
 import argparse
 import math
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
-import matplotlib
+import numpy as np
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.ticker import NullFormatter  # noqa: E402
-import numpy as np  # noqa: E402
-
-from _summary import Part, md_table  # noqa: E402
-from sbp.analysis import tables as T  # noqa: E402
+from _summary import Part, md_table
+from sbp.analysis import figstyle as F
+from sbp.analysis import tables as T
 from sbp.analysis.metrics import cost_at  # noqa: E402
 from sbp.analysis.optimal import reference_cost  # noqa: E402
 from sbp.analysis.stats import holm, mann_whitney, median_ci, median_iqr  # noqa: E402
@@ -119,29 +116,60 @@ def summarise(rows: list[dict]) -> tuple[list[dict], list[dict]]:
 
 
 def plot(summary: list[dict], path) -> None:
-    fig, axes = plt.subplots(1, len(INSTANCES), figsize=(11, 3.6))
-    cmap = plt.get_cmap("viridis")
-    for ax, name in zip(axes, INSTANCES):
-        for i, label in enumerate(CONFIGS):
-            (r,) = [r for r in summary if r["instance"] == name and r["config"] == label]
+    """Shades of blue: gamma from small to large; other colours: one other choice each."""
+    gammas = [c for c in CONFIGS if c.startswith("γ")]
+    style = {c: {"color": col, "ls": "-", "marker": "o", "label": c.replace(".", ",")}
+             for c, col in zip(gammas, F.BLUES, strict=True)}
+    style[DEFAULT].update(lw=2.2)
+    for c, col, marker, text in (
+            ("e = 1/(2d)", F.GOLD, "s", r"$e = 1/(2d)$"),
+            ("e = 1/(d+1)", F.GREEN, "s", r"$e = 1/(d+1)$"),
+            ("e = 2/d", F.PINK, "s", r"$e = 2/d$"),
+            ("k-nearest", F.AQUA, "^", r"$k$ láng giềng gần nhất"),
+            ("RRT (no rewire)", F.ORANGE, "D", "RRT")):
+        style[c] = {"color": col, "ls": "--", "marker": marker, "label": text}
+    fig, axes = F.figure(1, len(INSTANCES), height=3.0)
+    for ax, name in zip(axes[0], INSTANCES):
+        for c in CONFIGS:
+            (r,) = [r for r in summary if r["instance"] == name and r["config"] == c]
             y = [r[f"ratio_{n}_med"] for n in CHECKPOINTS]
-            y = [np.nan if math.isinf(v) else v for v in y]
-            style = "-" if label.startswith("γ") else "--"
-            ax.plot(CHECKPOINTS, y, style, marker="o", ms=3, lw=2.2 if label == DEFAULT else 1.2,
-                    color="black" if label == DEFAULT else cmap(i / len(CONFIGS)), label=label)
-        ax.set(xscale="log", xlabel="samples", ylabel="median cost / " +
-               ("c*" if name.startswith("C2") else "c_min"), title=name)
-        # Less than two decades on a log axis: matplotlib labels the minor ticks and the labels
-        # overlap; label only the checkpoints.
-        ax.set_xticks(CHECKPOINTS, [str(n) for n in CHECKPOINTS])
-        ax.xaxis.set_minor_formatter(NullFormatter())
-        ax.grid(True, alpha=0.3, which="both")
-    axes[-1].legend(fontsize=6, ncol=2)
-    fig.text(0.5, 0.005, "RRT*, 30 paired runs per configuration; γ* from the estimated free volume",
-             ha="center", fontsize=7)
-    fig.tight_layout(rect=(0, 0.03, 1, 1))
-    fig.savefig(path, metadata={"CreationDate": None})
-    plt.close(fig)
+            ax.plot(CHECKPOINTS, [np.nan if math.isinf(v) else v for v in y], ms=3, **style[c])
+        ax.set(xscale="log", xlabel="số mẫu", title=F.title(name),
+               ylabel=F.cost_label("cstar" if name.startswith("C2") else "c_min"))
+        F.fixed_ticks(ax.xaxis, CHECKPOINTS)
+        F.comma(ax, "y")
+    F.legend_above(fig, axes[0, 0], ncol=4)
+    F.save(fig, path)
+    F.close(fig)
+
+
+def write_tex(out: Path) -> None:
+    """ablation_gamma_macros.tex: numbers quoted in Section 4 (A2) and Section 5."""
+    s, tests = T.read_csv(P.tables / "summary.csv"), T.read_csv(P.tables / "tests.csv")
+    vol = T.read_csv(P.tables / "free_volume.csv")
+    codes = {"C2_w4_s100": "CTwo", "C3_d3_s100": "CThree"}
+    names = {"γ = 0.25γ*": "Quarter", "γ = 0.5γ*": "Half", "γ = 1.0γ*": "One", DEFAULT: "Def",
+             "γ = 2γ*": "Two", "γ = 4γ*": "Four", "e = 1/(2d)": "SlowExp",
+             "e = 1/(d+1)": "SoloveyExp", "e = 2/d": "FastExp",
+             "k-nearest": "Knn", "RRT (no rewire)": "RRT"}
+    mac = {"GammaRuns": str(s[0]["runs"])}
+    for r in s:
+        k = names[r["config"]] + codes[r["instance"]]
+        mac[f"GRatio{k}"] = T.vn(r[f"ratio_{SAMPLES}_med"], ".4f")
+        mac[f"GChecks{k}"] = T.vn(r["checks_med"], ".0f")
+        mac[f"GNear{k}"] = T.vn(r["near_per_iter_med"], ".1f")
+        mac[f"GTime{k}"] = T.vn(r["time_med"], ".2f")
+    for t in tests:
+        k = names[t["config"]] + codes[t["instance"]]
+        key = {f"ratio_{SAMPLES}": "GP", "n_state_checks": "GPc", "time_s": "GPt"}[t["metric"]]
+        mac[f"{key}{k}"] = T.pval(t["p_holm"])
+        mac[f"{key}A{k}"] = T.vn(t["A"], ".2f")
+    for v in vol:
+        c = codes[v["instance"]]
+        mac[f"GammaStar{c}"] = T.vn(v["gamma_star"], ".1f")
+        mac[f"GammaStarSpace{c}"] = T.vn(v["gamma_star_space"], ".1f")
+    T.write_macros(out / "ablation_gamma_macros.tex", mac,
+                   "scripts/ablation_gamma.py from reports/ablation_gamma/tables/*.csv")
 
 
 def build_summary() -> None:
@@ -164,29 +192,7 @@ def build_summary() -> None:
     vrows = [[v["instance"], T.num(v["free_volume"], ".6g"), T.num(v["se"], ".3g"),
               T.num(v["space_volume"], ".6g"), T.num(v["gamma_star"], ".2f"),
               T.num(v["gamma_star_space"], ".2f")] for v in vol]
-    codes = {"C2_w4_s100": "CTwo", "C3_d3_s100": "CThree"}
-    names = {"γ = 0.25γ*": "Quarter", "γ = 0.5γ*": "Half", "γ = 1.0γ*": "One", DEFAULT: "Def",
-             "γ = 2γ*": "Two", "γ = 4γ*": "Four", "e = 1/(2d)": "SlowExp",
-             "e = 1/(d+1)": "SoloveyExp", "e = 2/d": "FastExp",
-             "k-nearest": "Knn", "RRT (no rewire)": "RRT"}
-    mac = {"GammaRuns": str(s[0]["runs"])}
-    for r in s:
-        k = names[r["config"]] + codes[r["instance"]]
-        mac[f"GRatio{k}"] = T.vn(r[f"ratio_{SAMPLES}_med"], ".4f")
-        mac[f"GChecks{k}"] = T.num(r["checks_med"], ".0f")
-        mac[f"GNear{k}"] = T.vn(r["near_per_iter_med"], ".1f")
-        mac[f"GTime{k}"] = T.vn(r["time_med"], ".2f")
-    for t in tests:
-        k = names[t["config"]] + codes[t["instance"]]
-        key = {f"ratio_{SAMPLES}": "GP", "n_state_checks": "GPc", "time_s": "GPt"}[t["metric"]]
-        mac[f"{key}{k}"] = T.vn(t["p_holm"], ".2g")
-        mac[f"{key}A{k}"] = T.vn(t["A"], ".2f")
-    for v in vol:
-        c = codes[v["instance"]]
-        mac[f"GammaStar{c}"] = T.vn(v["gamma_star"], ".1f")
-        mac[f"GammaStarSpace{c}"] = T.vn(v["gamma_star_space"], ".1f")
-    T.write_macros(LATEX_DIR / "tables" / "ablation_gamma_macros.tex", mac,
-                   "scripts/ablation_gamma.py from reports/ablation_gamma/tables/*.csv")
+    write_tex(LATEX_DIR / "tables")
     P.write([P.header("Ablation A2 — bán kính nối của RRT\\*", "ablation_gamma.py", "0, 3", "1–2"),
              f"""## 0. Cấu hình
 
@@ -211,10 +217,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--runs", type=int, default=RUNS)
-    ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--summary", action="store_true",
+                    help="only redraw the figure and rebuild summary.md from the CSVs")
     args = ap.parse_args()
     if not args.summary:
-        tables, figures = part_dirs("ablation_gamma")
+        tables, _ = part_dirs("ablation_gamma")
         vols = {n: free_volume(n) for n in INSTANCES}
         T.write_csv(tables / "free_volume.csv", [
             {"instance": n, "free_volume": mu, "se": se,
@@ -230,7 +237,8 @@ def main() -> None:
         T.write_csv(tables / "runs.csv", rows)
         T.write_csv(tables / "summary.csv", summary)
         T.write_csv(tables / "tests.csv", tests)
-        plot(summary, figures / "figA2_gamma.pdf")
+    tables, figures = part_dirs("ablation_gamma")
+    plot(T.read_csv(tables / "summary.csv"), figures / "figA2_gamma.pdf")
     build_summary()
 
 

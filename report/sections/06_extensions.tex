@@ -1,5 +1,6 @@
-% Section 6. Numbers: reports/fcit_lite/tables/*.csv; report/tables/profile_macros.tex and
-% tabE1_profile.tex (scripts/build_profiling_summary.py from reports/profiling/tables/profile.csv).
+% Section 6. Numbers: report/tables/{fcit_macros,tabE2_fcit,tabE3_fcit_rrtstar}.tex
+% (scripts/build_fcit_lite_summary.py) and {profile_macros,tabE1_profile}.tex
+% (scripts/build_profiling_summary.py), both from the committed CSVs.
 % Proofs: reports/fcit_lite/theory.md.
 \section{Mở rộng}
 \label{sec:extensions}
@@ -8,10 +9,10 @@
 
 RRT\textsuperscript{*} hạn chế số cạnh bằng bán kính co dần, và cần một cấu trúc láng giềng gần để tìm chúng. FCIT\textsuperscript{*}~\cite{wilson2025fcit} đi theo hướng ngược lại: lấy mẫu theo batch và coi mọi cặp trạng thái là cạnh ứng viên. Nhóm cài một bản rút gọn, gọi là FCITLite, để kiểm tra ý tưởng này trên các môi trường của bài.
 
-\paragraph{Phạm vi so với đề.} Đề gợi ý tái hiện EIT\textsuperscript{*} hoặc FCIT\textsuperscript{*} trên MotionBenchMaker (tay máy Panda 7 bậc tự do) và đo tỷ trọng thời gian của kiểm tra va chạm. Nhóm làm phần thứ hai đầy đủ (Mục~\ref{sec:profile}) và làm phần thứ nhất trên C1--C3 trong $\mathbb{R}^2$--$\mathbb{R}^4$ thay cho Panda, với cùng lý do như ở Mục~\ref{sec:protocol}: bộ kiểm tra va chạm tự viết của nhóm làm việc với hộp, không có mô hình robot hay lưới tam giác, và giữ chung bộ kiểm tra thì số check của FCITLite so sánh trực tiếp được với RRT\textsuperscript{*}. Cái giá là FCITLite chưa được thử trên tay máy nhiều bậc tự do như đề gợi ý; đây là hướng tiếp theo ở Mục~\ref{sec:conclusion}.
+\paragraph{Phạm vi so với đề.} Đề gợi ý tái hiện EIT\textsuperscript{*} hoặc FCIT\textsuperscript{*} trên MotionBenchMaker (tay máy Panda 7 bậc tự do) và đo tỷ trọng thời gian của kiểm tra va chạm. Nhóm làm phần thứ hai đầy đủ (Mục~\ref{sec:profile}) và làm phần thứ nhất trên C1--C3 trong $\mathbb{R}^2$--$\mathbb{R}^4$ thay cho Panda, với cùng lý do như ở Mục~\ref{sec:protocol}: bộ kiểm tra va chạm tự viết của nhóm làm việc với robot điểm và vật cản hộp, và khi dùng chung bộ kiểm tra này thì số check của FCITLite so sánh trực tiếp được với RRT\textsuperscript{*}. Cái giá là FCITLite chưa được thử trên tay máy nhiều bậc tự do như đề gợi ý; đây là hướng tiếp theo ở Mục~\ref{sec:conclusion}.
 
 \paragraph{Thuật toán.}
-Gọi $V$ là tập trạng thái hợp lệ đã lấy, gồm cả $x_{\mathrm{start}}$ và $x_{\mathrm{goal}}$. Mỗi batch thêm 100 trạng thái lấy đều trong $E(c) \cap X$, rồi tìm từ $x_{\mathrm{start}}$ theo thứ tự tăng của khóa
+Gọi $V$ là tập trạng thái hợp lệ đã lấy, gồm cả $x_{\mathrm{start}}$ và $x_{\mathrm{goal}}$. Mỗi batch thêm vào $V$ 100 trạng thái hợp lệ, lấy mẫu đều trong $E(c) \cap X$ (trước lời giải đầu $c = \infty$, tức đều trong $X$; mẫu không hợp lệ vẫn tính vào ngân sách), rồi tìm từ $x_{\mathrm{start}}$ theo thứ tự tăng của khóa
 \[
   f(v, w) = g(v) + \lVert v - w \rVert + \lVert w - x_{\mathrm{goal}} \rVert ,
 \]
@@ -30,36 +31,32 @@ Sau mỗi lần tìm không bị ngắt, chi phí tốt nhất bằng độ dài
 Theo bất đẳng thức tam giác, khi mở rộng $w$ qua cạnh $(v, w)$, mọi cạnh mới $(w, u)$ có khóa không nhỏ hơn $f(v, w)$. Vậy các khóa lấy ra không giảm. Do đó cạnh hợp lệ đầu tiên tới $w$ cho chi phí nhỏ nhất tới $w$, như trong thuật toán A\textsuperscript{*} với heuristic nhất quán. Áp dụng cho $w = x_{\mathrm{goal}}$ được điều cần chứng minh. Kết quả của mỗi cạnh được lưu lại nên không cạnh nào bị kiểm hai lần.
 \end{proof}
 
-Đồ thị này chứa mọi đồ thị PRM có bán kính cố định trên cùng tập mẫu, nên FCITLite cũng tiệm cận tối ưu, theo kết quả của Karaman và Frazzoli~\cite{karaman2011} cho PRM đơn giản. Với $n = |V|$, một lần tìm tốn $O(n^2 d + n^2 \log n)$ thời gian ngoài phần kiểm tra va chạm, và $O(n^2)$ bộ nhớ.
+FCITLite cũng tiệm cận tối ưu, nhờ hai điều. Một là đồ thị này chứa mọi đồ thị PRM có bán kính cố định trên cùng tập mẫu, mà PRM đơn giản tiệm cận tối ưu theo Karaman và Frazzoli~\cite{karaman2011}. Hai là chỉ lấy mẫu trong $E(c)$ không bỏ sót đường nào tốt hơn $c$ (Mệnh đề~\ref{prop:informed}). Lập luận đầy đủ ở \path{reports/fcit_lite/theory.md}. Với $n = |V|$, một lần tìm tốn $O(n^2 d + n^2 \log n)$ thời gian ngoài phần kiểm tra va chạm, và $O(n^2)$ bộ nhớ.
 
 \paragraph{Kết quả.}
-Bảng~\ref{tab:fcit} cho kết quả của 50 lần chạy trên mỗi instance, với tham số mặc định và không chỉnh. Mọi lần chạy đều có lời giải.
+Bảng~\ref{tab:fcit} cho kết quả của \FcitRuns{} lần chạy trên mỗi instance, với tham số mặc định và không chỉnh. Mọi lần chạy đều có lời giải.
 
-\begin{table}[tbp]
-  \centering
-  \caption{FCITLite: trung vị [tứ phân vị] của tỷ số chi phí trên giá trị tham chiếu, 50 lần chạy. Tham chiếu là $c^*$ với C1, C2 và $c_{\min}$ với C3.}
-  \label{tab:fcit}
-  \begin{tabular}{lccc}
-    \hline
-    Instance & 200 mẫu & 400 mẫu & 1000 mẫu \\
-    \hline
-    C1, khe 3\%, seed 100 & 1{,}117 [1{,}083; 1{,}171] & 1{,}024 [1{,}019; 1{,}031] & 1{,}009 [1{,}007; 1{,}012] \\
-    C2, $\rho = 2$, seed 100 & 1{,}081 [1{,}063; 1{,}109] & 1{,}015 [1{,}012; 1{,}019] & 1{,}006 [1{,}004; 1{,}008] \\
-    C3, $d = 3$, seed 100 & 1{,}214 [1{,}195; 1{,}233] & 1{,}155 [1{,}113; 1{,}185] & 1{,}051 [1{,}045; 1{,}056] \\
-    C3, $d = 4$, seed 100 & 1{,}247 [1{,}230; 1{,}265] & 1{,}191 [1{,}179; 1{,}203] & 1{,}127 [1{,}115; 1{,}138] \\
-    \hline
-  \end{tabular}
-\end{table}
+\input{tables/tabE2_fcit}
 
-Với 1000 mẫu, chi phí trung vị cách $c^*$ không quá 1\% trên C1 và C2. Trên C3, 5\% và 13\% là khoảng cách tới cận dưới $c_{\min}$, nên gap thật có thể nhỏ hơn.
+Với \FcitSamples{} mẫu, chi phí trung vị cao hơn $c^*$ \FcitGapCOne{} trên C1 và \FcitGapCTwo{} trên C2. Trên C3, \FcitGapCThree{} ($d = 3$) và \FcitGapCFour{} ($d = 4$) là khoảng cách tới cận dưới $c_{\min}$, nên khoảng cách thật tới tối ưu không lớn hơn thế.
 
-Kiểm tra lười có tác dụng rõ. Trong một lần chạy 300 mẫu trên mỗi instance, planner chỉ kiểm 3{,}6\% tới 12{,}1\% số cạnh của đồ thị. Kiểm mọi cạnh sẽ tốn gấp 13 tới 45 lần số state check.
+Kiểm tra lười có tác dụng rõ. Trong một lần chạy \FcitLazySamples{} mẫu trên mỗi instance, planner chỉ kiểm \FcitLazyShareMin{} tới \FcitLazyShareMax{} số cạnh của đồ thị. Kiểm mọi cạnh sẽ tốn gấp \FcitLazyRatioMin{} tới \FcitLazyRatioMax{} lần số state check.
+
+\paragraph{So với RRT\textsuperscript{*}.}
+Bảng~\ref{tab:fcit-rrtstar} đặt FCITLite cạnh hai planner của thí nghiệm chính trên ba instance chung. Mọi planner dùng cùng bộ kiểm tra va chạm, nên số state check so sánh trực tiếp được.
+
+\input{tables/tabE3_fcit_rrtstar}
+
+\begin{itemize}
+  \item Trên C3, FCITLite dùng số check cùng cỡ với RRT\textsuperscript{*} (\FcitChecksCThree{} so với \checksRsCThree{} ở $d = 3$, \FcitChecksCFour{} so với \checksRsCFour{} ở $d = 4$) nhưng cho chi phí nhỏ hơn có ý nghĩa: \FcitRatioCThree{} so với \ratioRsCThree{} lần $c_{\min}$ ở $d = 3$, và \FcitRatioCFour{} so với \ratioRsCFour{} ở $d = 4$. Nó cũng tốt hơn Informed RRT\textsuperscript{*} ở cả hai.
+  \item Trên C1 thì ngược lại. FCITLite tốn gấp \FcitMoreChecksvsRsCOne{} lần số check của RRT\textsuperscript{*} mà chi phí không khác có ý nghĩa ($p$ Holm $=$ \FcitPvsRsCOne), và kém Informed RRT\textsuperscript{*} ($p =$ \FcitPvsInfCOne).
+\end{itemize}
+Cách giải thích hợp lý nhất là hình học của hai lớp bài toán. Trên C3, đường tốt gồm ít đoạn dài, và đồ thị đầy đủ thử được các cạnh dài ngay, còn RRT\textsuperscript{*} chỉ nối trong bán kính $\eta = 10$. Trên C1, phần lớn cạnh nối hai nửa bản đồ bị tường chặn, nên mỗi lần tìm phải kiểm rất nhiều cạnh trước khi gặp cạnh lọt qua khe. So sánh này gắn với $\eta$ của thí nghiệm chính: RRT\textsuperscript{*} với $\eta$ lớn hơn có thể thu hẹp khoảng cách trên C3 (Mục~\ref{sec:main-results}).
 
 \subsection{Tỷ trọng thời gian kiểm tra va chạm}
 \label{sec:profile}
 
-\input{tables/profile_macros}
-Với FCITLite, kiểm tra va chạm chiếm từ \ProfFcitCollisionMin{} tới \ProfFcitCollisionMax{} thời gian trên bốn instance ở Bảng~\ref{tab:fcit}, đo bằng \texttt{cProfile} với \ProfFcitN{} mẫu, mỗi instance một lần chạy (Bảng~\ref{tab:profile}). Phần còn lại chủ yếu là tính khóa và sắp xếp hàng đợi. Bộ đo làm chậm các hàm Python ngắn, nên các tỷ lệ này là gần đúng.
+Với FCITLite, kiểm tra va chạm chiếm từ \ProfFcitCollisionMin{} tới \ProfFcitCollisionMax{} thời gian trên bốn instance ở Bảng~\ref{tab:fcit}, đo bằng \texttt{cProfile} với \ProfFcitN{} mẫu, mỗi instance một lần chạy (Bảng~\ref{tab:profile}). Phần còn lại chủ yếu là tính khóa và sắp xếp hàng đợi. \texttt{cProfile} làm chậm các hàm Python ngắn, nên các tỷ lệ này là gần đúng.
 
 Kết quả này khớp với lập luận của FCIT\textsuperscript{*}: đồ thị nối đầy đủ chuyển chi phí từ tìm láng giềng sang kiểm tra cạnh, nên nó chỉ thật sự có lợi khi phép kiểm tra cạnh rất rẻ, như với SIMD.
 
@@ -67,7 +64,7 @@ Kết quả này khớp với lập luận của FCIT\textsuperscript{*}: đồ 
 
 Bảng~\ref{tab:profile} đo RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} bằng cùng script, mỗi planner \ProfRRTN{} mẫu. Với RRT\textsuperscript{*}, kiểm tra va chạm chỉ chiếm \ProfRRTCollisionMin{} tới \ProfRRTCollisionMax{}, và truy vấn kd-tree chiếm \ProfRRTNeighboursMin{} tới \ProfRRTNeighboursMax. Với Informed RRT\textsuperscript{*}, các tỷ lệ tương ứng là \ProfInfCollisionMin{} tới \ProfInfCollisionMax{} và \ProfInfNeighboursMin{} tới \ProfInfNeighboursMax. Lấy mẫu chiếm \ProfInfSamplingMin{} tới \ProfInfSamplingMax{}. Giá trị lớn nhất rơi vào C3 với $d = 4$, nơi mode \texttt{direct} mặc định tốn nhiều lần rút cho một mẫu (Mục~\ref{sec:a3}); mode \texttt{auto} tránh được chi phí này.
 
-Như vậy, hai họ planner tiêu thời gian vào những chỗ khác nhau. Với RRT\textsuperscript{*}, va chạm và láng giềng chiếm phần lớn thời gian với tỷ trọng gần ngang nhau. FCITLite bỏ hẳn kd-tree và cây, nên gần như toàn bộ thời gian là kiểm tra cạnh. Một bộ kiểm tra va chạm nhanh hơn, ví dụ vector hóa nhiều cạnh một lúc, sẽ có lợi cho FCITLite nhiều hơn cho RRT\textsuperscript{*}.
+Như vậy, hai họ planner tiêu thời gian vào những chỗ khác nhau. Với RRT\textsuperscript{*}, va chạm và láng giềng cộng lại chiếm phần lớn thời gian, hai phần cùng cỡ và không phần nào áp đảo. FCITLite bỏ hẳn kd-tree và cây, nên kiểm tra cạnh chiếm \ProfFcitCollisionMin{} tới \ProfFcitCollisionMax{} thời gian. Một bộ kiểm tra va chạm nhanh hơn, ví dụ vector hóa nhiều cạnh một lúc, sẽ có lợi cho FCITLite nhiều hơn cho RRT\textsuperscript{*}.
 
 \subsection{Giới hạn}
-FCITLite được viết bằng Python và chạy trên vật cản hộp trong $\mathbb{R}^2$ tới $\mathbb{R}^4$. Nhóm không tái hiện các kết quả của bài báo gốc trên tay máy 7 bậc tự do. Số cạnh phải kiểm tăng nhanh theo số mẫu, nên với ngân sách dài, FCITLite chậm dần.
+FCITLite được viết bằng Python và mới chạy trên vật cản hộp trong $\mathbb{R}^2$ tới $\mathbb{R}^4$; nhóm không tái hiện các kết quả của bài báo gốc trên tay máy 7 bậc tự do. Số cạnh của đồ thị đầy đủ tăng theo bình phương số mẫu, nên với ngân sách dài, FCITLite chậm dần. So sánh ở Bảng~\ref{tab:fcit-rrtstar} dùng số mẫu khác nhau (\FcitSamples{} và 10\,000) và chỉ có ba instance.

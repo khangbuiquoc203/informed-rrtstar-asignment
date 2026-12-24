@@ -8,9 +8,10 @@
 - ``boxplots``: final cost / reference per planner, one panel per instance (failures left out
   and counted in the title).
 - ``target_curves``: median time (or samples) to reach the target cost against a map
-  parameter, with the exact 95 % CI of the median as error bars (Figures 6 and 7).
+  parameter, with the exact 95 % CI of the median as error bars (Figures 6, 7 and 9).
 
-Planner colours and line styles are fixed in ``STYLE`` so every figure uses the same ones.
+Size, fonts, colours and line styles come from ``figstyle``. What a caption must say (number of
+runs, meaning of the band and of the arrows) is in the caption, not in the figure.
 """
 
 from __future__ import annotations
@@ -19,23 +20,9 @@ import math
 from collections.abc import Sequence
 from pathlib import Path
 
-import matplotlib
+import numpy as np
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-
-STYLE = {
-    "RRTstar": ("tab:blue", "-"), "InformedRRTstar": ("tab:red", "-"),
-    "OMPL-RRTConnect": ("tab:gray", ":"), "OMPL-RRTstar": ("tab:cyan", "--"),
-    "OMPL-InformedRRTstar": ("tab:orange", "--"), "RRT": ("tab:green", "-."),
-    "FCITLite": ("tab:purple", "-"),
-}
-
-
-def style(label: str) -> tuple[str, str]:
-    base = label.removesuffix("-tol")
-    return STYLE.get(base, ("black", "-"))
+from sbp.analysis import figstyle as F
 
 
 def _finite(a: Sequence[float]) -> np.ndarray:
@@ -43,26 +30,19 @@ def _finite(a: Sequence[float]) -> np.ndarray:
                     dtype=float)
 
 
-def _save(fig, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, metadata={"CreationDate": None} if path.suffix == ".pdf" else None,
-                bbox_inches="tight")
-    plt.close(fig)
-
-
-def _panels(n: int, width: float = 3.3, height: float = 2.8):
-    cols = min(n, 4)
+def _panels(n: int, height: float, **kw):
+    """n panels in rows of two (one row for a single panel); ``height`` is per row."""
+    cols = min(n, 2)
     rows = math.ceil(n / cols)
-    fig, axes = plt.subplots(rows, cols, figsize=(width * cols, height * rows), squeeze=False)
+    fig, axes = F.figure(rows, cols, height=0.35 + height * rows, **kw)
     for ax in axes.flat[n:]:
         ax.axis("off")
-    return fig, list(axes.flat[:n])
+    return fig, axes, list(axes.flat[:n])
 
 
 def cost_curves(curves: Sequence[dict], instances: Sequence[str], labels: Sequence[str],
-                path: Path, *, xlabel: str, ylabel: dict[str, str], logx: bool = True,
-                note: str = "") -> None:
-    fig, axes = _panels(len(instances))
+                path: Path, *, xlabel: str, ref_kind: dict[str, str], logx: bool = True) -> None:
+    fig, grid, axes = _panels(len(instances), 2.0, sharex=True)
     for ax, inst in zip(axes, instances):
         for lab in labels:
             rs = sorted((r for r in curves if r["instance"] == inst and r["label"] == lab),
@@ -70,79 +50,81 @@ def cost_curves(curves: Sequence[dict], instances: Sequence[str], labels: Sequen
             if not rs:
                 continue
             x = np.array([r["x"] for r in rs], dtype=float)
-            col, ls = style(lab)
-            ax.plot(x, _finite([r["median"] for r in rs]), ls, color=col, label=lab, lw=1.4)
+            name, col, ls = F.planner(lab)
+            ax.plot(x, _finite([r["median"] for r in rs]), ls, color=col, label=name)
             ax.fill_between(x, _finite([r["q1"] for r in rs]), _finite([r["q3"] for r in rs]),
-                            color=col, alpha=0.15, lw=0)
-        ax.set_title(inst, fontsize=9)
-        ax.set_xlabel(xlabel)
-        ax.set_ylabel(ylabel.get(inst, "cost / ref"))
+                            color=col, alpha=0.18 if ls == "-" else 0.09, lw=0)
+        ax.set_title(F.title(inst))
+        ax.set_ylabel(F.cost_label(ref_kind.get(inst, "cstar")))
         if logx:
             ax.set_xscale("log")
-        ax.grid(True, alpha=0.3)
-    axes[0].legend(fontsize=7)
-    if note:
-        fig.text(0.5, -0.01, note, ha="center", fontsize=7)
-    fig.tight_layout()
-    _save(fig, path)
+        F.comma(ax)
+    for ax in grid[-1]:
+        ax.set_xlabel(xlabel)
+    F.legend_above(fig, axes[0], ncol=3 if len(labels) > 4 else len(labels))
+    F.save(fig, path)
+    F.close(fig)
 
 
 def success_curves(curves: Sequence[dict], instances: Sequence[str], labels: Sequence[str],
-                   path: Path, *, xlabel: str, note: str = "") -> None:
-    fig, axes = _panels(len(instances), height=2.5)
+                   path: Path, *, xlabel: str) -> None:
+    fig, grid, axes = _panels(len(instances), 1.55, sharex=True, sharey=True)
     for ax, inst in zip(axes, instances):
         for lab in labels:
             rs = sorted((r for r in curves if r["instance"] == inst and r["label"] == lab),
                         key=lambda r: r["x"])
             if rs:
-                col, ls = style(lab)
-                ax.plot([r["x"] for r in rs], [r["solved"] for r in rs], ls, color=col,
-                        label=lab, lw=1.4)
-        ax.set_title(inst, fontsize=9)
+                name, col, ls = F.planner(lab)
+                ax.plot([r["x"] for r in rs], [r["solved"] for r in rs], ls, color=col, label=name)
+        ax.set_title(F.title(inst))
         ax.set_xscale("log")
         ax.set_ylim(-0.03, 1.03)
+        F.comma(ax)
+    for ax in grid[-1]:
         ax.set_xlabel(xlabel)
-        ax.set_ylabel("fraction solved")
-        ax.grid(True, alpha=0.3)
-    axes[0].legend(fontsize=7)
-    if note:
-        fig.text(0.5, -0.01, note, ha="center", fontsize=7)
-    fig.tight_layout()
-    _save(fig, path)
+    for ax in grid[:, 0]:
+        ax.set_ylabel("tỷ lệ đã có lời giải")
+    F.legend_above(fig, axes[0], ncol=3 if len(labels) > 4 else len(labels))
+    F.save(fig, path)
+    F.close(fig)
 
 
 def boxplots(runs: Sequence[dict], instances: Sequence[str], labels: Sequence[str], path: Path,
-             *, ylabel: dict[str, str], note: str = "") -> None:
-    fig, axes = _panels(len(instances), height=3.0)
+             *, ref_kind: dict[str, str]) -> None:
+    fig, _, axes = _panels(len(instances), 1.75, sharey=True)
+    names = [F.planner(lab)[0] for lab in labels]
     for ax, inst in zip(axes, instances):
-        data, names, failed = [], [], 0
-        for lab in labels:
+        failed = 0
+        for y, lab in enumerate(labels):
             vals = [r["ratio"] for r in runs if r["instance"] == inst and r["label"] == lab]
-            if not vals:
-                continue
             ok = [v for v in vals if math.isfinite(v)]
             failed += len(vals) - len(ok)
-            data.append(ok if ok else [np.nan])
-            names.append(lab.replace("OMPL-", "O-").replace("InformedRRTstar", "Inf-RRT*")
-                         .replace("RRTstar", "RRT*").replace("RRTConnect", "RRT-C"))
-        bp = ax.boxplot(data, showfliers=True, widths=0.6, flierprops={"markersize": 2})
-        for patch, lab in zip(bp["boxes"], [lab for lab in labels if any(
-                r["instance"] == inst and r["label"] == lab for r in runs)]):
-            patch.set_color(style(lab)[0])
-        ax.set_xticks(range(1, len(names) + 1), names, rotation=35, fontsize=7)
-        ax.set_title(inst + (f" ({failed} failed runs not shown)" if failed else ""), fontsize=8)
-        ax.set_ylabel(ylabel.get(inst, "cost / ref"))
-        ax.grid(True, axis="y", alpha=0.3)
-    if note:
-        fig.text(0.5, -0.01, note, ha="center", fontsize=7)
-    fig.tight_layout()
-    _save(fig, path)
+            if not ok:
+                continue
+            _, col, _ = F.planner(lab)
+            ax.boxplot([ok], positions=[y], orientation="horizontal", widths=0.55,
+                       patch_artist=True, manage_ticks=False,
+                       boxprops={"facecolor": col, "alpha": 0.35, "edgecolor": col, "lw": 0.8},
+                       medianprops={"color": F.INK, "lw": 1.1},
+                       whiskerprops={"color": F.MUTED, "lw": 0.7}, capprops={"color": F.MUTED, "lw": 0.7},
+                       flierprops={"marker": "o", "markersize": 2, "markerfacecolor": "none",
+                                   "markeredgecolor": F.MUTED, "markeredgewidth": 0.6})
+        ax.set_yticks(range(len(labels)), names)
+        ax.set_ylim(len(labels) - 0.5, -0.5)
+        ax.grid(False, axis="y")
+        ax.set_title(F.title(inst) + (f" ({failed} lần chạy thất bại)" if failed else ""))
+        ax.set_xlabel(F.cost_label(ref_kind.get(inst, "cstar")))
+        F.comma(ax, "x")
+    F.save(fig, path)
+    F.close(fig)
 
 
 def target_curves(summary: Sequence[dict], x_of: dict[str, float], labels: Sequence[str],
-                  column: str, path: Path, *, xlabel: str, ylabel: str, cap: float | None = None,
-                  note: str = "") -> None:
-    fig, ax = plt.subplots(figsize=(4.6, 3.3))
+                  column: str, path: Path, *, xlabel: str, ylabel: str,
+                  width: float = 0.49) -> None:
+    fig, axes = F.figure(height=2.55, width=width)
+    ax = axes[0, 0]
+    markers = ("o", "s", "^", "D")
     for k, lab in enumerate(labels):
         rs = sorted((r for r in summary if r["label"] == lab and r["instance"] in x_of),
                     key=lambda r: x_of[r["instance"]])
@@ -154,24 +136,22 @@ def target_curves(summary: Sequence[dict], x_of: dict[str, float], labels: Seque
         hi = np.array([r[f"{column}_ci_hi"] for r in rs], dtype=float)
         vals = np.concatenate([med, lo, hi[np.isfinite(hi)]])
         vals = vals[np.isfinite(vals)]
-        top = (float(vals.max()) * 1.5 if len(vals) else 1.0) if cap is None else cap
+        top = float(vals.max()) * 1.5 if len(vals) else 1.0
         hi_plot = np.where(np.isfinite(hi), hi, top)
-        col, ls = style(lab)
-        ax.errorbar(x, med, yerr=[med - lo, hi_plot - med], fmt="o" + ls, color=col, capsize=3,
-                    ms=4, lw=1.3, label=lab)
+        name, col, ls = F.planner(lab)
+        ax.errorbar(x, med, yerr=[med - lo, hi_plot - med], fmt=markers[k % 4] + ls, color=col,
+                    capsize=2.5, elinewidth=0.9, label=name)
         for xi, m, h in zip(x, med, hi):
             if not math.isfinite(h):
-                ax.annotate("↑", (xi, top), ha="center", va="bottom", color=col, fontsize=9)
+                ax.annotate("", xy=(xi, top * 1.35), xytext=(xi, top),
+                            arrowprops={"arrowstyle": "->", "color": col, "lw": 0.9})
             if np.isnan(m):
-                ax.plot([xi], [top], "x", color=col, ms=6)
-    if cap is not None:
-        ax.axhline(cap, color="black", lw=0.6, ls=":")
+                ax.plot([xi], [top], "x", color=col, ms=5, mew=1.2)
     ax.set_yscale("log")
+    F.log_ticks(ax.yaxis)
+    F.fixed_ticks(ax.xaxis, sorted(set(x_of.values())))
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
-    ax.grid(True, alpha=0.3, which="both")
-    ax.legend(fontsize=7)
-    if note:
-        fig.text(0.5, -0.02, note, ha="center", fontsize=7)
-    fig.tight_layout()
-    _save(fig, path)
+    F.legend_above(fig, ax, ncol=2)
+    F.save(fig, path)
+    F.close(fig)

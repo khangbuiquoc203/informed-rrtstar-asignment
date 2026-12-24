@@ -31,7 +31,7 @@ Mỗi lần chạy là một tiến trình con riêng, có hạn cứng (`timeou
 
 - Phân phối của cost và thời gian lệch và có đuôi dài (một số lần chạy tìm lời giải muộn), nên báo cáo **trung vị** kèm **IQR**, và khoảng tin cậy 95 % của trung vị dựng từ thống kê thứ tự `[x_(k), x_(n+1−k)]`, với k lớn nhất thỏa P(Bin(n, ½) ≤ k − 1) ≤ 0,025. Khoảng này đúng với mọi phân phối liên tục, không cần giả định chuẩn (với n = 50: [x₍₁₈₎, x₍₃₃₎], độ phủ 96,7 %).
 - Tỷ lệ thành công kèm khoảng Wilson 95 %.
-- So sánh hai planner trên một instance: **kiểm định Mann–Whitney hai phía**; mọi so sánh trong một bảng là một họ, p-value hiệu chỉnh **Holm** để giữ xác suất sai loại I của cả họ ≤ 0,05. Kèm cỡ hiệu ứng A = P(X < Y) + ½P(X = Y) (Vargha–Delaney): A = 0,5 là không khác, A > 0,5 là planner đứng trước có giá trị nhỏ hơn. Một kết luận "A tốt hơn B" chỉ được viết khi p sau hiệu chỉnh < 0,05.
+- So sánh hai planner trên một instance: **kiểm định Mann–Whitney hai phía**. Mỗi cặp (đại lượng, planner đối chứng) là một họ, gồm mọi instance và mọi planner được so với planner đối chứng đó, kể cả RRT-Connect; p-value hiệu chỉnh **Holm** để giữ xác suất sai loại I của mỗi họ ≤ 0,05. Kèm cỡ hiệu ứng A = P(X < Y) + ½P(X = Y) (Vargha–Delaney): A = 0,5 là không khác, A > 0,5 là planner đứng trước có giá trị nhỏ hơn. Một kết luận "A tốt hơn B" chỉ được viết khi p sau hiệu chỉnh < 0,05.
 - Lần chạy thất bại mang giá trị ∞: đứng cuối trong mọi thứ hạng, nên vẫn được tính và làm xấu đi planner hay thất bại, thay vì bị loại.
 - Kiểm định Mann–Whitney không dùng thông tin ghép cặp (Wilcoxon có dùng). Nhóm chọn nó vì nó áp dụng được cho mọi cặp planner, kể cả OMPL (seed của OMPL lấy từ cùng `rng` nhưng chuỗi ngẫu nhiên khác), và vì nó bảo thủ hơn khi cặp có tương quan dương.
 

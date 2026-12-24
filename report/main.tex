@@ -86,6 +86,7 @@
 \renewcommand{\cftaftertoctitle}{\hfill\null}   % \null giữ \hfill cuối dòng: tiêu đề căn giữa
 \setlength{\cftbeforetoctitleskip}{0pt}
 \setlength{\cftaftertoctitleskip}{15pt}
+\setlength{\cftbeforesecskip}{0.6em}   % mục lục vừa hai trang thay vì tràn vài dòng sang trang 3
 
 % Tiêu đề không đánh số, căn giữa, có trong mục lục (Lời mở đầu, Lời kết)
 \newcommand{\unnumberedchapter}[1]{%
@@ -110,12 +111,25 @@
 \setcounter{topnumber}{3}
 \setcounter{totalnumber}{4}
 \setlength{\emergencystretch}{3em}       % tránh dòng tràn lề khi có đường dẫn dài
+\makeatletter
+\setlength{\@fptop}{0pt}   % trang chỉ có hình: hình đặt ở đầu trang, không canh giữa
+\makeatother
 
 % Số liệu trích trong văn bản: sinh bởi script từ reports/*/tables/*.csv
 \input{tables/exp_macros}
 \input{tables/scaling_macros}
 \input{tables/ablation_gamma_macros}
 \input{tables/ablation_delta_macros}
+\input{tables/ablation_sampling_macros}
+\input{tables/profile_macros}
+\input{tables/fcit_macros}
+\input{tables/kdtree_macros}
+\input{tables/prob_macros}
+
+% A page never ends between a lead-in line and the list it introduces.
+\makeatletter
+\@beginparpenalty=10000
+\makeatother
 
 \begin{document}
 
@@ -174,7 +188,7 @@ KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH
 \pagestyle{empty}
 \tocloftpagestyle{empty}
 \fontsize{13pt}{15pt}\selectfont
-\tableofcontents
+{\setstretch{1.15}\tableofcontents}
 
 % ---------------------------------------------------------------- nội dung
 \newpage
@@ -201,6 +215,7 @@ KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH
 \bibliography{refs}
 \endgroup
 
+\newpage
 \appendix
 \input{sections/08_appendix}
 

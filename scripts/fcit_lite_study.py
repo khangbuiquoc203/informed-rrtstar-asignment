@@ -10,6 +10,7 @@ Instances are report instances (seed >= 100); batch_size is the planner's defaul
   checking every edge of the complete graph once.
 
     python scripts/fcit_lite_study.py [--workers N]
+    python scripts/fcit_lite_study.py --plot      # only redraw the figure from anytime.csv
 
 Everything except the columns named ``*_s`` is deterministic.
 """
@@ -21,19 +22,17 @@ import csv
 import math
 from concurrent.futures import ProcessPoolExecutor
 
-import matplotlib
+import numpy as np
+import yaml
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import yaml  # noqa: E402
-
-from sbp.config import CONFIG_DIR, SEED, part_dirs  # noqa: E402
-from sbp.core.types import Problem, check_result  # noqa: E402
-from sbp.env.collision import CollisionChecker  # noqa: E402
-from sbp.env.cstar import closed_form_cstar  # noqa: E402
-from sbp.env.generators import get_problem  # noqa: E402
-from sbp.extensions.fcit_lite import FCITLite  # noqa: E402
+from sbp.analysis import figstyle as F
+from sbp.analysis.tables import read_csv
+from sbp.config import CONFIG_DIR, SEED, part_dirs
+from sbp.core.types import Problem, check_result
+from sbp.env.collision import CollisionChecker
+from sbp.env.cstar import closed_form_cstar
+from sbp.env.generators import get_problem
+from sbp.extensions.fcit_lite import FCITLite
 
 INSTANCES = ("C1_gap0.03_s100", "C2_w2_s100", "C3_d3_s100", "C3_d4_s100")
 RUNS = 50
@@ -103,39 +102,41 @@ def write(path, rows: list[dict]) -> None:
 
 
 def plot(rows: list[dict], path) -> None:
-    fig, axes = plt.subplots(1, len(INSTANCES), figsize=(12, 3.2))
-    for ax, name in zip(axes, INSTANCES):
+    fig, axes = F.figure(2, 2, height=3.6, sharex=True)
+    for ax, name in zip(axes.flat, INSTANCES):
         sel = [r for r in rows if r["instance"] == name]
         x = [r["n_samples"] for r in sel]
-        q1, med, q3 = (np.array([float(r[k]) for r in sel])
-                       for k in ("ratio_q1", "ratio_median", "ratio_q3"))
-        ax.plot(x, med, "-o", ms=3, color="tab:orange", label="median")
-        ax.fill_between(x, q1, q3, color="tab:orange", alpha=0.3, label="IQR")
-        ax.axhline(1.0, ls="--", lw=0.8, color="gray")
-        ax.set_title(name, fontsize=9)
-        ax.set_xlabel("samples drawn")
-        ax.set_ylabel(f"cost / {sel[0]['reference']}")
-        ax.grid(True, alpha=0.3)
-    axes[0].legend(fontsize=7)
-    fig.text(0.5, 0.005, f"FCITLite, {RUNS} runs per instance, base seed {SEED}", ha="center", fontsize=7)
-    fig.tight_layout(rect=(0, 0.03, 1, 1))
-    fig.savefig(path, metadata={"CreationDate": None})
-    plt.close(fig)
+        q1, med, q3 = (np.array([r[k] for r in sel]) for k in ("ratio_q1", "ratio_median", "ratio_q3"))
+        ax.plot(x, med, "-o", ms=3, color=F.INK, label=f"trung vị của {sel[0]['runs']} lần chạy")
+        ax.fill_between(x, q1, q3, color=F.INK, alpha=0.15, lw=0, label="tứ phân vị 1 đến 3")
+        ax.axhline(1.0, ls=":", lw=1, color=F.MUTED)
+        ax.set(title=F.title(name),
+               ylabel=F.cost_label("cstar" if sel[0]["reference"] == "c*" else "c_min"))
+        F.comma(ax, "y")
+    for ax in axes[-1]:
+        ax.set_xlabel("số mẫu đã rút")
+    F.legend_above(fig, axes[0, 0], ncol=2)
+    F.save(fig, path)
+    F.close(fig)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--plot", action="store_true", help="only redraw the figure from anytime.csv")
     args = ap.parse_args()
+    tables, figures = part_dirs("fcit_lite")
+    if args.plot:
+        plot(read_csv(tables / "anytime.csv"), figures / "fcit_lite_anytime.pdf")
+        return
     jobs = [(name, run) for name in INSTANCES for run in range(RUNS)]
     with ProcessPoolExecutor(args.workers) as ex:
         rows = list(ex.map(one_run, jobs))
-    tables, figures = part_dirs("fcit_lite")
     summary = anytime(rows)
     write(tables / "runs.csv", rows)
     write(tables / "anytime.csv", summary)
     write(tables / "lazy.csv", [lazy(name) for name in INSTANCES])
-    plot(summary, figures / "fcit_lite_anytime.pdf")
+    plot(read_csv(tables / "anytime.csv"), figures / "fcit_lite_anytime.pdf")
     for r in summary:
         print(r)
 
