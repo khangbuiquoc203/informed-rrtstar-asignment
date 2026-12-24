@@ -63,4 +63,5 @@ if [[ "${QUICK:-0}" == "1" ]]; then
 else
   python scripts/build_experiments_summary.py
 fi
+python scripts/sync_report_figures.py
 echo; echo "done"

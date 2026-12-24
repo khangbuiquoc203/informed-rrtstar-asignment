@@ -33,14 +33,14 @@ Bảng~\ref{tab:main}, Hình~\ref{fig:cost-time} và~\ref{fig:success} tóm tắ
 
 \begin{figure}[tbp]
   \centering
-  \includegraphics[width=\linewidth]{reports/experiments/figures/fig2_cost_time.pdf}
+  \includegraphics[width=\linewidth]{figures/fig2_cost_time.pdf}
   \caption{Cost/ref theo thời gian: trung vị (đường) và IQR (dải) của 50 lần chạy. Đường trung vị bắt đầu khi quá nửa số lần chạy đã có lời giải. Thời gian của OMPL gồm callback Python của bộ kiểm tra va chạm.}
   \label{fig:cost-time}
 \end{figure}
 
 \begin{figure}[tbp]
   \centering
-  \includegraphics[width=\linewidth]{reports/experiments/figures/fig3_success_time.pdf}
+  \includegraphics[width=\linewidth]{figures/fig3_success_time.pdf}
   \caption{Tỷ lệ lần chạy đã có lời giải theo thời gian (50 lần chạy mỗi planner).}
   \label{fig:success}
 \end{figure}
@@ -54,8 +54,8 @@ Bài báo~\cite{gammell2014informed} (mục VI, 100 lần chạy mỗi điểm) 
 
 \begin{figure}[tbp]
   \centering
-  \includegraphics[width=0.49\linewidth]{reports/experiments/figures/fig6_width_time.pdf}\hfill
-  \includegraphics[width=0.49\linewidth]{reports/experiments/figures/fig7_gap_time.pdf}
+  \includegraphics[width=0.49\linewidth]{figures/fig6_width_time.pdf}\hfill
+  \includegraphics[width=0.49\linewidth]{figures/fig7_gap_time.pdf}
   \caption{Thời gian tới $c \le 1{,}02\,c^*$: theo độ rộng bản đồ trên C2 (trái, so với Hình~8 của~\cite{gammell2014informed}) và theo độ cao khe trên C1 (phải; Hình~10 của bài báo đo một mục tiêu khác, xem văn bản). Trung vị và khoảng tin cậy 95\% chính xác của 50 lần chạy; mũi tên: cận trên của khoảng tin cậy là $\infty$ (quá nhiều lần chạy chưa đạt trong 15\,000 mẫu).}
   \label{fig:paper}
 \end{figure}
@@ -71,12 +71,12 @@ Khác biệt với bài báo: mã Python thay vì C++, 50 thay vì 100 lần ch�
 
 \begin{figure}[tbp]
   \centering
-  \includegraphics[width=0.6\linewidth]{reports/experiments/figures/fig9_tolerance_time.pdf}
+  \includegraphics[width=0.6\linewidth]{figures/fig9_tolerance_time.pdf}
   \caption{Thời gian tới mục tiêu theo độ chặt của mục tiêu trên C2 tỷ lệ 2 (so với Hình~9 của~\cite{gammell2014informed}).}
   \label{fig:tolerance}
 \end{figure}
 
-\subsection{Ablation A4: bước kiểm tra $\delta$ và ngân sách}
+\subsection{Ablation A4: bước kiểm tra \texorpdfstring{$\delta$}{δ} và ngân sách}
 \label{sec:a4}
 
 Bước $\delta$ của bộ kiểm tra chuyển động là tham số dùng chung duy nhất mà kết quả phụ thuộc trực tiếp. Ablation A4 chạy RRT\textsuperscript{*} với năm giá trị $\delta$ mỗi instance, từ một nửa giá trị mặc định tới bề dày vật cản mỏng nhất, 30 lần chạy cặp, 5\,000 mẫu (\path{scripts/ablation_delta.py}, Hình~\ref{fig:a4}). \begin{itemize}
@@ -88,7 +88,7 @@ Kết luận của Mục~\ref{sec:experiments} vì vậy không phụ thuộc v�
 
 \begin{figure}[tbp]
   \centering
-  \includegraphics[width=\linewidth]{reports/ablation_delta/figures/figA4_delta.pdf}
+  \includegraphics[width=\linewidth]{figures/figA4_delta.pdf}
   \caption{Ablation A4: số state check (trái), cost/ref sau 5\,000 mẫu (giữa) và độ sâu lớn nhất của đường đi trong một hộp chia cho $\delta$ (phải; đường chấm: cận $\delta/2$ của bộ kiểm tra) theo $\delta$.}
   \label{fig:a4}
 \end{figure}
