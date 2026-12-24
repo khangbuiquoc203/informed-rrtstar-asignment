@@ -5,7 +5,7 @@
 \section{Phân tích thuật toán}
 \label{sec:analysis}
 
-\subsection{RRT\textsuperscript{*}: tính đúng, completeness và optimality}
+\subsection{RRT\textsuperscript{*}: tính đúng, tính đầy đủ và tính tối ưu}
 \label{sec:analysis-rrtstar}
 
 \begin{proposition}[Bất biến của cây]
@@ -13,7 +13,7 @@
 Sau mỗi vòng lặp của Thuật toán~\ref{alg:rrtstar}, con trỏ cha tạo thành một cây gốc $x_{\mathrm{start}}$ và $g(u)$ bằng độ dài đường đi trên cây từ gốc tới $u$.
 \end{proposition}
 \begin{proof}
-Thêm một đỉnh lá với $g(x_{\mathrm{new}}) = g(p) + \lVert x_p - x_{\mathrm{new}} \rVert$ giữ cả hai tính chất. Khi nối lại, $u$ chỉ đổi cha thành $x_{\mathrm{new}}$ nếu $g(x_{\mathrm{new}}) + \lVert x_{\mathrm{new}} - x_u \rVert < g(u)$. Mọi đỉnh $w$ trong cây con của $u$ có $g(w) \ge g(u)$ vì cost-to-come tăng dọc mỗi nhánh (các cạnh có độ dài không âm, và phép cộng dấu phẩy động của số không âm là đơn điệu). Nếu $x_{\mathrm{new}}$ nằm trong cây con của $u$ thì $g(x_{\mathrm{new}}) \ge g(u)$, mâu thuẫn với điều kiện trên. Vậy cha mới nằm ngoài cây con của $u$ và không tạo chu trình. \textsc{SetParent} sau đó ghi lại cost của cây con của $u$ theo thứ tự từ trên xuống, mỗi đỉnh sau cha của nó, nên đẳng thức $g(w) = g(\mathrm{cha}(w)) + \lVert x_w - x_{\mathrm{cha}(w)} \rVert$ lại đúng trên toàn cây.
+Thêm một đỉnh lá với $g(x_{\mathrm{new}}) = g(p) + \lVert x_p - x_{\mathrm{new}} \rVert$ giữ cả hai tính chất. Khi nối lại, $u$ chỉ đổi cha thành $x_{\mathrm{new}}$ nếu $g(x_{\mathrm{new}}) + \lVert x_{\mathrm{new}} - x_u \rVert < g(u)$. Mọi đỉnh $w$ trong cây con của $u$ có $g(w) \ge g(u)$ vì chi phí từ gốc không giảm dọc mỗi nhánh (các cạnh có độ dài không âm, và phép cộng dấu phẩy động của số không âm là đơn điệu). Nếu $x_{\mathrm{new}}$ nằm trong cây con của $u$ thì $g(x_{\mathrm{new}}) \ge g(u)$, mâu thuẫn với điều kiện trên. Vậy cha mới nằm ngoài cây con của $u$ và không tạo chu trình. \textsc{SetParent} sau đó ghi lại chi phí của cây con của $u$ theo thứ tự từ trên xuống, mỗi đỉnh sau cha của nó, nên đẳng thức $g(w) = g(\mathrm{cha}(w)) + \lVert x_w - x_{\mathrm{cha}(w)} \rVert$ lại đúng trên toàn cây.
 \end{proof}
 
 \begin{proposition}[Lời giải trả về hợp lệ]
@@ -24,17 +24,17 @@ Nếu RRT\textsuperscript{*} báo thành công, đường đi trả về bắt �
 Đường đi là đường trên cây từ gốc tới một cha của đích, nối thêm $x_{\mathrm{goal}}$. Mọi cạnh của cây và mọi cạnh tới đích chỉ được tạo sau khi \textsc{MotionValid} trả về đúng; nối lại chỉ dùng cạnh đã kiểm tra. Theo Mệnh đề~\ref{prop:tree}, $g$ của cha của đích bằng độ dài đường trên cây, cộng thêm độ dài cạnh cuối.
 \end{proof}
 
-Cả hai mệnh đề được kiểm bằng máy trên mọi lần chạy của Mục~\ref{sec:experiments}: runner gọi \path{check_result} và cho từng cạnh của đường đi qua một bộ kiểm tra mới, và không lần chạy nào vi phạm.
+Mệnh đề~\ref{prop:valid} được kiểm lại bằng máy ở mọi lần chạy của Mục~\ref{sec:experiments}: runner gọi \path{check_result} (hai đầu mút, chi phí, trace) và cho từng cạnh của đường đi qua một bộ kiểm tra mới; không lần chạy nào vi phạm. Các bất biến của cây ở Mệnh đề~\ref{prop:tree} được kiểm trong unit test bằng \path{Tree.check_invariants}.
 
-\paragraph{Probabilistic completeness và asymptotic optimality.}
-Hai tính chất khác nhau về bản chất. Một planner là \emph{probabilistically complete} (PC) nếu, khi bài toán có lời giải với độ thoáng dương, xác suất đã tìm được \emph{một} lời giải sau $n$ mẫu tiến về 1. Nó là \emph{tiệm cận tối ưu} (AO) nếu $P(\lim_{n\to\infty} c_n = c^*) = 1$, với $c_n$ là chi phí tốt nhất sau $n$ mẫu. AO không suy ra từ PC: RRT là PC nhưng Karaman và Frazzoli~\cite{karaman2011} chứng minh chi phí của nó hội tụ hầu chắc chắn về một giá trị lớn hơn $c^*$.
+\paragraph{Đầy đủ xác suất và tiệm cận tối ưu.}
+Hai tính chất khác nhau về bản chất. Một planner là \emph{đầy đủ xác suất} (probabilistically complete, PC) nếu, khi bài toán có lời giải với độ thoáng dương, xác suất đã tìm được \emph{một} lời giải sau $n$ mẫu tiến về 1. Nó là \emph{tiệm cận tối ưu} (asymptotically optimal, AO) nếu $P(\lim_{n\to\infty} c_n = c^*) = 1$, với $c_n$ là chi phí tốt nhất sau $n$ mẫu, trên mọi bài toán có lời giải tối ưu bền vững (robustly optimal: có các đường với độ thoáng dương hội tụ về đường tối ưu và chi phí của chúng tiến về $c^*$). AO không suy ra từ PC: RRT là PC nhưng Karaman và Frazzoli~\cite{karaman2011} chứng minh chi phí của nó hội tụ hầu chắc chắn về một giá trị lớn hơn $c^*$.
 \begin{itemize}
   \item \textbf{RRT\textsuperscript{*} là PC.} Với cùng dãy mẫu, RRT\textsuperscript{*} thêm đúng các đỉnh mà RRT thêm, theo cùng thứ tự: đỉnh mới chỉ phụ thuộc đỉnh gần nhất, bước lái và phép kiểm tra cạnh $v \to x_{\mathrm{new}}$, còn chọn cha và nối lại chỉ đổi cạnh. Unit test \path{test_rrt_and_rrt_star_add_the_same_vertices} kiểm tra điều này trên cài đặt. Do đó RRT\textsuperscript{*} có cùng xác suất có đỉnh trong bán kính đích như RRT, và thừa hưởng tính PC của RRT.
   \item \textbf{RRT\textsuperscript{*} là AO khi $\gamma > \gamma^*$.} Định lý~38 của~\cite{karaman2011}: với $r_n = \min\{\gamma(\log n/n)^{1/d}, \eta\}$ và
   \[
     \gamma > \gamma^* = \bigl(2(1 + 1/d)\bigr)^{1/d} \bigl(\mu(X_{\mathrm{free}})/\zeta_d\bigr)^{1/d},
   \]
-  RRT\textsuperscript{*} là AO. Trực giác: số đỉnh kỳ vọng trong quả cầu bán kính $r_n$ là $(\gamma^d\zeta_d/\mu(X_{\mathrm{free}}))\log n$; với hằng số này đủ lớn, mỗi đường gần tối ưu được phủ bởi một chuỗi quả cầu nhỏ dần mà quả cầu nào cũng chứa đỉnh, và bước chọn cha cùng nối lại lần ra chuỗi đó. Nếu $\gamma$ quá nhỏ, quả cầu thường rỗng và cây suy biến về RRT. Ngưỡng được tính bởi \path{gamma_threshold}, kiểm bằng giá trị tính tay (với $d = 2$, $\mu = 10^4$: $\gamma^* = \sqrt{3 \cdot 10^4/\pi} = 97{,}72$). Solovey và cộng sự~\cite{solovey2020} chỉ ra một lỗ hổng trong chứng minh gốc và đề xuất tăng bán kính lên $\gamma'(\log n/n)^{1/(d+1)}$; nhóm dùng ngưỡng gốc làm mặc định như OMPL và bài báo của chủ đề, đưa số mũ $1/(d+1)$ vào ablation A2, và không chứng minh lại định lý.
+  RRT\textsuperscript{*} là AO. Trong đó $\mu(\cdot)$ là thể tích và $\zeta_d$ là thể tích quả cầu đơn vị trong $\mathbb{R}^d$. Trực giác: nếu coi các đỉnh phân bố đều trong $X_{\mathrm{free}}$, số đỉnh kỳ vọng trong quả cầu bán kính $r_n$ là $(\gamma^d\zeta_d/\mu(X_{\mathrm{free}}))\log n$; với hằng số này đủ lớn, mỗi đường gần tối ưu được phủ bởi một chuỗi quả cầu nhỏ dần mà quả cầu nào cũng chứa đỉnh, và bước chọn cha cùng nối lại lần ra chuỗi đó. Nếu $\gamma$ quá nhỏ, quả cầu thường rỗng và cây suy biến về RRT. Ngưỡng được tính bởi \path{gamma_threshold}, kiểm bằng giá trị tính tay (với $d = 2$, $\mu = 10^4$: $\gamma^* = \sqrt{3 \cdot 10^4/\pi} = 97{,}72$). Solovey và cộng sự~\cite{solovey2020} chỉ ra một lỗ hổng trong chứng minh gốc và đề xuất tăng bán kính lên $\gamma'(\log n/n)^{1/(d+1)}$; nhóm dùng ngưỡng gốc làm mặc định như OMPL và bài báo của chủ đề, đưa số mũ $1/(d+1)$ vào ablation A2, và không chứng minh lại định lý.
   \item \textbf{Giới hạn của các bảo đảm này với bộ kiểm tra rời rạc.} Cả hai tính chất nói về $X_{\mathrm{free}}$ chính xác. Bộ kiểm tra của nhóm kiểm tra mỗi cạnh tại các điểm cách nhau $\delta$, nên có thể chấp nhận một cạnh cắt góc hộp sâu tới $\delta/2$ (Mục~\ref{sec:problem}). Vì vậy giá trị mà chi phí hội tụ tới có thể nhỏ hơn $c^*$ một lượng $O(\delta)$; điều này thấy được trong số liệu (Mục~\ref{sec:experiments}).
 \end{itemize}
 
@@ -62,7 +62,7 @@ Bảng~\ref{tab:rrtstar-cost} liệt kê chi phí một vòng lặp với $n$ đ
   \end{tabular}
 \end{table}
 
-\paragraph{Số láng giềng: hai chế độ.} Nếu quả cầu bán kính $r$ nằm trọn trong $X_{\mathrm{free}}$, số đỉnh kỳ vọng trong nó là $n\zeta_d r^d/\mu(X_{\mathrm{free}})$.
+\paragraph{Số láng giềng: hai chế độ.} Coi các đỉnh phân bố đều trong $X_{\mathrm{free}}$ (một xấp xỉ, vì bước lái kéo mẫu về gần cây). Nếu quả cầu bán kính $r$ nằm trọn trong $X_{\mathrm{free}}$, số đỉnh kỳ vọng trong nó là $n\zeta_d r^d/\mu(X_{\mathrm{free}})$.
 \begin{itemize}
   \item Khi $r_n < \eta$: $\mathbb{E}|X_{\mathrm{near}}| = (\gamma^d\zeta_d/\mu(X_{\mathrm{free}}))\log n = O(\log n)$, nên một vòng tốn $O(\log n)$ cho láng giềng, cộng $O(\log n)$ phép kiểm tra cạnh trong trường hợp xấu, và $n$ vòng tốn $O(n\log n)$ (chưa kể cập nhật cây con).
   \item Khi $r_n = \eta$ (trước ngưỡng $n^*$ với $\gamma(\log n^*/n^*)^{1/d} = \eta$): $\mathbb{E}|X_{\mathrm{near}}| = n\zeta_d\eta^d/\mu(X_{\mathrm{free}})$ tăng tuyến tính, nên tổng là $O(n^2)$ với hằng số nhỏ. Với $\eta = 5$ trên C1, $n^* \approx \NstarCOne$; với $\eta = 10$ trên C3, $n^* \approx \NstarCThree$ ở $d = 3$ và $\NstarCFour$ ở $d = 4$.
@@ -70,35 +70,35 @@ Bảng~\ref{tab:rrtstar-cost} liệt kê chi phí một vòng lặp với $n$ đ
 Bộ nhớ là $O(nd)$: bốn mảng của cây, danh sách con và kd-tree.
 
 \paragraph{Kiểm chứng thực nghiệm.}
-Hình~\ref{fig:scaling} đo thời gian, số láng giềng và thời gian mỗi vòng khi $n$ tăng từ $2^{10}$ tới $2^{16}$ (\ScalingRuns{} seed mỗi cấu hình, \path{reports/scaling/}; máy \ScalingCPU, \ScalingCores{} CPU logic, Python \ScalingPython, \ScalingWorkers{} lần chạy song song). Khớp log--log trên trung vị với $n \ge 2^{12}$ cho hệ số mũ của thời gian là \SlopeCOne{} (C1, $d = 2$), \SlopeCThree{} (C3, $d = 3$) và \SlopeCFour{} (C3, $d = 4$) với kd-tree, và \SlopeBrute{} với quét brute force trên C1. Hệ số mũ 1 ứng với chi phí mỗi vòng không đổi, $n\log n$ cho khoảng 1{,}1 trên khoảng này, còn 2 ứng với chi phí mỗi vòng tỷ lệ với $n$. Số liệu khớp với hai chế độ ở trên:
+Hình~\ref{fig:scaling} đo thời gian, số láng giềng và thời gian mỗi vòng khi $n$ tăng từ $2^{10}$ tới $2^{16}$ (\ScalingRuns{} seed mỗi cấu hình, \path{reports/scaling/}; máy \ScalingCPU, \ScalingCores{} CPU logic, Python \ScalingPython, \ScalingWorkers{} lần chạy song song). Khớp log--log trên trung vị với $n \ge 2^{12}$ cho hệ số mũ của thời gian là \SlopeCOne{} (C1, $d = 2$), \SlopeCThree{} (C3, $d = 3$) và \SlopeCFour{} (C3, $d = 4$) với kd-tree, và \SlopeBrute{} với cách duyệt toàn bộ trên C1. Hệ số mũ 1 ứng với chi phí mỗi vòng không đổi, $n\log n$ cho khoảng 1{,}1 trên khoảng này, còn 2 ứng với chi phí mỗi vòng tỷ lệ với $n$. Số liệu khớp với hai chế độ ở trên:
 \begin{itemize}
-  \item Trên C1, bán kính đã nhỏ hơn $\eta$ từ $n^* \approx \NstarCOne$; số láng giềng mỗi vòng tăng tuyến tính theo $\log n$ (Hình~\ref{fig:scaling}, phải) và thời gian mỗi vòng gần như không đổi (khoảng \UsMaxCOne{}\,$\mu$s ở $n = 2^{16}$), vì các cạnh ngắn dần nên mỗi phép kiểm tra cạnh tốn ít check hơn: tổng số check chỉ tăng với mũ \SlopeChecksCOne.
+  \item Trên C1, bán kính đã nhỏ hơn $\eta$ từ $n^* \approx \NstarCOne$; số láng giềng mỗi vòng tăng tuyến tính theo $\log n$ (Hình~\ref{fig:scaling}(c)) và thời gian mỗi vòng gần như không đổi (khoảng \UsMaxCOne{}\,$\mu$s ở $n = 2^{16}$), vì các cạnh ngắn dần nên mỗi phép kiểm tra cạnh tốn ít check hơn: tổng số check chỉ tăng với mũ \SlopeChecksCOne.
   \item Trên C3 với $d = 4$, $n^* \approx \NstarCFour$ vượt cả khoảng đo: bán kính bị chặn ở $\eta$ suốt thí nghiệm, số láng giềng mỗi vòng tăng theo $n$, và mũ thời gian là \SlopeCFour, lớn hơn rõ so với $d = 2, 3$.
-  \item Với brute force, mỗi truy vấn láng giềng tốn $O(n)$, nên thời gian mỗi vòng tăng theo $n$ dù số láng giềng giống hệt bản kd-tree (cùng cây, cùng seed); kd-tree giữ chi phí này ở mức $O(\log n)$.
+  \item Với cách duyệt toàn bộ, mỗi truy vấn láng giềng tốn $O(n)$, nên thời gian mỗi vòng tăng theo $n$ dù số láng giềng giống hệt bản kd-tree (cùng cây, cùng seed); kd-tree giữ chi phí này ở mức $O(\log n)$.
 \end{itemize}
 Theo cProfile trên \ProfileN{} mẫu, kiểm tra va chạm chiếm \ShareCollisionCOne{} thời gian trên C1 (\ShareCollisionCFour{} trên C3 $d = 4$), truy vấn kd-tree \ShareNeighboursCOne{} (\ShareNeighboursCFour), cập nhật cây \ShareTreeCOne{} (\ShareTreeCFour); phần còn lại là vòng lặp Python của planner. Khác với FCITLite (Mục~\ref{sec:extensions}), ở RRT\textsuperscript{*} truy vấn láng giềng tốn cùng cỡ với kiểm tra va chạm. Bảng~\ref{tab:profile} ở Mục~\ref{sec:profile} đo lại các tỷ lệ này bằng một script khác (\path{scripts/profile_collision.py}) với \ProfRRTN{} mẫu thay vì \ProfileN, nên số liệu lệch nhau vài điểm phần trăm, nhưng thứ tự các thành phần trên mỗi instance là như nhau.
 
 \begin{figure}[tbp]
   \centering
   \includegraphics[width=\linewidth]{figures/fig4_scaling.pdf}
-  \caption{RRT\textsuperscript{*} theo số mẫu $n$ (log--log): thời gian tích lũy (trái, kèm đường $\propto n$ và $\propto n\log n$), thời gian mỗi vòng (giữa) và số láng giềng mỗi vòng theo $\log n$ (phải). Trung vị của các seed.}
+  \caption{RRT\textsuperscript{*} theo số mẫu $n$: (a)~thời gian tích lũy, trục log--log, kèm đường $\propto n$ và $\propto n\log n$; (b)~thời gian mỗi vòng lặp; (c)~số láng giềng mỗi vòng lặp theo $\log n$. Trung vị của \ScalingRuns{} seed, mỗi seed một lần chạy $2^{16}$ mẫu đọc tại các mốc $2^k$; ở (b) và (c), giá trị tại một mốc là trung bình trên các vòng lặp kể từ mốc trước.}
   \label{fig:scaling}
 \end{figure}
 
 \paragraph{Ablation A2: bán kính nối.}
-Hình~\ref{fig:a2} thay đổi một lựa chọn thiết kế mỗi lần quanh mặc định ($\gamma = 1{,}1\gamma^*$, $e = 1/d$, theo bán kính, có nối lại), với $\gamma^*$ tính từ $\mu(X_{\mathrm{free}})$ ước lượng Monte Carlo và $\eta = 0{,}2\lVert hi - lo\rVert$ để giới hạn $\eta$ ít khi chặn bán kính (\GammaRuns{} lần chạy cặp, 5\,000 mẫu, \path{reports/ablation_gamma/}). Kết quả khớp với dự đoán của Định lý~38:
+Hình~\ref{fig:a2} thay đổi một lựa chọn thiết kế mỗi lần quanh mặc định ($\gamma = 1{,}1\gamma^*$, $e = 1/d$, theo bán kính, có nối lại), với $\gamma^*$ tính từ $\mu(X_{\mathrm{free}})$ ước lượng Monte Carlo (\GammaRuns{} lần chạy ghép cặp, 5000 mẫu, \path{reports/ablation_gamma/}). Ở đây $\eta = 0{,}2\,\lVert \mathit{hi} - \mathit{lo} \rVert$, giá trị mặc định của OMPL, lớn hơn $\eta$ của thí nghiệm chính, để giới hạn $\eta$ ít khi chặn bán kính. Hai instance là C2 với $\rho = 4$ và C3 với $d = 3$. Kết quả khớp với dự đoán của Định lý~38:
 \begin{itemize}
-  \item \textbf{Dưới ngưỡng.} Với $\gamma = 0{,}25\gamma^*$, quả cầu gần như rỗng (\GNearQuarterCThree{} láng giềng mỗi vòng trên C3) và cost sau 5\,000 mẫu bằng của RRT (\GRatioQuarterCThree{} so với \GRatioRRTCThree{} lần $c_{\min}$ trên C3; \GRatioQuarterCTwo{} so với \GRatioRRTCTwo{} lần $c^*$ trên C2). Với $\gamma = 0{,}5\gamma^*$ cost vẫn xa mặc định (\GRatioHalfCThree{} trên C3, $p$ Holm \GPHalfCThree).
-  \item \textbf{Trên ngưỡng.} Từ $\gamma^*$ trở lên, mỗi mẫu cải thiện cost nhiều hơn khi $\gamma$ lớn hơn (C3: \GRatioOneCThree{}, \GRatioDefCThree{}, \GRatioTwoCThree{}, \GRatioFourCThree{} với $\gamma/\gamma^* = 1;\ 1{,}1;\ 2;\ 4$), nhưng số check tăng theo (\GChecksDefCThree{} ở mặc định, \GChecksFourCThree{} ở $4\gamma^*$) và thời gian cũng vậy. Trên C2 các cấu hình bán kính lớn cho cùng cost: khi quả cầu đã chứa cha tối ưu của mọi đỉnh, thêm láng giềng không đổi lựa chọn.
-  \item \textbf{Số mũ.} $e = 2/d$ làm quả cầu co về rỗng và cho cost như RRT (\GRatioFastExpCThree{} trên C3). Số mũ $1/(d+1)$ của Solovey và cộng sự cho cost nhỏ hơn mặc định có ý nghĩa (\GRatioSoloveyExpCThree{} so với \GRatioDefCThree{}, $p$ \GPSoloveyExpCThree) với khoảng \GChecksSoloveyExpCThree{} check thay vì \GChecksDefCThree; $e = 1/(2d)$ tốn hơn nữa.
-  \item \textbf{$k$ láng giềng} cho cost tốt hơn mặc định một chút trên cả hai instance (C3: \GRatioKnnCThree, $p$ \GPKnnCThree), không cần biết $\mu(X_{\mathrm{free}})$.
+  \item \textbf{Dưới ngưỡng.} Với $\gamma = 0{,}25\gamma^*$, quả cầu gần như rỗng (\GNearQuarterCThree{} láng giềng mỗi vòng trên C3) và chi phí sau 5000 mẫu gần như trùng với RRT (\GRatioQuarterCThree{} so với \GRatioRRTCThree{} lần $c_{\min}$ trên C3; \GRatioQuarterCTwo{} so với \GRatioRRTCTwo{} lần $c^*$ trên C2). Với $\gamma = 0{,}5\gamma^*$ chi phí vẫn xa mặc định (\GRatioHalfCThree{} trên C3, $p$ Holm \GPHalfCThree).
+  \item \textbf{Trên ngưỡng.} Từ $\gamma^*$ trở lên, chi phí sau cùng số mẫu giảm khi $\gamma$ lớn hơn (C3: \GRatioOneCThree{}, \GRatioDefCThree{}, \GRatioTwoCThree{}, \GRatioFourCThree{} với $\gamma/\gamma^* = 1;\ 1{,}1;\ 2;\ 4$), nhưng số check tăng theo (\GChecksDefCThree{} ở mặc định, \GChecksFourCThree{} ở $4\gamma^*$) và thời gian cũng vậy. Trên C2 các cấu hình bán kính lớn cho cùng chi phí trung vị (\GRatioTwoCTwo{} với cả $2\gamma^*$ và $4\gamma^*$): khi quả cầu đã chứa cha tối ưu của mọi đỉnh, thêm láng giềng không đổi lựa chọn.
+  \item \textbf{Số mũ.} $e = 2/d$ làm quả cầu co về rỗng và cho chi phí gần với RRT (\GRatioFastExpCThree{} trên C3). Số mũ $1/(d+1)$ của Solovey và cộng sự cho chi phí nhỏ hơn mặc định có ý nghĩa (C3: \GRatioSoloveyExpCThree{} so với \GRatioDefCThree{}, $p$ Holm \GPSoloveyExpCThree) nhưng cần \GChecksSoloveyExpCThree{} check thay vì \GChecksDefCThree; $e = 1/(2d)$ tốn hơn nữa.
+  \item \textbf{$k$ láng giềng} cho chi phí nhỏ hơn mặc định một chút trên cả hai instance (C3: \GRatioKnnCThree, $p$ Holm \GPKnnCThree; C2: \GRatioKnnCTwo, $p$ Holm \GPKnnCTwo), không cần biết $\mu(X_{\mathrm{free}})$.
 \end{itemize}
 Như vậy lựa chọn $\gamma$ là một đánh đổi giữa chất lượng mỗi mẫu và chi phí mỗi mẫu; ngưỡng $\gamma^*$ đánh dấu chỗ thuật toán bắt đầu hành xử như RRT\textsuperscript{*} thay vì RRT.
 
 \begin{figure}[tbp]
   \centering
   \includegraphics[width=\linewidth]{figures/figA2_gamma.pdf}
-  \caption{Ablation A2: trung vị cost/ref theo số mẫu cho các giá trị của $\gamma/\gamma^*$, số mũ $e$ của bán kính, chế độ $k$ láng giềng và RRT (không nối lại).}
+  \caption{Ablation A2: trung vị của chi phí chia cho giá trị tham chiếu theo số mẫu, \GammaRuns{} lần chạy mỗi cấu hình. Lam nhạt tới đậm: $\gamma$ tăng dần, đường dày là mặc định $1{,}1\gamma^*$. Nét đứt: đổi số mũ $e$ của bán kính, dùng $k$ láng giềng gần nhất, hoặc bỏ cả bước chọn cha và nối lại (RRT). Điểm bị thiếu: quá nửa số lần chạy chưa có lời giải.}
   \label{fig:a2}
 \end{figure}
 

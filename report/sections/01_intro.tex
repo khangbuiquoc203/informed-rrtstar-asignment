@@ -12,14 +12,14 @@ Bảng~\ref{tab:approaches} tóm tắt các hướng liên quan.
 \begin{itemize}
   \item \textbf{Tìm nhanh một lời giải.} PRM~\cite{kavraki1996prm} dựng một đồ thị dùng lại được cho nhiều truy vấn. RRT~\cite{lavalle2001rrt} mọc một cây từ trạng thái đầu, và RRT-Connect~\cite{kuffner2000rrtconnect} mọc hai cây về phía nhau. Các planner này không tối ưu chi phí: Karaman và Frazzoli~\cite{karaman2011} chứng minh chi phí của RRT hầu chắc chắn không hội tụ về giá trị tối ưu.
   \item \textbf{Tiệm cận tối ưu.} RRT\textsuperscript{*}~\cite{karaman2011} thêm bước chọn cha tốt nhất và nối lại cây trong một bán kính co dần, nhờ đó chi phí hội tụ hầu chắc chắn về tối ưu. Điểm yếu là nó vẫn lấy mẫu trên cả không gian sau khi đã có lời giải, kể cả ở những vùng không thể cho đường tốt hơn.
-  \item \textbf{Lấy mẫu có thông tin.} Informed RRT\textsuperscript{*}~\cite{gammell2014informed} chỉ lấy mẫu trong ellipsoid chứa mọi trạng thái còn có thể cải thiện lời giải. Lợi ích phụ thuộc vào bài toán: khi đường tối ưu dài hơn nhiều so với khoảng cách thẳng, ellipsoid phủ gần hết bản đồ và cách này gần như trở về RRT\textsuperscript{*} (Mục~\ref{sec:analysis-informed}).
+  \item \textbf{Lấy mẫu có thông tin (informed sampling).} Informed RRT\textsuperscript{*}~\cite{gammell2014informed} chỉ lấy mẫu trong ellipsoid chứa mọi trạng thái còn có thể cải thiện lời giải. Lợi ích phụ thuộc vào bài toán: khi đường tối ưu dài hơn nhiều so với khoảng cách thẳng, ellipsoid phủ gần hết bản đồ và cách này gần như trở về RRT\textsuperscript{*} (Mục~\ref{sec:analysis-informed}).
   \item \textbf{Tìm kiếm theo batch.} BIT\textsuperscript{*}~\cite{gammell2015bit} lấy mẫu theo batch và duyệt cạnh theo thứ tự chất lượng lời giải tiềm năng, nên hoãn được nhiều phép kiểm tra va chạm. AIT\textsuperscript{*} và EIT\textsuperscript{*}~\cite{strub2022ait} thêm một lượt tìm ngược để có heuristic tốt hơn.
   \item \textbf{Giảm giá của phép kiểm tra va chạm.} VAMP~\cite{thomason2024vamp} vector hóa phép kiểm tra cạnh bằng lệnh SIMD. Khi phép kiểm tra đủ rẻ, FCIT\textsuperscript{*}~\cite{wilson2025fcit} bỏ hẳn cấu trúc láng giềng gần và tìm trên đồ thị nối đầy đủ. Hướng này đánh đổi khác hẳn hai hướng trên: thay vì giảm số cạnh phải xét, nó làm cho mỗi cạnh rẻ đi.
 \end{itemize}
 
 \begin{table}[tbp]
   \centering
-  \caption{Các hướng tiếp cận. PC: probabilistically complete; AO: tiệm cận tối ưu.}
+  \caption{Các hướng tiếp cận. PC: đầy đủ xác suất (probabilistically complete); AO: tiệm cận tối ưu (asymptotically optimal). Định nghĩa ở Mục~\ref{sec:analysis-rrtstar}.}
   \label{tab:approaches}
   \begin{tabular}{llll}
     \hline

@@ -7,21 +7,22 @@
 \begin{table}[htbp]
   \centering
   \small
-  \caption{Phân công theo phần mã, mục báo cáo và đoạn video (theo \texttt{PLAN.md}). Mỗi thành viên phụ trách trọn vẹn ít nhất một phần, gồm mã, mục báo cáo và đoạn video tương ứng; cả nhóm thống nhất chia đều đóng góp.}
+  \setlength{\tabcolsep}{4pt}
+  \caption{Phân công theo phần mã, mục báo cáo và đoạn video; mỗi thành viên phụ trách trọn vẹn cả ba của phần mình. Cả nhóm thống nhất mỗi người đóng góp 25\%.}
   \label{tab:roles}
-  \begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{6.2cm}>{\raggedright\arraybackslash}p{3.2cm}>{\centering\arraybackslash}p{1.6cm}}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{2.6cm}>{\centering\arraybackslash}p{1.4cm}}
     \hline
-    Thành viên (MSSV) & Mã nguồn chính & Mục báo cáo & Đóng góp \\
+    Thành viên (MSSV) & Mã nguồn chính & Mục báo cáo & Đoạn video & Đóng góp \\
     \hline
-    Nguyễn Trọng Anh (trưởng nhóm), 2670251 & \texttt{sampling/informed.py}, \texttt{planners/informed\_rrt\_star.py}, \texttt{extensions/fcit\_lite.py}, xác suất tập informed, ablation A3, profiling & 3 (Informed RRT\textsuperscript{*}), 4 (tập informed), 6 & 25\% \\
-    Bùi Quốc Khang, 2670303 & \texttt{core/types.py}, \texttt{env/} (bộ kiểm tra va chạm, môi trường, $c^*$, chứng chỉ khả thi), \texttt{ds/kdtree.py}, wrapper OMPL, ablation A1 & 1, 2, 4 (kd-tree) & 25\% \\
-    Trịnh Hoàng Anh, 2670250 & \texttt{planners/tree.py}, \texttt{planners/rrt\_star.py}, ngưỡng $\gamma^*$, độ phức tạp log--log, ablation A2, animation & 3 (RRT\textsuperscript{*}), 4 (RRT\textsuperscript{*}) & 25\% \\
-    Lã Thị Kiều Ngân, 2670333 & \texttt{bench/runner.py}, \texttt{analysis/} (metric, $c^*$ bằng đồ thị tầm nhìn, thống kê, bảng, hình), cấu hình thí nghiệm, ablation A4, ghép báo cáo & 5, 7, phụ lục & 25\% \\
+    Nguyễn Trọng Anh (trưởng nhóm), 2670251 & \texttt{sampling/informed.py}, \texttt{planners/informed\_rrt\_star.py}, \texttt{extensions/fcit\_lite.py}, xác suất tập informed, ablation A3, tỷ trọng kiểm tra va chạm & 3 (Informed RRT\textsuperscript{*}), 4 (tập informed, A3), 6 & Đoạn 3: Informed RRT\textsuperscript{*}, FCITLite & 25\% \\[2pt]
+    Bùi Quốc Khang, 2670303 & \texttt{core/types.py}, \texttt{env/} (bộ kiểm tra va chạm, môi trường, $c^*$, chứng chỉ khả thi), \texttt{ds/kdtree.py}, wrapper OMPL, ablation A1 & 1, 2, 4 (kd-tree, A1) & Đoạn 1: bài toán, môi trường, kd-tree & 25\% \\[2pt]
+    Trịnh Hoàng Anh, 2670250 & \texttt{planners/tree.py}, \texttt{planners/rrt\_star.py}, ngưỡng $\gamma^*$, độ phức tạp log--log, ablation A2, animation & 3 (RRT\textsuperscript{*}), 4 (RRT\textsuperscript{*}, A2) & Đoạn 2: RRT\textsuperscript{*}, độ phức tạp & 25\% \\[2pt]
+    Lã Thị Kiều Ngân, 2670333 & \texttt{bench/runner.py}, \texttt{analysis/} (metric, $c^*$ bằng đồ thị tầm nhìn, thống kê, bảng, hình), cấu hình thí nghiệm, ablation A4, ghép báo cáo & 5 (gồm A4), 7, phụ lục & Đoạn 4: thực nghiệm, kết luận & 25\% \\
     \hline
   \end{tabular}
 \end{table}
 
-Video: Khang $\to$ Hoàng Anh $\to$ Trọng Anh $\to$ Kiều Ngân, mỗi người trình bày đúng mục mình viết, có tên trên màn hình. Lịch sử commit trên Git của nhóm ghi tác giả của từng thay đổi.
+Trong video, mỗi người trình bày 5--6 phút về đúng mục mình viết, có tên trên màn hình. Lịch sử commit trên Git của nhóm ghi tác giả của từng thay đổi.
 
 \subsection{Tái lập kết quả}
 
@@ -32,10 +33,10 @@ Video: Khang $\to$ Hoàng Anh $\to$ Trọng Anh $\to$ Kiều Ngân, mỗi ngư�
     \texttt{python scripts/run\_experiments.py configs/main.yaml}\\
     \texttt{python scripts/run\_experiments.py configs/paper\_repro.yaml}\\
     \texttt{python scripts/build\_experiments\_summary.py}\\
-    Ablation: \path{scripts/ablation_nn.py} (A1), \path{scripts/ablation_gamma.py} (A2), \path{scripts/ablation_sampling.py} (A3), \path{scripts/ablation_delta.py} (A4); xác suất tập informed: \path{scripts/informed_probability.py}; độ phức tạp: \path{scripts/scaling.py}; FCITLite và tỷ trọng kiểm tra va chạm: \path{scripts/fcit_lite_study.py}, \path{scripts/profile_collision.py}; animation: \path{scripts/animate_tree.py}. Sau khi sinh lại hình, \path{scripts/sync_report_figures.py} chép các hình báo cáo dùng vào \path{report/figures/}.
+    Ablation: \path{scripts/ablation_nn.py} (A1), \path{scripts/ablation_gamma.py} (A2), \path{scripts/ablation_sampling.py} (A3), \path{scripts/ablation_delta.py} (A4); xác suất tập informed: \path{scripts/informed_probability.py}; độ phức tạp: \path{scripts/scaling.py}; FCITLite và tỷ trọng kiểm tra va chạm: \path{scripts/fcit_lite_study.py}, \path{scripts/profile_collision.py}; animation và Hình~\ref{fig:anim}: \path{scripts/animate_tree.py}. Sau khi sinh lại hình, \path{scripts/sync_report_figures.py} chép các hình báo cáo dùng vào \path{report/figures/}.
   \item Seed chung 2026 (\path{src/sbp/config.py}); seed của lần chạy thứ $k$ trên một instance là \path{run_seed(instance,k)}. Với ngân sách số mẫu, chạy lại trên cùng nền tảng cho đúng mọi số liệu trừ thời gian và bộ nhớ (unit test của runner); trên nền tảng khác, số thực có thể lệch ở chữ số cuối do thư viện toán khác nhau.
-  \item Máy: thí nghiệm chính và tái hiện bài báo (Mục~\ref{sec:experiments}) chạy trên \MachineCPU, \MachineCores{} CPU logic, Python \MachinePython, numpy \MachineNumpy, OMPL \MachineOMPL, commit \MachineCommit{} (\path{reports/experiments/tables/run_info.csv}); Hình~\ref{fig:scaling} và các tỷ lệ cProfile ở Mục~\ref{sec:analysis-rrtstar-complexity} trên \ScalingCPU, \ScalingCores{} CPU logic, Python \ScalingPython{} (\path{reports/scaling/tables/machine.csv}). Các phần khác không ghi máy; thời gian ở đó chỉ được so giữa các cấu hình của cùng một lần chạy.
-  \item Mọi con số trong văn bản lấy từ các macro trong \path{report/tables/*_macros.tex}, do script sinh ra từ \path{reports/*/tables/*.csv}; mỗi thư mục \texttt{reports/<phần>/} có \texttt{summary.md} dựng từ chính các CSV đó.
+  \item Máy: thí nghiệm chính và phần tái hiện bài báo (Mục~\ref{sec:experiments}) chạy trong WSL2 trên \MachineCPU, \MachineCores{} CPU logic, \MachineRAM{}\,GB RAM, Python \MachinePython, numpy \MachineNumpy, SciPy \MachineScipy, OMPL \MachineOMPL, commit \MachineCommit{}, \MainWorkers{} lần chạy song song, lần lượt khoảng \MainMinutes{} và \PaperMinutes{} phút (\path{reports/experiments/tables/run_info.csv}); Hình~\ref{fig:scaling} và các tỷ lệ cProfile ở Mục~\ref{sec:analysis-rrtstar-complexity} trên \ScalingCPU, \ScalingCores{} CPU logic, Python \ScalingPython{} (\path{reports/scaling/tables/machine.csv}). Các phần khác không ghi máy; thời gian ở đó chỉ được so giữa các cấu hình của cùng một lần chạy.
+  \item Mọi kết quả đo trong văn bản lấy từ các macro trong \path{report/tables/*_macros.tex}, và mọi bảng kết quả nằm trong cùng thư mục, do script sinh ra từ \path{reports/*/tables/*.csv}. Hằng số cấu hình (số lần chạy, ngân sách, $\eta$, $\delta$) chép từ file cấu hình. Mỗi thư mục \texttt{reports/<phần>/} có \texttt{summary.md} dựng từ chính các CSV đó.
 \end{itemize}
 
 \subsection{Khai báo công cụ AI}
@@ -53,20 +54,20 @@ Theo mục 5.4 của đề bài, áp dụng cho cả nhóm.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{figures/figA_cost_samples.pdf}
-  \caption{Trung vị và IQR của cost/ref theo số mẫu (thí nghiệm chính, không gồm RRT-Connect vì OMPL không báo số mẫu của nó).}
+  \caption{Chi phí tốt nhất chia cho giá trị tham chiếu theo số mẫu: trung vị (đường) và IQR (dải) của 50 lần chạy trong thí nghiệm chính. Không có RRT-Connect vì OMPL không báo số mẫu của nó.}
   \label{fig:cost-samples}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{figures/figA_box_cost.pdf}
-  \caption{Phân bố cost/ref cuối của 50 lần chạy mỗi planner (thí nghiệm chính).}
+  \caption{Phân bố của chi phí cuối chia cho giá trị tham chiếu, 50 lần chạy mỗi planner trong thí nghiệm chính. Hộp: tứ phân vị và trung vị; râu: tới điểm xa nhất trong 1{,}5 IQR; vòng tròn: các lần chạy nằm ngoài râu.}
   \label{fig:box}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{figures/tree_C1_gap003_s100.pdf}
-  \caption{Khung cuối của animation dùng trong video (\texttt{scripts/animate\_tree.py}): RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} cùng seed trên C1; elip đỏ là tập informed $E(c_{\mathrm{best}})$.}
+  \caption{Cây của RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} sau 3000 mẫu trên C1 với khe 3\%, cùng seed (khung cuối của animation trong video). Đường đen: lời giải tốt nhất; ellipse đỏ nét đứt: biên của tập informed $E(c_{\mathrm{best}})$; vòng tròn xanh lục: vùng đích.}
   \label{fig:anim}
 \end{figure}

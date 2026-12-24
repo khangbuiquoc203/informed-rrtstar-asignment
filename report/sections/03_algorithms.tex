@@ -6,12 +6,12 @@
 \subsection{RRT\textsuperscript{*}}
 \label{sec:alg-rrtstar}
 
-RRT\textsuperscript{*}~\cite{karaman2011} mọc một cây từ $x_{\mathrm{start}}$ giống RRT~\cite{lavalle2001rrt}: mỗi vòng lấy một mẫu, tìm đỉnh gần nhất và tiến về phía mẫu một đoạn không quá $\eta$. Khác biệt nằm ở hai bước sau khi đỉnh mới $x_{\mathrm{new}}$ được chấp nhận. \emph{Chọn cha}: trong các đỉnh gần $x_{\mathrm{new}}$, chọn đỉnh cho cost-to-come nhỏ nhất qua một cạnh không va chạm. \emph{Nối lại} (rewire): mỗi đỉnh gần mà đi qua $x_{\mathrm{new}}$ rẻ hơn thì đổi cha thành $x_{\mathrm{new}}$. ``Gần'' nghĩa là trong quả cầu bán kính
+RRT\textsuperscript{*}~\cite{karaman2011} mọc một cây từ $x_{\mathrm{start}}$ giống RRT~\cite{lavalle2001rrt}: mỗi vòng lấy một mẫu, tìm đỉnh gần nhất và tiến về phía mẫu một đoạn không quá $\eta$. Khác biệt nằm ở hai bước sau khi đỉnh mới $x_{\mathrm{new}}$ được chấp nhận. \emph{Chọn cha}: trong các đỉnh gần $x_{\mathrm{new}}$, chọn đỉnh cho chi phí từ gốc (cost-to-come) nhỏ nhất qua một cạnh không va chạm. \emph{Nối lại} (rewire): mỗi đỉnh gần mà đi qua $x_{\mathrm{new}}$ rẻ hơn thì đổi cha thành $x_{\mathrm{new}}$. ``Gần'' nghĩa là trong quả cầu bán kính
 \[
   r_n = \min\Bigl\{ \gamma \Bigl(\frac{\log n}{n}\Bigr)^{1/d},\ \eta \Bigr\},
   \qquad n = |V| + 1,
 \]
-hoặc là $k_n = \lceil k_{\mathrm{RRT}} \log n \rceil$ đỉnh gần nhất. Bán kính co lại đủ chậm để số láng giềng kỳ vọng tăng như $\log n$ (Mục~\ref{sec:analysis-rrtstar}). Thuật toán~\ref{alg:rrtstar} là một vòng lặp của cài đặt của nhóm.
+hoặc là $k_n = \lceil k_{\mathrm{RRT}} \log n \rceil$ đỉnh gần nhất, với $k_{\mathrm{RRT}} = 1{,}1\,\mathrm{e}\,(1 + 1/d)$ như OMPL (trong báo cáo, $\log$ là logarit tự nhiên và $\mathrm{e}$ là cơ số của nó). Bán kính co lại đủ chậm để số láng giềng kỳ vọng tăng như $\log n$ (Mục~\ref{sec:analysis-rrtstar-complexity}). Thuật toán~\ref{alg:rrtstar} là một vòng lặp trong cài đặt của nhóm.
 
 \begin{algorithm}[t]
   \caption{Một vòng lặp của RRT\textsuperscript{*} (\texttt{RRTStar.\_iterate})}
@@ -35,7 +35,7 @@ hoặc là $k_n = \lceil k_{\mathrm{RRT}} \log n \rceil$ đỉnh gần nhất. B
     \State thêm $x_{\mathrm{new}}$ vào cây với cha $p$
     \ForAll{$u \in N \setminus \{p\}$ với $g(x_{\mathrm{new}}) + \lVert x_{\mathrm{new}} - x_u \rVert < g(u)$}
       \If{\textsc{MotionValid}$(x_{\mathrm{new}}, x_u)$} \Comment{dùng lại kết quả của bước chọn cha nếu có}
-        \State $\textsc{SetParent}(u, x_{\mathrm{new}})$ \Comment{cập nhật cost của cả cây con của $u$}
+        \State $\textsc{SetParent}(u, x_{\mathrm{new}})$ \Comment{cập nhật chi phí của cả cây con của $u$}
       \EndIf
     \EndFor
     \If{$\lVert x_{\mathrm{new}} - x_{\mathrm{goal}} \rVert \le r_{\mathrm{goal}}$ \textbf{and} \textsc{MotionValid}$(x_{\mathrm{new}}, x_{\mathrm{goal}})$}
@@ -46,7 +46,7 @@ hoặc là $k_n = \lceil k_{\mathrm{RRT}} \log n \rceil$ đỉnh gần nhất. B
 \end{algorithm}
 
 \paragraph{Cấu trúc dữ liệu.}
-Cây lưu trong bốn mảng song song (điểm, chỉ số cha, độ dài cạnh tới cha, cost-to-come $g$) tăng gấp đôi khi đầy, cùng danh sách con của mỗi đỉnh để \textsc{SetParent} duyệt được cây con. Láng giềng gần nhất và quả cầu bán kính $r_n$ do kd-tree của nhóm trả lời (Mục~\ref{sec:analysis-kdtree}); bản quét toàn bộ cùng API dùng để đối chiếu. Đích không phải là một đỉnh: mọi đỉnh trong bán kính $r_{\mathrm{goal}}$ nhìn thấy đích được ghi là \emph{cha của đích}, và đường đi kết thúc đúng tại $x_{\mathrm{goal}}$.
+Cây lưu trong bốn mảng song song (điểm, chỉ số cha, độ dài cạnh tới cha, chi phí từ gốc $g$) tăng gấp đôi khi đầy, cùng danh sách con của mỗi đỉnh để \textsc{SetParent} duyệt được cây con. Láng giềng gần nhất và quả cầu bán kính $r_n$ do kd-tree của nhóm trả lời (Mục~\ref{sec:analysis-kdtree}); cách duyệt toàn bộ, có cùng giao diện, dùng để đối chiếu. Đích không phải là một đỉnh: mọi đỉnh trong bán kính $r_{\mathrm{goal}}$ nhìn thấy đích được ghi là \emph{cha của đích}, và đường đi kết thúc đúng tại $x_{\mathrm{goal}}$.
 
 \paragraph{Bất biến.} Sau mỗi vòng lặp:
 \begin{itemize}
@@ -63,9 +63,9 @@ Các bất biến này được kiểm bằng \path{Tree.check_invariants} và \
 
 \paragraph{Lựa chọn thiết kế.}
 \begin{itemize}
-  \item \textbf{Chọn cha có sắp xếp và lười.} Bài báo gốc kiểm tra mọi láng giềng rồi lấy cost nhỏ nhất. Nhóm sắp xếp ứng viên theo $g(u) + \lVert x_u - x_{\mathrm{new}} \rVert$ và dừng ở ứng viên hợp lệ đầu tiên, giống OMPL. Cha được chọn trùng với cách làm gốc, nhưng số phép kiểm tra cạnh ít hơn.
-  \item \textbf{Dùng lại kết quả kiểm tra.} Một cạnh đã kiểm tra khi chọn cha không bị kiểm tra lại khi nối lại trong cùng vòng (hai chiều của một cạnh kiểm tra cùng tập điểm, sai khác làm tròn).
-  \item \textbf{Hằng số $\gamma$.} Mặc định $\gamma = 1{,}1\,\gamma^*$, với $\gamma^*$ của Định lý~38 trong~\cite{karaman2011} tính bằng thể tích toàn bộ $X$ (một cận trên của $\mu(X_{\mathrm{free}})$, nên vẫn trên ngưỡng). Ablation A2 (Mục~\ref{sec:analysis-rrtstar}) thay đổi $\gamma$, số mũ của $r_n$ và chế độ $k$ láng giềng.
+  \item \textbf{Chọn cha có sắp xếp và lười.} Bài báo gốc kiểm tra mọi láng giềng rồi lấy chi phí nhỏ nhất. Nhóm sắp xếp ứng viên theo $g(u) + \lVert x_u - x_{\mathrm{new}} \rVert$ và dừng ở ứng viên hợp lệ đầu tiên, giống OMPL. Cha được chọn trùng với cách làm gốc, nhưng số phép kiểm tra cạnh ít hơn.
+  \item \textbf{Dùng lại kết quả kiểm tra.} Một cạnh đã kiểm tra khi chọn cha không bị kiểm tra lại khi nối lại trong cùng vòng (hai chiều của một cạnh kiểm tra cùng các điểm bên trong cạnh, sai khác làm tròn; hai đầu mút đã biết là hợp lệ).
+  \item \textbf{Hằng số $\gamma$.} Mặc định $\gamma = 1{,}1\,\gamma^*$, với $\gamma^*$ của Định lý~38 trong~\cite{karaman2011} tính bằng thể tích toàn bộ $X$ (một cận trên của thể tích $\mu(X_{\mathrm{free}})$, nên vẫn trên ngưỡng). Ablation A2 (Mục~\ref{sec:analysis-rrtstar-complexity}) thay đổi $\gamma$, số mũ của $r_n$ và chế độ $k$ láng giềng.
   \item \textbf{RRT là trường hợp riêng.} Tham số \texttt{rewire=False} bỏ \textsc{Near}, chọn cha và nối lại: cha luôn là đỉnh gần nhất. Với cùng seed, RRT và RRT\textsuperscript{*} thêm đúng cùng các đỉnh theo cùng thứ tự; chỉ các cạnh khác nhau.
 \end{itemize}
 

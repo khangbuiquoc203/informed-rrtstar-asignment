@@ -1,10 +1,10 @@
 % Part of Section 4: informed set. \input from 04_analysis.tex.
 % Proofs: reports/informed_probability/theory.md, reports/envs/theory.md.
-% Numbers: reports/informed_probability/tables/{informed_probability,sampler_draws}.csv.
+% Numbers: report/tables/{prob_macros,ablation_sampling_macros,tabA3_sampling}.tex.
 \subsection{Tập informed}
 \label{sec:analysis-informed}
 
-Ký hiệu $\lambda$ là thể tích, $f(x) = \lVert x - x_{\mathrm{start}} \rVert + \lVert x - x_{\mathrm{goal}} \rVert$, và $\zeta_d = \pi^{d/2} / \Gamma(d/2 + 1)$ là thể tích quả cầu đơn vị.
+Như ở Mục~\ref{sec:analysis-rrtstar}, $\mu$ là thể tích. Đặt $f(x) = \lVert x - x_{\mathrm{start}} \rVert + \lVert x - x_{\mathrm{goal}} \rVert$, và nhắc lại $\zeta_d = \pi^{d/2} / \Gamma(d/2 + 1)$ là thể tích quả cầu đơn vị.
 
 \begin{proposition}[Tập informed chứa mọi trạng thái cải thiện được]
 \label{prop:informed}
@@ -21,68 +21,68 @@ Tập này cũng không thể thu nhỏ nếu không dùng thông tin về vật
 Thuật toán~\ref{alg:informed} trả về mẫu có phân bố đều trên $E(c) \cap X$ khi $c > c_{\min}$. Cách loại bỏ cho cùng phân bố.
 \end{proposition}
 \begin{proof}
-Hướng $G / \lVert G \rVert$ đều trên mặt cầu vì phân bố chuẩn bất biến qua phép quay. Bán kính $U^{1/d}$ có $P(U^{1/d} \le r) = r^d$, đúng tỷ lệ thể tích của quả cầu bán kính $r$. Vậy $z$ đều trong quả cầu đơn vị. Ánh xạ $z \mapsto C\,\mathrm{diag}(a, b, \dots, b)\,z + m$ là song ánh affine từ quả cầu đơn vị lên $E(c)$, có định thức hằng $a b^{d-1}$, nên giữ tính đều. Lặp lại tới khi mẫu nằm trong $X$ là lấy phân bố có điều kiện, tức đều trên $E(c) \cap X$. Với cách loại bỏ, lập luận tương tự khi đổi vai $X$ và $E(c)$.
+Hướng $G / \lVert G \rVert$ đều trên mặt cầu vì phân bố chuẩn bất biến qua phép quay. Bán kính $U^{1/d}$ có $P(U^{1/d} \le r) = r^d$, đúng tỷ lệ thể tích của quả cầu bán kính $r$, và $U$ độc lập với $G$. Vậy $z$ đều trong quả cầu đơn vị. Ánh xạ $z \mapsto C\,\mathrm{diag}(a, b, \dots, b)\,z + m$ là song ánh affine từ quả cầu đơn vị lên $E(c)$, có định thức hằng $a b^{d-1}$, nên giữ tính đều. Lặp lại tới khi mẫu nằm trong $X$ là lấy phân bố có điều kiện, tức đều trên $E(c) \cap X$. Với cách loại bỏ, lập luận tương tự khi đổi vai $X$ và $E(c)$.
 \end{proof}
 
 \begin{proposition}[Xác suất theo số chiều]
 \label{prop:eq3}
 Nếu $x$ đều trên $X$ thì
 \[
-  P(x \in E(c)) \le \frac{\lambda(E(c))}{\lambda(X)}
-  = \frac{c\,(c^2 - c_{\min}^2)^{(d-1)/2}\, \zeta_d}{2^d\, \lambda(X)},
+  P(x \in E(c)) \le \frac{\mu(E(c))}{\mu(X)}
+  = \frac{c\,(c^2 - c_{\min}^2)^{(d-1)/2}\, \zeta_d}{2^d\, \mu(X)},
 \]
 và dấu bằng xảy ra khi và chỉ khi phần của $E(c)$ nằm ngoài $X$ có thể tích 0.
 \end{proposition}
 \begin{proof}
-Vế trái bằng $\lambda(E(c) \cap X) / \lambda(X)$. Thể tích của $E(c)$ là $\zeta_d\, a\, b^{d-1}$; thay $a$ và $b$ được vế phải.
+Vế trái bằng $\mu(E(c) \cap X) / \mu(X)$. Thể tích của $E(c)$ là $\zeta_d\, a\, b^{d-1}$; thay $a$ và $b$ được vế phải.
 \end{proof}
 
 Từ đó có ba hệ quả:
 \begin{itemize}
-  \item \textbf{Hộp ôm sát.} Ngay cả khi $X$ là hộp ôm sát $E(c)$, xác suất chỉ là $\zeta_d / 2^d$, không phụ thuộc $c$: 78{,}5\% ở $d = 2$, 30{,}8\% ở $d = 4$ và 1{,}6\% ở $d = 8$. Đây là lý do cần lấy mẫu trực tiếp khi $d$ lớn.
+  \item \textbf{Hộp ôm sát.} Ngay cả khi $X$ là hộp ôm sát $E(c)$, cạnh $2a$ dọc theo hướng đầu--đích và $2b$ theo các hướng ngang, xác suất chỉ là $\zeta_d / 2^d$, không phụ thuộc $c$: 78{,}5\% ở $d = 2$, 30{,}8\% ở $d = 4$ và 1{,}6\% ở $d = 8$. Đây là lý do cần lấy mẫu trực tiếp khi $d$ lớn.
   \item \textbf{Lời giải gần tối ưu.} Khi $X$ cố định chứa $E(c)$ và $c \to c_{\min}$, xác suất giảm theo bậc $(c - c_{\min})^{(d-1)/2}$.
-  \item \textbf{Bản đồ buộc đi vòng.} Khi $c$ lớn hơn nhiều so với $c_{\min}$, $E(c)$ phủ phần lớn $X$ và lấy mẫu có thông tin không giúp gì. Trên bản đồ mê cung của nhóm, $X \subset E(c)$ với mọi $c \ge c^*$, nên Informed RRT\textsuperscript{*} lấy mẫu y như RRT\textsuperscript{*}.
+  \item \textbf{Bản đồ buộc đi vòng.} Khi $c$ lớn hơn nhiều so với $c_{\min}$, $E(c)$ phủ phần lớn $X$ và lấy mẫu trong $E(c) \cap X$ không khác nhiều so với lấy mẫu đều trong $X$. Trên bản đồ mê cung của nhóm, $X \subset E(c)$ với mọi $c \ge c^*$, nên hai cách lấy mẫu có cùng phân bố.
 \end{itemize}
 
 \paragraph{Kiểm chứng.}
-Hình~\ref{fig:prob} so công thức với Monte Carlo, $10^6$ mẫu mỗi ô, $d$ từ 2 tới 8 và $c / c_{\min} \in \{1{,}05;\ 1{,}2;\ 1{,}5\}$. Hai thiết lập có $E(c) \subset X$ gồm 42 ô, và cả 42 ô đều qua kiểm định nhị thức chính xác hai phía, hiệu chỉnh Bonferroni theo từng thiết lập. Các ô có xác suất rất nhỏ chỉ có vài lần trúng (ở $d = 8$, $c / c_{\min} = 1{,}05$ là 3 lần), nên kiểm định ở đó hợp lệ nhưng ít nhạy.
+Hình~\ref{fig:prob} so công thức với Monte Carlo, \ProbN{} mẫu mỗi ô, $d$ từ 2 tới 8 và $c / c_{\min} \in \{1{,}05;\ 1{,}2;\ 1{,}5\}$. Hai thiết lập có $E(c) \subset X$ gồm \ProbCells{} ô; \ProbPassed{} ô qua kiểm định nhị thức chính xác hai phía, hiệu chỉnh Bonferroni theo từng thiết lập, tức không ô nào mâu thuẫn với công thức. Các ô có xác suất rất nhỏ chỉ có vài lần trúng (ở $d = \ProbMinHitsDim$, $c / c_{\min} = \ProbMinHitsRatio$ là \ProbMinHits{} lần), nên kiểm định ở đó hợp lệ nhưng ít nhạy.
 
 \begin{figure}[tbp]
   \centering
   \includegraphics[width=\linewidth]{figures/fig5_informed_probability.pdf}
-  \caption{Xác suất một mẫu đều rơi vào tập informed theo số chiều: công thức ở Mệnh đề~\ref{prop:eq3} và Monte Carlo.}
+  \caption{Xác suất một mẫu đều trên $X$ rơi vào tập informed theo số chiều. Đường: công thức ở Mệnh đề~\ref{prop:eq3}; dấu: Monte Carlo với khoảng tin cậy 95\% Clopper--Pearson, \ProbN{} mẫu mỗi ô; dấu rỗng: số lần trúng kỳ vọng dưới 100. (a)~$E(c) \subset X$. (b)~$X = [0, 100]^d$ và $E(c)$ có thể tràn ra ngoài; ở vùng xám, cận lớn hơn 1.}
   \label{fig:prob}
 \end{figure}
 
 \begin{proposition}[Chi phí lấy mẫu]
 \label{prop:draws}
-Số lần rút kỳ vọng cho một mẫu là $\lambda(E(c)) / \lambda(E(c) \cap X)$ với cách trực tiếp và $\lambda(X) / \lambda(E(c) \cap X)$ với cách loại bỏ. Cách trực tiếp cần ít lần rút hơn khi và chỉ khi $\lambda(E(c)) < \lambda(X)$.
+Số lần rút kỳ vọng cho một mẫu là $\mu(E(c)) / \mu(E(c) \cap X)$ với cách trực tiếp và $\mu(X) / \mu(E(c) \cap X)$ với cách loại bỏ. Cách trực tiếp cần ít lần rút hơn khi và chỉ khi $\mu(E(c)) < \mu(X)$.
 \end{proposition}
 \begin{proof}
-Các lần rút độc lập có cùng xác suất thành công $q$, nên số lần rút có phân phối hình học với kỳ vọng $1/q$. Với cách trực tiếp $q = \lambda(E(c) \cap X)/\lambda(E(c))$, với cách loại bỏ $q = \lambda(E(c) \cap X)/\lambda(X)$.
+Các lần rút độc lập có cùng xác suất thành công $q$, nên số lần rút có phân phối hình học với kỳ vọng $1/q$. Với cách trực tiếp $q = \mu(E(c) \cap X)/\mu(E(c))$, với cách loại bỏ $q = \mu(E(c) \cap X)/\mu(X)$.
 \end{proof}
 
-Dựng $C$ tốn $O(d^3)$ một lần. Mỗi lần rút tốn $O(d^2)$ với cách trực tiếp và $O(d)$ với cách loại bỏ. Phần còn lại của mỗi vòng lặp giống RRT\textsuperscript{*}.
+Dựng $C$ tốn $O(d^3)$ một lần. Mỗi lần rút tốn $O(d^2)$ với cách trực tiếp và $O(d)$ với cách loại bỏ. Phần còn lại của mỗi vòng lặp gồm đúng các bước của RRT\textsuperscript{*}, nhưng số láng giềng có thể lớn hơn vì mẫu dồn vào $E(c) \cap X$.
 
-\paragraph{Completeness và optimality.}
-Trước lời giải đầu, Informed RRT\textsuperscript{*} trùng với RRT\textsuperscript{*}, nên thừa hưởng probabilistic completeness. Về asymptotic optimality, Mệnh đề~\ref{prop:informed} bảo đảm không trạng thái cải thiện được nào bị loại, và Mệnh đề~\ref{prop:uniform} cho mật độ mẫu dương trên toàn bộ $E(c) \cap X$. Đây là hai điều kiện mà lập luận của Gammell và cộng sự~\cite{gammell2014informed} dựa vào để giữ tính tiệm cận tối ưu của RRT\textsuperscript{*}; nhóm không chứng minh lại định lý gốc.
+\paragraph{Tính đầy đủ và tính tối ưu.}
+Trước lời giải đầu, Informed RRT\textsuperscript{*} trùng với RRT\textsuperscript{*}, nên thừa hưởng tính đầy đủ xác suất. Về tính tiệm cận tối ưu, Mệnh đề~\ref{prop:informed} bảo đảm không trạng thái cải thiện được nào bị loại, và Mệnh đề~\ref{prop:uniform} cho mật độ mẫu dương trên toàn bộ $E(c) \cap X$. Đây là hai điều kiện mà lập luận của Gammell và cộng sự~\cite{gammell2014informed} dựa vào để giữ tính tiệm cận tối ưu của RRT\textsuperscript{*}; nhóm không chứng minh lại định lý gốc.
 
 \subsection{Ablation A3: cách lấy mẫu trong tập informed}
 \label{sec:a3}
 
-Ablation A3 chạy Informed RRT\textsuperscript{*} với bốn mode của sampler: \texttt{direct}, \texttt{rejection}, \texttt{auto} (chọn \texttt{direct} khi và chỉ khi $\lambda(E(c)) < \lambda(X)$, tức mode cần ít lần rút hơn theo Mệnh đề~\ref{prop:draws}) và \texttt{uniform}, chính là RRT\textsuperscript{*}. Mỗi mode chạy \AThreeRuns{} lần trên hai instance C2 và hai instance C3, mỗi lần \AThreeSamples{} mẫu. Bốn mode dùng chung seed; trước lời giải đầu sampler gọi đúng \texttt{rng.uniform} như RRT\textsuperscript{*}, nên bốn mode có cùng cây và cùng lời giải đầu, và các lần chạy được ghép cặp theo seed. Kết quả ở Bảng~\ref{tab:a3} và Hình~\ref{fig:a3}.
+Ablation A3 chạy Informed RRT\textsuperscript{*} với bốn chế độ (mode) của bộ lấy mẫu: \texttt{direct}, \texttt{rejection}, \texttt{auto} (chọn \texttt{direct} khi và chỉ khi $\mu(E(c)) < \mu(X)$, tức mode cần ít lần rút hơn theo Mệnh đề~\ref{prop:draws}) và \texttt{uniform}, chính là RRT\textsuperscript{*}. Mỗi mode chạy \AThreeRuns{} lần trên hai instance C2 và hai instance C3, mỗi lần \AThreeSamples{} mẫu. Bốn mode dùng chung seed; trước lời giải đầu, bộ lấy mẫu gọi đúng \texttt{rng.uniform} như RRT\textsuperscript{*}, nên bốn mode có cùng cây và cùng lời giải đầu, và các lần chạy được ghép cặp theo seed. Kết quả ở Bảng~\ref{tab:a3} và Hình~\ref{fig:a3}.
 
 \input{tables/tabA3_sampling}
 
 \begin{figure}[tbp]
   \centering
   \includegraphics[width=\linewidth]{figures/ablation_sampling.pdf}
-  \caption{Ablation A3: trung vị cost/ref theo số mẫu của bốn mode, \AThreeRuns{} lần chạy mỗi instance và mode. ref $= c^*$ trên C2 và $c_{\min}$ trên C3.}
+  \caption{Ablation A3: trung vị của chi phí chia cho giá trị tham chiếu ($c^*$ trên C2, $c_{\min}$ trên C3) theo số mẫu của bốn mode, \AThreeRuns{} lần chạy mỗi instance và mode. Các đường trùng nhau nghĩa là chi phí trung vị bằng nhau hoặc gần bằng nhau; điểm bị thiếu: quá nửa số lần chạy chưa có lời giải.}
   \label{fig:a3}
 \end{figure}
 
-\paragraph{Trên C2, lấy mẫu informed có lợi rõ.} Gap trung vị sau \AThreeSamples{} mẫu giảm từ \AThreeGapUniformWTwo{} xuống \AThreeGapDirectWTwo{} với bề rộng 2 và từ \AThreeGapUniformWSix{} xuống \AThreeGapDirectWSix{} với bề rộng 6 ($p$ Holm so với \texttt{uniform} bằng \AThreePWTwo{} và \AThreePWSix). Ellipse nằm trong bản đồ nên \texttt{direct} chỉ cần một lần rút cho một mẫu. Cách loại bỏ cần \AThreeDrawsRejectionWTwo{} và \AThreeDrawsRejectionWSix{} lần rút, nên chậm hơn.
+\paragraph{Trên C2, lấy mẫu informed có lợi rõ.} Khoảng cách trung vị tới $c^*$ sau \AThreeSamples{} mẫu giảm từ \AThreeGapUniformWTwo{} xuống \AThreeGapDirectWTwo{} với $\rho = 2$ và từ \AThreeGapUniformWSix{} xuống \AThreeGapDirectWSix{} với $\rho = 6$ ($p$ Holm so với \texttt{uniform} bằng \AThreePWTwo{} và \AThreePWSix). Ellipse nằm trong bản đồ nên \texttt{direct} chỉ cần một lần rút cho một mẫu. Cách loại bỏ cần \AThreeDrawsRejectionWTwo{} và \AThreeDrawsRejectionWSix{} lần rút, nên chậm hơn.
 
-\paragraph{Trên C3, lợi ích nhỏ.} Với $d = 3$, chi phí trung vị của \texttt{direct} chỉ giảm \AThreeImpDThree{} ($p$ Holm \AThreePDThree). \texttt{rejection} và \texttt{auto} giảm \AThreeImpRejectionDThree{} và \AThreeImpAutoDThree, không nhiều hơn \texttt{direct}, nhưng có $p$ Holm nhỏ hơn 0{,}05 (\AThreePRejectionDThree{} và \AThreePAutoDThree): cách loại bỏ, mà \texttt{auto} cũng dùng khi $\lambda(E(c)) \ge \lambda(X)$, rút điểm từ cùng dãy số ngẫu nhiên với \texttt{uniform} và chỉ bỏ các điểm ngoài $E(c)$, nên mỗi cặp lần chạy cùng seed giống nhau hơn và kiểm định ghép cặp nhạy hơn. Với $d = 4$, \texttt{direct} giảm \AThreeImpDFour{} ($p$ Holm \AThreePDFour), và \AThreeSuccDFour{} lần chạy có lời giải. Lý do: sau \AThreeSamples{} mẫu chi phí vẫn còn xa $c_{\min}$, nên $E(c)$ phủ gần hết bản đồ. Tỷ lệ lần rút được nhận của cách loại bỏ, xấp xỉ $\lambda(E(c) \cap X)/\lambda(X)$, là \AThreeAcceptDThree{} với $d = 3$ và \AThreeAcceptDFour{} với $d = 4$. Khi $E(c) \supseteq X$, tập informed là cả bản đồ và Informed RRT\textsuperscript{*} trùng với RRT\textsuperscript{*}. Với $d = 4$, mode \texttt{rejection} lặp lại đúng từng bit lần chạy \texttt{uniform} cùng seed ở \AThreeSameDFour/\AThreeRuns{} lần chạy. Đây là giới hạn đã biết của Informed RRT\textsuperscript{*}: nó chỉ có lợi khi ellipse đã nhỏ hơn bản đồ.
+\paragraph{Trên C3, lợi ích nhỏ.} Với $d = 3$, chi phí trung vị của \texttt{direct} chỉ giảm \AThreeImpDThree{} ($p$ Holm \AThreePDThree). \texttt{rejection} và \texttt{auto} giảm \AThreeImpRejectionDThree{} và \AThreeImpAutoDThree, không nhiều hơn \texttt{direct}, nhưng có $p$ Holm nhỏ hơn 0{,}05 (\AThreePRejectionDThree{} và \AThreePAutoDThree): cách loại bỏ, mà \texttt{auto} cũng dùng khi $\mu(E(c)) \ge \mu(X)$, rút điểm từ cùng dãy số ngẫu nhiên với \texttt{uniform} và chỉ bỏ các điểm ngoài $E(c)$, nên mỗi cặp lần chạy cùng seed giống nhau hơn và kiểm định ghép cặp nhạy hơn. Với $d = 4$, \texttt{direct} giảm \AThreeImpDFour{} ($p$ Holm \AThreePDFour), và \AThreeSuccDFour{} lần chạy có lời giải. Lý do: sau \AThreeSamples{} mẫu chi phí vẫn còn xa $c_{\min}$, nên ellipsoid $E(c)$ phủ gần hết bản đồ. Tỷ lệ lần rút được nhận của cách loại bỏ, xấp xỉ $\mu(E(c) \cap X)/\mu(X)$, là \AThreeAcceptDThree{} với $d = 3$ và \AThreeAcceptDFour{} với $d = 4$. Khi $E(c) \supseteq X$, lấy mẫu đều trong $E(c) \cap X$ chính là lấy mẫu đều trong $X$, nên Informed RRT\textsuperscript{*} không khác RRT\textsuperscript{*}. Với $d = 4$, mode \texttt{rejection} lặp lại đúng từng bit lần chạy \texttt{uniform} cùng seed ở \AThreeSameDFour/\AThreeRuns{} lần chạy. Đây là giới hạn đã biết của Informed RRT\textsuperscript{*}: nó chỉ có lợi khi $E(c) \cap X$ đã nhỏ hơn $X$.
 
-\paragraph{Ba mode informed cho cùng chi phí, khác nhau ở số lần rút.} Kiểm định Wilcoxon ghép cặp của \texttt{rejection} và \texttt{auto} so với \texttt{direct}, hiệu chỉnh Holm trên \AThreeGOneRows{} dòng, có $p$ nhỏ nhất bằng \AThreeGOnePMin, nên không thấy khác biệt về chi phí cuối. Điều này phù hợp với Mệnh đề~\ref{prop:uniform}: ba mode cùng lấy mẫu đều trên $E(c) \cap X$. Số lần rút thì khác nhau đúng như Mệnh đề~\ref{prop:draws}. Với $d = 4$, phần lớn ellipse nằm ngoài bản đồ nên \texttt{direct} cần \AThreeDrawsDirectDFour{} lần rút cho một mẫu, còn \texttt{auto} chọn cách loại bỏ và chỉ cần \AThreeDrawsAutoDFour. Với $d = 3$, \texttt{auto} cần \AThreeDrawsAutoDThree{} lần rút, so với \AThreeDrawsDirectDThree{} của \texttt{direct} và \AThreeDrawsRejectionDThree{} của \texttt{rejection}. Vì vậy \texttt{auto} là lựa chọn hợp lý để làm mặc định: cùng chất lượng lời giải, số lần rút không lớn hơn mode tốt hơn. Các thí nghiệm ở Mục~\ref{sec:experiments} dùng \texttt{direct}, mode của bài báo.
+\paragraph{Ba mode informed cho cùng chi phí, khác nhau ở số lần rút.} Kiểm định Wilcoxon ghép cặp của \texttt{rejection} và \texttt{auto} so với \texttt{direct}, hiệu chỉnh Holm trên \AThreeGOneRows{} dòng, có $p$ nhỏ nhất bằng \AThreeGOnePMin, nên không thấy khác biệt về chi phí cuối. Điều này phù hợp với Mệnh đề~\ref{prop:uniform}: ba mode cùng lấy mẫu đều trên $E(c) \cap X$. Số lần rút thì khác nhau đúng như Mệnh đề~\ref{prop:draws}. Với $d = 4$, phần lớn ellipsoid nằm ngoài bản đồ nên \texttt{direct} cần \AThreeDrawsDirectDFour{} lần rút cho một mẫu, còn \texttt{auto} chọn cách loại bỏ và chỉ cần \AThreeDrawsAutoDFour. Với $d = 3$, \texttt{auto} cần \AThreeDrawsAutoDThree{} lần rút, so với \AThreeDrawsDirectDThree{} của \texttt{direct} và \AThreeDrawsRejectionDThree{} của \texttt{rejection}. Vì vậy \texttt{auto} là lựa chọn hợp lý để làm mặc định: cùng chất lượng lời giải, số lần rút không lớn hơn mode tốt hơn. Các thí nghiệm ở Mục~\ref{sec:experiments} dùng \texttt{direct}, mode của bài báo.
