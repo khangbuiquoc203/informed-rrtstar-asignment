@@ -29,7 +29,7 @@ Gọi $h$ là độ sâu cây.
   \hline
 \end{tabular}
 \end{center}
-Trường hợp xấu nhất của kd-tree vẫn là $O(nd)$, khi mọi lá phải duyệt. Độ sâu $h$ cũng không có cận $O(\log n)$ trong trường hợp xấu: chèn các điểm đã sắp thứ tự trong một chiều cho $h = \Theta(n/L)$. Với thứ tự chèn ngẫu nhiên, như khi planner lấy mẫu, độ sâu đo được chỉ vượt $\log_2(n/L)$ từ 2 tới 3{,}4 tầng với $n$ từ $10^3$ tới $10^5$. Khi $d$ tăng, cận theo một trục yếu đi và số lá phải duyệt tăng~\cite{friedman1977}.
+Trường hợp xấu nhất của kd-tree vẫn là $O(nd)$, khi mọi lá phải duyệt. Độ sâu $h$ cũng không có cận $O(\log n)$ trong trường hợp xấu: với $d = 1$, chèn các điểm theo thứ tự tăng dần cho đúng $h = \Theta(n/L)$. Với $d \ge 2$, chọn trục trải rộng nhất làm hiện tượng này nhẹ đi nhưng không mất: chèn theo thứ tự tăng của $x_1$ cho cây sâu 92 tầng với $d = 2$ và 21 tầng với $d = 4$ ở $n = 10^5$, so với 15 tầng khi chèn ngẫu nhiên (\path{reports/kdtree/tables/kdtree_depth.csv}). Với thứ tự chèn ngẫu nhiên, như khi planner lấy mẫu, độ sâu đo được chỉ vượt $\log_2(n/L)$ từ 2 tới 3{,}4 tầng với $n$ từ $10^3$ tới $10^5$. Khi $d$ tăng, cận theo một trục yếu đi và số lá phải duyệt tăng~\cite{friedman1977}.
 
 \paragraph{Ablation A1.}
 Hình~\ref{fig:a1} so hai cấu trúc với điểm phân bố đều và bán kính theo thang của RRT\textsuperscript{*}. Trong khoảng $n$ đã đo:

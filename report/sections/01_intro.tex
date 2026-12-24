@@ -35,7 +35,7 @@ Bảng~\ref{tab:approaches} tóm tắt các hướng liên quan.
 \end{table}
 
 \paragraph{Nội dung thực hiện.}
-Nhóm tự cài RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} trong $\mathbb{R}^2$ tới $\mathbb{R}^4$, gồm cả bộ lấy mẫu trong ellipsoid, kd-tree và bộ kiểm tra va chạm, rồi so với RRT-Connect của OMPL~\cite{sucan2012ompl}. Mọi planner, kể cả của OMPL, dùng chung một bộ kiểm tra va chạm có đếm. Nhờ vậy, số lần kiểm tra so được trực tiếp giữa mã Python của nhóm và mã C++ của OMPL, trong khi thời gian chạy thì không. Phần mở rộng là FCITLite, một bản rút gọn của FCIT\textsuperscript{*}, cùng phép đo tỷ trọng thời gian của việc kiểm tra va chạm.
+Nhóm tự cài RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} trong $\mathbb{R}^2$ tới $\mathbb{R}^4$, gồm cả bộ lấy mẫu trong ellipsoid, kd-tree và bộ kiểm tra va chạm, rồi so với RRT-Connect, RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} của OMPL~\cite{sucan2012ompl}. Mọi planner, kể cả của OMPL, dùng chung một bộ kiểm tra va chạm có đếm. Nhờ vậy, số lần kiểm tra so được trực tiếp giữa mã Python của nhóm và mã C++ của OMPL, trong khi thời gian chạy thì không. Phần mở rộng là FCITLite, một bản rút gọn của FCIT\textsuperscript{*}, cùng phép đo tỷ trọng thời gian của việc kiểm tra va chạm.
 
 \paragraph{Cấu trúc báo cáo.}
-Mục~\ref{sec:problem} phát biểu bài toán, độ khó và các môi trường thí nghiệm. Mục 3 mô tả thuật toán. Mục 4 phân tích tính đúng, tính tối ưu và độ phức tạp. Mục 5 trình bày thực nghiệm, Mục 6 là phần mở rộng, và Mục 7 kết luận.
+Mục~\ref{sec:problem} phát biểu bài toán, độ khó và các môi trường thí nghiệm. Mục~\ref{sec:algorithms} mô tả thuật toán. Mục~\ref{sec:analysis} phân tích tính đúng, tính tối ưu và độ phức tạp. Mục~\ref{sec:experiments} trình bày thực nghiệm, Mục~\ref{sec:extensions} là phần mở rộng, và Mục~\ref{sec:conclusion} kết luận.

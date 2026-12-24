@@ -58,7 +58,6 @@ Kiểm tra lười có tác dụng rõ. Trong một lần chạy 300 mẫu trên
 \subsection{Tỷ trọng thời gian kiểm tra va chạm}
 \label{sec:profile}
 
-\input{tables/profile_macros}
 Với FCITLite, kiểm tra va chạm chiếm từ \ProfFcitCollisionMin{} tới \ProfFcitCollisionMax{} thời gian trên bốn instance ở Bảng~\ref{tab:fcit}, đo bằng \texttt{cProfile} với \ProfFcitN{} mẫu, mỗi instance một lần chạy (Bảng~\ref{tab:profile}). Phần còn lại chủ yếu là tính khóa và sắp xếp hàng đợi. Bộ đo làm chậm các hàm Python ngắn, nên các tỷ lệ này là gần đúng.
 
 Kết quả này khớp với lập luận của FCIT\textsuperscript{*}: đồ thị nối đầy đủ chuyển chi phí từ tìm láng giềng sang kiểm tra cạnh, nên nó chỉ thật sự có lợi khi phép kiểm tra cạnh rất rẻ, như với SIMD.
@@ -67,7 +66,7 @@ Kết quả này khớp với lập luận của FCIT\textsuperscript{*}: đồ 
 
 Bảng~\ref{tab:profile} đo RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} bằng cùng script, mỗi planner \ProfRRTN{} mẫu. Với RRT\textsuperscript{*}, kiểm tra va chạm chỉ chiếm \ProfRRTCollisionMin{} tới \ProfRRTCollisionMax{}, và truy vấn kd-tree chiếm \ProfRRTNeighboursMin{} tới \ProfRRTNeighboursMax. Với Informed RRT\textsuperscript{*}, các tỷ lệ tương ứng là \ProfInfCollisionMin{} tới \ProfInfCollisionMax{} và \ProfInfNeighboursMin{} tới \ProfInfNeighboursMax. Lấy mẫu chiếm \ProfInfSamplingMin{} tới \ProfInfSamplingMax{}. Giá trị lớn nhất rơi vào C3 với $d = 4$, nơi mode \texttt{direct} mặc định tốn nhiều lần rút cho một mẫu (Mục~\ref{sec:a3}); mode \texttt{auto} tránh được chi phí này.
 
-Như vậy, hai họ planner tiêu thời gian vào những chỗ khác nhau. Với RRT\textsuperscript{*}, va chạm và láng giềng chiếm phần lớn thời gian với tỷ trọng gần ngang nhau. FCITLite bỏ hẳn kd-tree và cây, nên gần như toàn bộ thời gian là kiểm tra cạnh. Một bộ kiểm tra va chạm nhanh hơn, ví dụ vector hóa nhiều cạnh một lúc, sẽ có lợi cho FCITLite nhiều hơn cho RRT\textsuperscript{*}.
+Như vậy, hai họ planner tiêu thời gian vào những chỗ khác nhau. Với RRT\textsuperscript{*}, va chạm và láng giềng cộng lại chiếm phần lớn thời gian, hai phần cùng cỡ và không phần nào áp đảo. FCITLite bỏ hẳn kd-tree và cây, nên kiểm tra cạnh chiếm \ProfFcitCollisionMin{} tới \ProfFcitCollisionMax{} thời gian. Một bộ kiểm tra va chạm nhanh hơn, ví dụ vector hóa nhiều cạnh một lúc, sẽ có lợi cho FCITLite nhiều hơn cho RRT\textsuperscript{*}.
 
 \subsection{Giới hạn}
 FCITLite được viết bằng Python và chạy trên vật cản hộp trong $\mathbb{R}^2$ tới $\mathbb{R}^4$. Nhóm không tái hiện các kết quả của bài báo gốc trên tay máy 7 bậc tự do. Số cạnh phải kiểm tăng nhanh theo số mẫu, nên với ngân sách dài, FCITLite chậm dần.

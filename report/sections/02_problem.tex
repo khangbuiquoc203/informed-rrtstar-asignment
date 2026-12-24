@@ -16,7 +16,7 @@ Một \emph{đường khả thi} là ánh xạ liên tục $\sigma \colon [0,1] 
   \item \textbf{Ràng buộc:} $\sigma(t) \in X_{\mathrm{free}}$ với mọi $t \in [0,1]$.
 \end{itemize}
 
-Planner không biết $X_{\mathrm{obs}}$ dưới dạng tường minh. Mỗi lần hỏi oracle là một \emph{state check}. Số state check là thước đo chi phí không phụ thuộc ngôn ngữ cài đặt, nên được báo cáo cùng thời gian chạy. Planner chạy theo kiểu anytime: nó trả về một dãy lời giải có chi phí giảm dần.
+Planner không biết $X_{\mathrm{obs}}$ dưới dạng tường minh. Mỗi lần hỏi oracle là một \emph{state check}. Số state check là thước đo chi phí không phụ thuộc ngôn ngữ cài đặt, nên được báo cáo cùng thời gian chạy. Các planner tối ưu (RRT\textsuperscript{*}, Informed RRT\textsuperscript{*}, FCITLite) chạy theo kiểu anytime: chúng trả về một dãy lời giải có chi phí giảm dần; RRT-Connect dừng ở lời giải đầu.
 
 \begin{proposition}[Cận dưới]
 \label{prop:cmin}
@@ -35,7 +35,7 @@ Vì $0 < c_{\min} \le c^*$, vế trái có tử không nhỏ hơn và mẫu khô
 \end{proof}
 
 \paragraph{Đích là một điểm.}
-Các định nghĩa về completeness và optimality trong~\cite{karaman2011} dùng một vùng đích. Nhóm yêu cầu lời giải kết thúc đúng tại $x_{\mathrm{goal}}$: mỗi khi có đỉnh mới cách $x_{\mathrm{goal}}$ không quá $r_{\mathrm{goal}}$, planner thử nối thẳng tới $x_{\mathrm{goal}}$. Nếu một quả cầu quanh $x_{\mathrm{goal}}$ nằm trong $X_{\mathrm{free}}$, mọi đỉnh trong quả cầu đó nối được với $x_{\mathrm{goal}}$, nên quy tắc này không làm mất bảo đảm. Nhờ vậy, chi phí so được với $c^*$ và ellipsoid của Informed RRT\textsuperscript{*} có đúng hai tiêu điểm.
+Các định nghĩa về completeness và optimality trong~\cite{karaman2011} dùng một vùng đích. Nhóm yêu cầu lời giải kết thúc đúng tại $x_{\mathrm{goal}}$: mỗi khi có đỉnh mới cách $x_{\mathrm{goal}}$ không quá $r_{\mathrm{goal}}$, planner thử nối thẳng tới $x_{\mathrm{goal}}$. Nếu một quả cầu tâm $x_{\mathrm{goal}}$, bán kính không quá $r_{\mathrm{goal}}$, nằm trong $X_{\mathrm{free}}$, thì mọi đỉnh trong quả cầu đó đều được thử nối và nối được với $x_{\mathrm{goal}}$ (đoạn nối nằm trong quả cầu), nên quy tắc này không làm mất bảo đảm. Nhờ vậy, chi phí so được với $c^*$ và ellipsoid của Informed RRT\textsuperscript{*} có đúng hai tiêu điểm.
 
 \subsection{Độ khó}
 
@@ -77,7 +77,7 @@ Vì có thể cắt góc, chi phí đo được có thể nhỏ hơn $c^*$ một
   \label{fig:envs}
 \end{figure}
 
-Bảng~\ref{tab:envs} và Hình~\ref{fig:envs} mô tả ba lớp bài toán. C2 dựng theo bài toán ở Hình~5(a) của bài báo Informed RRT\textsuperscript{*}~\cite{gammell2014informed}: một hộp có bề rộng ngẫu nhiên nằm giữa start và goal, và bản đồ rộng dần trong khi khoảng cách start--goal giữ nguyên. C1 lấy ý khe hẹp của Hình~5(b) nhưng khác ở một điểm: tường chắn kín chiều cao bản đồ, nên khe là lối đi duy nhất. Ở bài báo vật cản có thể đi vòng, và câu hỏi là bao lâu thì tìm được đường qua khe rẻ hơn đường vòng; ở C1 mọi lời giải đều qua khe, nên độ khó chỉ còn nằm ở việc lọt qua khe hẹp. C3 đo ảnh hưởng của số chiều. Bản đồ mê cung chỉ dùng để minh họa trường hợp lấy mẫu trong ellipsoid không có lợi.
+Bảng~\ref{tab:envs} và Hình~\ref{fig:envs} mô tả ba lớp bài toán. C2 dựng theo bài toán ở Hình~5(a) của bài báo Informed RRT\textsuperscript{*}~\cite{gammell2014informed}: một hộp có bề rộng ngẫu nhiên nằm giữa start và goal, và bản đồ rộng dần trong khi khoảng cách start--goal giữ nguyên. C1 lấy ý khe hẹp của Hình~5(b) nhưng khác ở một điểm: tường chắn kín chiều cao bản đồ, nên khe là lối đi duy nhất. Ở bài báo vật cản có thể đi vòng, và câu hỏi là bao lâu thì tìm được đường qua khe rẻ hơn đường vòng; ở C1 mọi lời giải đều qua khe, nên độ khó chỉ còn nằm ở việc lọt qua khe hẹp. C3 đo ảnh hưởng của số chiều. Ngoài ba lớp này, bản đồ mê cung $[0,100] \times [0,60]$ (start $(10,30)$, goal $(90,30)$, ba bức tường dày 4 so le nhau buộc đường đi phải vòng lên xuống) chỉ dùng để minh họa trường hợp lấy mẫu trong ellipsoid không có lợi (Mục~\ref{sec:analysis-informed}); nó không có trong Hình~\ref{fig:envs} và không dùng trong thí nghiệm.
 
 \begin{table}[tbp]
   \centering

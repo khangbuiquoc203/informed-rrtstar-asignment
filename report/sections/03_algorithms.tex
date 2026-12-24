@@ -50,8 +50,10 @@ Cây lưu trong bốn mảng song song (điểm, chỉ số cha, độ dài cạ
 
 \paragraph{Bất biến.} Sau mỗi vòng lặp:
 \begin{itemize}
-  \item (T1) $g(\text{gốc}) = 0$ và $g(u) = g(\mathrm{cha}(u)) + \lVert x_u - x_{\mathrm{cha}(u)} \rVert$ với mọi đỉnh khác gốc, đúng bằng phép cộng dấu phẩy động đã dùng (so sánh bằng, không dung sai);
+  \item (T1) $g(\text{gốc}) = 0$ và $g(u) = g(\mathrm{cha}(u)) + \ell(u)$ với mọi đỉnh khác gốc, trong đó $\ell(u)$ là độ dài cạnh tới cha đã lưu; đẳng thức đúng bằng phép cộng dấu phẩy động đã dùng (so sánh bằng, không dung sai);
+  \item (T2) $\ell(u) = \lVert x_u - x_{\mathrm{cha}(u)} \rVert$, sai khác tương đối không quá $10^{-12}$ do làm tròn;
   \item (T3) con trỏ cha tạo thành một cây gốc $x_{\mathrm{start}}$, không có chu trình;
+  \item (T4) danh sách con của mỗi đỉnh khớp đúng với các con trỏ cha;
   \item mọi cạnh của cây và mọi cạnh tới đích đã qua \textsc{MotionValid};
   \item $c_{\mathrm{best}}$ không tăng; mỗi lần nó giảm, một dòng $(t, n_{\text{mẫu}}, n_{\mathrm{check}}, c_{\mathrm{best}})$ được ghi vào trace.
 \end{itemize}
