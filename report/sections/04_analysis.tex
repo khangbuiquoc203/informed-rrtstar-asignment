@@ -24,26 +24,26 @@ Nếu RRT\textsuperscript{*} báo thành công, đường đi trả về bắt �
 Đường đi là đường trên cây từ gốc tới một cha của đích, nối thêm $x_{\mathrm{goal}}$. Mọi cạnh của cây và mọi cạnh tới đích chỉ được tạo sau khi \textsc{MotionValid} trả về đúng; nối lại chỉ dùng cạnh đã kiểm tra. Theo Mệnh đề~\ref{prop:tree}, $g$ của cha của đích bằng độ dài đường trên cây, cộng thêm độ dài cạnh cuối.
 \end{proof}
 
-Cả hai mệnh đề được kiểm bằng máy trên mọi lần chạy của Mục~\ref{sec:experiments}: runner gọi \texttt{check\_result} và cho từng cạnh của đường đi qua một bộ kiểm tra mới, và không lần chạy nào vi phạm.
+Cả hai mệnh đề được kiểm bằng máy trên mọi lần chạy của Mục~\ref{sec:experiments}: runner gọi \path{check_result} và cho từng cạnh của đường đi qua một bộ kiểm tra mới, và không lần chạy nào vi phạm.
 
 \paragraph{Probabilistic completeness và asymptotic optimality.}
 Hai tính chất khác nhau về bản chất. Một planner là \emph{probabilistically complete} (PC) nếu, khi bài toán có lời giải với độ thoáng dương, xác suất đã tìm được \emph{một} lời giải sau $n$ mẫu tiến về 1. Nó là \emph{tiệm cận tối ưu} (AO) nếu $P(\lim_{n\to\infty} c_n = c^*) = 1$, với $c_n$ là chi phí tốt nhất sau $n$ mẫu. AO không suy ra từ PC: RRT là PC nhưng Karaman và Frazzoli~\cite{karaman2011} chứng minh chi phí của nó hội tụ hầu chắc chắn về một giá trị lớn hơn $c^*$.
 \begin{itemize}
-  \item \textbf{RRT\textsuperscript{*} là PC.} Với cùng dãy mẫu, RRT\textsuperscript{*} thêm đúng các đỉnh mà RRT thêm, theo cùng thứ tự: đỉnh mới chỉ phụ thuộc đỉnh gần nhất, bước lái và phép kiểm tra cạnh $v \to x_{\mathrm{new}}$, còn chọn cha và nối lại chỉ đổi cạnh. Unit test \texttt{test\_rrt\_and\_rrt\_star\_add\_the\_same\_vertices} kiểm tra điều này trên cài đặt. Do đó RRT\textsuperscript{*} có cùng xác suất có đỉnh trong bán kính đích như RRT, và thừa hưởng tính PC của RRT.
+  \item \textbf{RRT\textsuperscript{*} là PC.} Với cùng dãy mẫu, RRT\textsuperscript{*} thêm đúng các đỉnh mà RRT thêm, theo cùng thứ tự: đỉnh mới chỉ phụ thuộc đỉnh gần nhất, bước lái và phép kiểm tra cạnh $v \to x_{\mathrm{new}}$, còn chọn cha và nối lại chỉ đổi cạnh. Unit test \path{test_rrt_and_rrt_star_add_the_same_vertices} kiểm tra điều này trên cài đặt. Do đó RRT\textsuperscript{*} có cùng xác suất có đỉnh trong bán kính đích như RRT, và thừa hưởng tính PC của RRT.
   \item \textbf{RRT\textsuperscript{*} là AO khi $\gamma > \gamma^*$.} Định lý~38 của~\cite{karaman2011}: với $r_n = \min\{\gamma(\log n/n)^{1/d}, \eta\}$ và
   \[
     \gamma > \gamma^* = \bigl(2(1 + 1/d)\bigr)^{1/d} \bigl(\mu(X_{\mathrm{free}})/\zeta_d\bigr)^{1/d},
   \]
-  RRT\textsuperscript{*} là AO. Trực giác: số đỉnh kỳ vọng trong quả cầu bán kính $r_n$ là $(\gamma^d\zeta_d/\mu(X_{\mathrm{free}}))\log n$; với hằng số này đủ lớn, mỗi đường gần tối ưu được phủ bởi một chuỗi quả cầu nhỏ dần mà quả cầu nào cũng chứa đỉnh, và bước chọn cha cùng nối lại lần ra chuỗi đó. Nếu $\gamma$ quá nhỏ, quả cầu thường rỗng và cây suy biến về RRT. Ngưỡng được tính bởi \texttt{gamma\_threshold}, kiểm bằng giá trị tính tay (với $d = 2$, $\mu = 10^4$: $\gamma^* = \sqrt{3 \cdot 10^4/\pi} = 97{,}72$). Solovey và cộng sự~\cite{solovey2020} chỉ ra một lỗ hổng trong chứng minh gốc và đề xuất tăng bán kính lên $\gamma'(\log n/n)^{1/(d+1)}$; nhóm dùng ngưỡng gốc làm mặc định như OMPL và bài báo của chủ đề, đưa số mũ $1/(d+1)$ vào ablation A2, và không chứng minh lại định lý.
+  RRT\textsuperscript{*} là AO. Trực giác: số đỉnh kỳ vọng trong quả cầu bán kính $r_n$ là $(\gamma^d\zeta_d/\mu(X_{\mathrm{free}}))\log n$; với hằng số này đủ lớn, mỗi đường gần tối ưu được phủ bởi một chuỗi quả cầu nhỏ dần mà quả cầu nào cũng chứa đỉnh, và bước chọn cha cùng nối lại lần ra chuỗi đó. Nếu $\gamma$ quá nhỏ, quả cầu thường rỗng và cây suy biến về RRT. Ngưỡng được tính bởi \path{gamma_threshold}, kiểm bằng giá trị tính tay (với $d = 2$, $\mu = 10^4$: $\gamma^* = \sqrt{3 \cdot 10^4/\pi} = 97{,}72$). Solovey và cộng sự~\cite{solovey2020} chỉ ra một lỗ hổng trong chứng minh gốc và đề xuất tăng bán kính lên $\gamma'(\log n/n)^{1/(d+1)}$; nhóm dùng ngưỡng gốc làm mặc định như OMPL và bài báo của chủ đề, đưa số mũ $1/(d+1)$ vào ablation A2, và không chứng minh lại định lý.
   \item \textbf{Giới hạn của các bảo đảm này với bộ kiểm tra rời rạc.} Cả hai tính chất nói về $X_{\mathrm{free}}$ chính xác. Bộ kiểm tra của nhóm kiểm tra mỗi cạnh tại các điểm cách nhau $\delta$, nên có thể chấp nhận một cạnh cắt góc hộp sâu tới $\delta/2$ (Mục~\ref{sec:problem}). Vì vậy giá trị mà chi phí hội tụ tới có thể nhỏ hơn $c^*$ một lượng $O(\delta)$; điều này thấy được trong số liệu (Mục~\ref{sec:experiments}).
 \end{itemize}
 
 \subsection{RRT\textsuperscript{*}: độ phức tạp}
 \label{sec:analysis-rrtstar-complexity}
 
-Bảng~\ref{tab:rrtstar-cost} liệt kê chi phí một vòng lặp với $n$ đỉnh, $m$ hộp, $d$ cố định (chi tiết ở \texttt{reports/scaling/theory.md}).
+Bảng~\ref{tab:rrtstar-cost} liệt kê chi phí một vòng lặp với $n$ đỉnh, $m$ hộp, $d$ cố định (chi tiết ở \path{reports/scaling/theory.md}).
 
-\begin{table}[t]
+\begin{table}[tbp]
   \centering
   \small
   \caption{Chi phí một vòng lặp của RRT\textsuperscript{*} với kd-tree (kỳ vọng, chèn theo thứ tự ngẫu nhiên).}
@@ -70,7 +70,7 @@ Bảng~\ref{tab:rrtstar-cost} liệt kê chi phí một vòng lặp với $n$ đ
 Bộ nhớ là $O(nd)$: bốn mảng của cây, danh sách con và kd-tree.
 
 \paragraph{Kiểm chứng thực nghiệm.}
-Hình~\ref{fig:scaling} đo thời gian, số láng giềng và thời gian mỗi vòng khi $n$ tăng từ $2^{10}$ tới $2^{16}$ (\ScalingRuns{} seed mỗi cấu hình, \texttt{reports/scaling/}). Khớp log--log trên trung vị với $n \ge 2^{12}$ cho hệ số mũ của thời gian là \SlopeCOne{} (C1, $d = 2$), \SlopeCThree{} (C3, $d = 3$) và \SlopeCFour{} (C3, $d = 4$) với kd-tree, và \SlopeBrute{} với quét brute force trên C1. Hệ số mũ 1 ứng với chi phí mỗi vòng không đổi, $n\log n$ cho khoảng 1{,}1 trên khoảng này, còn 2 ứng với chi phí mỗi vòng tỷ lệ với $n$. Số liệu khớp với hai chế độ ở trên:
+Hình~\ref{fig:scaling} đo thời gian, số láng giềng và thời gian mỗi vòng khi $n$ tăng từ $2^{10}$ tới $2^{16}$ (\ScalingRuns{} seed mỗi cấu hình, \path{reports/scaling/}). Khớp log--log trên trung vị với $n \ge 2^{12}$ cho hệ số mũ của thời gian là \SlopeCOne{} (C1, $d = 2$), \SlopeCThree{} (C3, $d = 3$) và \SlopeCFour{} (C3, $d = 4$) với kd-tree, và \SlopeBrute{} với quét brute force trên C1. Hệ số mũ 1 ứng với chi phí mỗi vòng không đổi, $n\log n$ cho khoảng 1{,}1 trên khoảng này, còn 2 ứng với chi phí mỗi vòng tỷ lệ với $n$. Số liệu khớp với hai chế độ ở trên:
 \begin{itemize}
   \item Trên C1, bán kính đã nhỏ hơn $\eta$ từ $n^* \approx \NstarCOne$; số láng giềng mỗi vòng tăng tuyến tính theo $\log n$ (Hình~\ref{fig:scaling}, phải) và thời gian mỗi vòng gần như không đổi (khoảng \UsMaxCOne{}\,$\mu$s ở $n = 2^{16}$), vì các cạnh ngắn dần nên mỗi phép kiểm tra cạnh tốn ít check hơn: tổng số check chỉ tăng với mũ \SlopeChecksCOne.
   \item Trên C3 với $d = 4$, $n^* \approx \NstarCFour$ vượt cả khoảng đo: bán kính bị chặn ở $\eta$ suốt thí nghiệm, số láng giềng mỗi vòng tăng theo $n$, và mũ thời gian là \SlopeCFour, lớn hơn rõ so với $d = 2, 3$.
@@ -78,15 +78,15 @@ Hình~\ref{fig:scaling} đo thời gian, số láng giềng và thời gian mỗ
 \end{itemize}
 Theo cProfile trên \ProfileN{} mẫu, kiểm tra va chạm chiếm \ShareCollisionCOne{} thời gian trên C1 (\ShareCollisionCFour{} trên C3 $d = 4$), truy vấn kd-tree \ShareNeighboursCOne{} (\ShareNeighboursCFour), cập nhật cây \ShareTreeCOne{} (\ShareTreeCFour); phần còn lại là vòng lặp Python của planner. Khác với FCITLite (Mục~\ref{sec:extensions}), ở RRT\textsuperscript{*} truy vấn láng giềng tốn gần ngang kiểm tra va chạm.
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=\linewidth]{../reports/scaling/figures/fig4_scaling.pdf}
+  \includegraphics[width=\linewidth]{figures/fig4_scaling.pdf}
   \caption{RRT\textsuperscript{*} theo số mẫu $n$ (log--log): thời gian tích lũy (trái, kèm đường $\propto n$ và $\propto n\log n$), thời gian mỗi vòng (giữa) và số láng giềng mỗi vòng theo $\log n$ (phải). Trung vị của các seed.}
   \label{fig:scaling}
 \end{figure}
 
 \paragraph{Ablation A2: bán kính nối.}
-Hình~\ref{fig:a2} thay đổi một lựa chọn thiết kế mỗi lần quanh mặc định ($\gamma = 1{,}1\gamma^*$, $e = 1/d$, theo bán kính, có nối lại), với $\gamma^*$ tính từ $\mu(X_{\mathrm{free}})$ ước lượng Monte Carlo và $\eta = 0{,}2\lVert hi - lo\rVert$ để giới hạn $\eta$ ít khi chặn bán kính (30 lần chạy cặp, 5\,000 mẫu, \texttt{reports/ablation\_gamma/}). Kết quả khớp với dự đoán của Định lý~38:
+Hình~\ref{fig:a2} thay đổi một lựa chọn thiết kế mỗi lần quanh mặc định ($\gamma = 1{,}1\gamma^*$, $e = 1/d$, theo bán kính, có nối lại), với $\gamma^*$ tính từ $\mu(X_{\mathrm{free}})$ ước lượng Monte Carlo và $\eta = 0{,}2\lVert hi - lo\rVert$ để giới hạn $\eta$ ít khi chặn bán kính (30 lần chạy cặp, 5\,000 mẫu, \path{reports/ablation_gamma/}). Kết quả khớp với dự đoán của Định lý~38:
 \begin{itemize}
   \item \textbf{Dưới ngưỡng.} Với $\gamma = 0{,}25\gamma^*$, quả cầu gần như rỗng (\GNearQuarterCThree{} láng giềng mỗi vòng trên C3) và cost sau 5\,000 mẫu bằng của RRT (\GRatioQuarterCThree{} so với \GRatioRRTCThree{} lần $c_{\min}$ trên C3; \GRatioQuarterCTwo{} so với \GRatioRRTCTwo{} lần $c^*$ trên C2). Với $\gamma = 0{,}5\gamma^*$ cost vẫn xa mặc định (\GRatioHalfCThree{} trên C3, $p$ Holm \GPHalfCThree).
   \item \textbf{Trên ngưỡng.} Từ $\gamma^*$ trở lên, mỗi mẫu cải thiện cost nhiều hơn khi $\gamma$ lớn hơn (C3: \GRatioOneCThree{}, \GRatioDefCThree{}, \GRatioTwoCThree{}, \GRatioFourCThree{} với $\gamma/\gamma^* = 1;\ 1{,}1;\ 2;\ 4$), nhưng số check tăng theo (\GChecksDefCThree{} ở mặc định, \GChecksFourCThree{} ở $4\gamma^*$) và thời gian cũng vậy. Trên C2 các cấu hình bán kính lớn cho cùng cost: khi quả cầu đã chứa cha tối ưu của mọi đỉnh, thêm láng giềng không đổi lựa chọn.
@@ -95,9 +95,9 @@ Hình~\ref{fig:a2} thay đổi một lựa chọn thiết kế mỗi lần quanh
 \end{itemize}
 Như vậy lựa chọn $\gamma$ là một đánh đổi giữa chất lượng mỗi mẫu và chi phí mỗi mẫu; ngưỡng $\gamma^*$ đánh dấu chỗ thuật toán bắt đầu hành xử như RRT\textsuperscript{*} thay vì RRT.
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=\linewidth]{../reports/ablation_gamma/figures/figA2_gamma.pdf}
+  \includegraphics[width=\linewidth]{figures/figA2_gamma.pdf}
   \caption{Ablation A2: trung vị cost/ref theo số mẫu cho các giá trị của $\gamma/\gamma^*$, số mũ $e$ của bán kính, chế độ $k$ láng giềng và RRT (không nối lại).}
   \label{fig:a2}
 \end{figure}

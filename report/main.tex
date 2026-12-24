@@ -83,7 +83,7 @@
 \titleformat{\subsection}{\normalfont\fontsize{14pt}{17pt}\selectfont\bfseries}{\thesubsection}{1em}{}
 \titleformat{\subsubsection}{\normalfont\fontsize{13pt}{16pt}\selectfont\bfseries}{\thesubsubsection}{1em}{}
 \renewcommand{\cfttoctitlefont}{\hfill\fontsize{18pt}{25pt}\selectfont\bfseries\MakeUppercase}
-\renewcommand{\cftaftertoctitle}{\hfill}
+\renewcommand{\cftaftertoctitle}{\hfill\null}   % \null giữ \hfill cuối dòng: tiêu đề căn giữa
 \setlength{\cftbeforetoctitleskip}{0pt}
 \setlength{\cftaftertoctitleskip}{15pt}
 
@@ -96,11 +96,20 @@
   \put(2.5cm,0){%
     \parbox[b][\paperheight]{\paperwidth}{%
       \vfill
-      \includegraphics[width=(\paperwidth-4cm), height=(\paperheight-3cm)]{Images/background.png}%
+      \includegraphics[width=\dimexpr\paperwidth-4cm\relax, height=\dimexpr\paperheight-3cm\relax]{Images/background.png}%
       \vfill}}}
 
 \captionsetup[figure]{labelfont={small,bf}, textfont={small,it}}
 \captionsetup[table]{labelfont={small,bf}, textfont={small,it}}
+
+% Hình lớn được đặt ở đầu trang hoặc trang riêng thay vì dồn về cuối báo cáo
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+\setlength{\emergencystretch}{3em}       % tránh dòng tràn lề khi có đường dẫn dài
 
 % Số liệu trích trong văn bản: sinh bởi script từ reports/*/tables/*.csv
 \input{tables/exp_macros}
@@ -111,6 +120,7 @@
 \begin{document}
 
 % ---------------------------------------------------------------- trang bìa
+\pagenumbering{roman}
 \AddToShipoutPicture*{\BackgroundPic}
 \begin{titlepage}
 \fontsize{15pt}{15pt}\selectfont
@@ -120,11 +130,11 @@ TRƯỜNG ĐẠI HỌC BÁCH KHOA \\
 KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH
 \end{center}
 
-\vspace{1.5cm}
+\vfill
 \begin{center}
 \includegraphics[width=5cm]{Images/hcmut.png}
 \end{center}
-\vspace{1.5cm}
+\vfill
 
 \fontsize{15pt}{18pt}\selectfont
 \begin{center}
@@ -141,31 +151,34 @@ KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH
 \end{tabular}
 \end{center}
 
-\vspace{1cm}
+\vfill
 {\fontsize{13pt}{15pt}\selectfont
 \begin{tabular}{rrll}
-  \hspace{5cm} & \textbf{GVHD:} & \multicolumn{2}{l}{PGS. TS. Lê Hồng Trang} \\[0.2cm]
-  & \textbf{NHÓM:} & \multicolumn{2}{l}{NMMB} \\[0.2cm]
-  & \textbf{HVTH:} & Nguyễn Trọng Anh & -- 2670251 \\[0.2cm]
-  & & Trịnh Hoàng Anh & -- 2670250 \\[0.2cm]
-  & & Bùi Quốc Khang & -- 2670303 \\[0.2cm]
+  \hspace{5cm} & \textbf{GVHD:} & \multicolumn{2}{l}{PGS. TS. Lê Hồng Trang} \\
+  & \textbf{NHÓM:} & \multicolumn{2}{l}{NMMB} \\
+  & \textbf{HVTH:} & Nguyễn Trọng Anh & -- 2670251 \\
+  & & Trịnh Hoàng Anh & -- 2670250 \\
+  & & Bùi Quốc Khang & -- 2670303 \\
   & & Lã Thị Kiều Ngân & -- 2670333 \\
 \end{tabular}\par}
 
-\vspace{1.7cm}
+\vfill
 \begin{center}
 {\fontsize{13pt}{13pt}\selectfont TP. Hồ Chí Minh, tháng 12/2026}
 \end{center}
+\vspace*{1.5cm}   % dòng ngày cách khung viền dưới như mẫu của khoa
 \end{titlepage}
 
 % ---------------------------------------------------------------- mục lục
 \newpage
+\pagestyle{empty}
+\tocloftpagestyle{empty}
 \fontsize{13pt}{15pt}\selectfont
 \tableofcontents
-\thispagestyle{empty}
 
 % ---------------------------------------------------------------- nội dung
 \newpage
+\pagestyle{fancy}
 \setcounter{page}{1}
 \pagenumbering{arabic}
 

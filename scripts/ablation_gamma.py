@@ -30,6 +30,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.ticker import NullFormatter  # noqa: E402
 import numpy as np  # noqa: E402
 
 from _summary import Part, md_table  # noqa: E402
@@ -130,6 +131,10 @@ def plot(summary: list[dict], path) -> None:
                     color="black" if label == DEFAULT else cmap(i / len(CONFIGS)), label=label)
         ax.set(xscale="log", xlabel="samples", ylabel="median cost / " +
                ("c*" if name.startswith("C2") else "c_min"), title=name)
+        # Less than two decades on a log axis: matplotlib labels the minor ticks and the labels
+        # overlap; label only the checkpoints.
+        ax.set_xticks(CHECKPOINTS, [str(n) for n in CHECKPOINTS])
+        ax.xaxis.set_minor_formatter(NullFormatter())
         ax.grid(True, alpha=0.3, which="both")
     axes[-1].legend(fontsize=6, ncol=2)
     fig.text(0.5, 0.005, "RRT*, 30 paired runs per configuration; γ* from the estimated free volume",
