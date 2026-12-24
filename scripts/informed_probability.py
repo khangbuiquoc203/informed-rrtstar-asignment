@@ -30,6 +30,7 @@ cell passes and every draw count is within DRAW_TOLERANCE of its prediction.
 
     python scripts/informed_probability.py            # full run, N = 10^6 per cell
     python scripts/informed_probability.py --quick    # N = 2*10^4, writes to a temporary folder
+    python scripts/informed_probability.py --plot     # only redraws the figure from the CSV
 """
 
 from __future__ import annotations
@@ -41,15 +42,13 @@ import sys
 import tempfile
 from pathlib import Path
 
-import matplotlib
+import numpy as np
+from scipy import stats
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-from scipy import stats  # noqa: E402
-
-from sbp.config import SEED, part_dirs  # noqa: E402
-from sbp.sampling.informed import InformedSampler, in_informed_set  # noqa: E402
+from sbp.analysis import figstyle as F
+from sbp.analysis.tables import read_csv
+from sbp.config import SEED, part_dirs
+from sbp.sampling.informed import InformedSampler, in_informed_set
 
 PART = "informed_probability"
 SETTINGS = ("S1", "S2", "S3")
@@ -74,9 +73,8 @@ PROB_COLUMNS = ["setting", "d", "ratio", "n", "hits", "p_eq3", "p_mc", "ci_lo", 
 DRAW_COLUMNS = ["d", "ratio", "mode", "k", "draws_measured", "vol_ratio_E_X", "p_in_E",
                 "draws_predicted", "rel_dev"]
 
-COLOR = "#1f3b73"              # Informed RRT* colour of the report
-MARKERS = {1.05: "o", 1.2: "s", 1.5: "^"}
-LINESTYLES = {1.05: "-", 1.2: "--", 1.5: ":"}
+# c/c_min -> (colour, line style, marker): darker = larger
+STYLE = {1.05: (F.BLUES[0], ":", "o"), 1.2: (F.BLUES[2], "--", "s"), 1.5: (F.BLUES[5], "-", "^")}
 
 
 def zeta(d: int) -> float:
@@ -207,48 +205,52 @@ def write_csv(path: Path, columns: list[str], rows: list[dict]) -> None:
             w.writerow([_fmt(r[c]) for c in columns])
 
 
-def plot(rows: list[dict], n: int, figures: Path) -> None:
-    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(10.5, 4.2))
+def plot(rows: list[dict], figures: Path) -> None:
+    """Lines: Eq. 3; markers: Monte Carlo with its 95 % interval, open when a cell expects fewer
+    than LOW_HITS hits; grey band: the bound exceeds 1 and says nothing."""
+    fig, axes = F.figure(1, 2, height=2.9)
+    ax_a, ax_b = axes[0]
     for ax, setting in ((ax_a, "S2"), (ax_b, "S3")):
         for r in RATIOS:
             sub = sorted((x for x in rows if x["setting"] == setting and x["ratio"] == r),
                          key=lambda x: x["d"])
             d = np.array([x["d"] for x in sub])
-            ax.plot(d, [x["p_eq3"] for x in sub], LINESTYLES[r], color=COLOR, lw=1.2,
-                    label=f"Eq. 3, c/c_min = {r}")
+            col, ls, marker = STYLE[r]
+            ax.plot(d, [x["p_eq3"] for x in sub], ls, color=col, marker=marker, markevery=[],
+                    label=r"$c/c_{\min} = " + F.vn(r).replace(",", "{,}") + "$")
             p = np.array([x["p_mc"] for x in sub])
             err = np.array([[x["p_mc"] - x["ci_lo"] for x in sub], [x["ci_hi"] - x["p_mc"] for x in sub]])
             low = np.array([x["expected_hits"] < LOW_HITS for x in sub])
-            for mask, face in ((~low, COLOR), (low, "none")):
+            for mask, face in ((~low, col), (low, "white")):
                 if mask.any():
-                    ax.errorbar(d[mask], p[mask], yerr=err[:, mask], fmt=MARKERS[r], ms=5, color=COLOR,
-                                mfc=face, capsize=2, lw=0.8)
+                    ax.errorbar(d[mask], p[mask], yerr=err[:, mask], fmt=marker, ms=4, color=col,
+                                mfc=face, capsize=2, elinewidth=0.8)
         ax.set_yscale("log")
-        ax.set_xlabel("d")
+        ax.set_xlabel("số chiều $d$")
         ax.set_xticks(list(DIMS))
-        ax.grid(True, which="both", alpha=0.25)
-    ax_a.set_ylabel("P(uniform sample in E(c))")
-    ax_a.set_title("(a) S2: E(c) inside X, Eq. 3 exact", fontsize=10)
-    ax_b.set_title("(b) S3: X = [0,100]^d, Eq. 3 is a bound", fontsize=10)
+    ax_a.set_ylabel(r"xác suất mẫu đều rơi vào $E(c)$")
+    ax_a.set_title(r"(a) $E(c) \subset \mathcal{X}$: công thức là đẳng thức")
+    ax_b.set_title(r"(b) $E(c)$ tràn khỏi $\mathcal{X}$: chỉ là cận trên")
     top = max(x["p_eq3"] for x in rows if x["setting"] == "S3") * 1.5
-    ax_b.axhspan(1.0, top, color="0.85", zorder=0)
+    ax_b.axhspan(1.0, top, color="#ececec", zorder=0, lw=0)
     ax_b.set_ylim(top=top)
-    ax_b.text(2.1, 1.3, "bound > 1", fontsize=8, color="0.35")
-    ax_a.legend(fontsize=7, loc="lower left")
-    fig.text(0.5, 0.005, f"Markers: Monte Carlo with 95% Clopper-Pearson interval, n = {n} per cell, "
-             f"seed {SEED}; open markers: fewer than {LOW_HITS} expected hits.",
-             ha="center", fontsize=7.5)
-    fig.tight_layout(rect=(0, 0.04, 1, 1))
-    fig.savefig(figures / "fig5_informed_probability.pdf", metadata={"CreationDate": None})
-    fig.savefig(figures / "fig5_informed_probability.png", dpi=110, metadata={"Software": None})
-    plt.close(fig)
+    ax_b.text(2.1, top / 1.6, "cận lớn hơn 1: không có thông tin", fontsize=7, color=F.MUTED, va="top")
+    F.legend_above(fig, ax_a, ncol=3)
+    F.save(fig, figures / "fig5_informed_probability.pdf")
+    F.save(fig, figures / "fig5_informed_probability.png")
+    F.close(fig)
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--quick", action="store_true", help=f"n = {QUICK_N}, write to a temporary folder")
     ap.add_argument("--n", type=int, default=None, help="samples per cell")
+    ap.add_argument("--plot", action="store_true", help="only redraw the figure from the CSV")
     args = ap.parse_args(argv)
+    if args.plot:
+        tables, figures = part_dirs(PART)
+        plot(read_csv(tables / "informed_probability.csv"), figures)
+        return 0
     n = args.n or (QUICK_N if args.quick else N)
     if args.quick or args.n:
         out = Path(tempfile.mkdtemp(prefix="informed_probability_"))
@@ -260,7 +262,7 @@ def main(argv: list[str] | None = None) -> int:
     draws = [draws_row(d, r, m) for d in DRAW_DIMS for r in DRAW_RATIOS for m in DRAW_MODES]
     write_csv(tables / "informed_probability.csv", PROB_COLUMNS, rows)
     write_csv(tables / "sampler_draws.csv", DRAW_COLUMNS, draws)
-    plot(rows, n, figures)
+    plot(rows, figures)
 
     bad = [r for r in rows if not r["passed"]]
     off = [r for r in draws if abs(r["rel_dev"]) > DRAW_TOLERANCE]

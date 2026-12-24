@@ -3,11 +3,11 @@
 #
 #   bash scripts/run_all.sh              # everything (a few hours on 2 cores; see each step)
 #   WORKERS=8 bash scripts/run_all.sh    # parallel runs for the experiment steps
-#   QUICK=1 bash scripts/run_all.sh      # only the summaries, from the committed CSVs
+#   QUICK=1 bash scripts/run_all.sh      # only summaries, LaTeX tables and figures, from the CSVs
 #
 # Every step writes reports/<part>/{tables,figures} and rebuilds reports/<part>/summary.md;
-# the LaTeX tables of Section 5 go to report/tables/. Raw run logs (reports/*/raw/*.jsonl) are
-# not committed. Steps that need OMPL (Linux/WSL) are skipped when it is not installed.
+# the LaTeX tables and macros go to report/tables/, and the figures the report uses are copied
+# to report/figures/. Raw run logs (reports/*/raw/*.jsonl) are not committed. Steps that need OMPL (Linux/WSL) are skipped when it is not installed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PYTHONPATH="${PYTHONPATH:-}:src"
@@ -20,7 +20,6 @@ if [[ "${QUICK:-0}" != "1" ]]; then
   python scripts/check_core_env.py
   python scripts/certify_c3.py
   python scripts/check_envs_m2.py
-  python scripts/plot_envs.py
   python scripts/ablation_nn.py
   python scripts/ablation_nn.py --depth
   if [[ "$HAVE_OMPL" == "1" ]]; then python scripts/check_ompl.py; fi
@@ -46,7 +45,14 @@ if [[ "${QUICK:-0}" != "1" ]]; then
   python scripts/ablation_delta.py --workers "$WORKERS"
 fi
 
-step "summaries"
+step "figures, from the CSVs (the summaries below draw the others)"
+python scripts/plot_envs.py
+python scripts/ablation_nn.py --plot
+python scripts/ablation_sampling.py --plot
+python scripts/informed_probability.py --plot
+python scripts/fcit_lite_study.py --plot
+
+step "summaries and LaTeX tables"
 python scripts/build_core_env_summary.py
 python scripts/build_envs_summary.py
 python scripts/build_kdtree_summary.py

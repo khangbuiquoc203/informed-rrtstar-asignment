@@ -26,14 +26,11 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-import matplotlib
+import numpy as np
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-
-from _summary import Part, md_table  # noqa: E402
-from sbp.analysis import tables as T  # noqa: E402
+from _summary import Part, md_table
+from sbp.analysis import figstyle as F
+from sbp.analysis import tables as T
 from sbp.bench.runner import machine_info, run_seed  # noqa: E402
 from sbp.config import LATEX_DIR, part_dirs  # noqa: E402
 from sbp.env.collision import CollisionChecker  # noqa: E402
@@ -50,6 +47,7 @@ CONFIGS = {
 RUNS = 5
 MAX_EXP = 16
 PROFILE_N = 2 ** 14
+NEAR_AVG_N = 2 ** 13          # mean |X_near| per iteration quoted for this tree size
 COMPONENTS = {"collision": "env/collision.py", "neighbours": "ds/kdtree.py",
               "tree": "planners/tree.py"}
 P = Part("scaling", "`scripts/scaling.py`")
@@ -139,35 +137,73 @@ def fit(rows: list[dict]) -> list[dict]:
 
 
 def plot(rows: list[dict], path) -> None:
-    fig, axes = plt.subplots(1, 3, figsize=(12.5, 3.4))
-    for label in CONFIGS:
+    """Colour and marker: instance; line style: kd-tree (solid) or brute force (dashed)."""
+    fig, axes = F.figure(1, 3, height=2.55)
+    axes = axes[0]
+    for label, (name, _, _, nn) in CONFIGS.items():
         sel = [r for r in rows if r["config"] == label]
         ns = np.array(sorted({r["n"] for r in sel}))
         tm = np.array([np.median([r["time_s"] for r in sel if r["n"] == n]) for n in ns])
         nb = np.array([np.median([r["near_total"] for r in sel if r["n"] == n]) for n in ns])
-        ls = "--" if "brute" in label else "-"
-        axes[0].plot(ns, tm, "o" + ls, ms=3, label=label)
+        col, marker = F.instance(name)
+        style = {"color": col, "marker": marker, "ms": 3, "ls": "-" if nn == "kdtree" else "--",
+                 "label": T.tex_instance(name).split(",")[0] + f", $d = {get_problem(name).dim}$, "
+                 + ("kd-tree" if nn == "kdtree" else "duyệt toàn bộ")}
+        axes[0].plot(ns, tm, **style)
         # time of the iterations between two marks, per iteration
-        dt = np.diff(np.concatenate([[0.0], tm])) / np.diff(np.concatenate([[0], ns]))
-        axes[1].plot(ns, 1e6 * dt, "o" + ls, ms=3, label=label)
-        dn = np.diff(np.concatenate([[0.0], nb])) / np.diff(np.concatenate([[0], ns]))
-        axes[2].plot(np.log(ns), dn, "o" + ls, ms=3, label=label)
+        dn = np.diff(np.concatenate([[0], ns]))
+        axes[1].plot(ns, 1e6 * np.diff(np.concatenate([[0.0], tm])) / dn, **style)
+        axes[2].plot(np.log(ns), np.diff(np.concatenate([[0.0], nb])) / dn, **style)
     n = np.array([2 ** 10, 2 ** MAX_EXP], dtype=float)
     t_ref = float(np.median([r["time_s"] for r in rows if r["config"] == "C1 d=2 kd-tree"
                              and r["n"] == 2 ** 10]))
-    axes[0].plot(n, t_ref * n / n[0], "k:", lw=0.8, label="∝ n")
-    axes[0].plot(n, t_ref * (n * np.log(n)) / (n[0] * np.log(n[0])), "k-.", lw=0.8, label="∝ n log n")
-    axes[0].set(xscale="log", yscale="log", xlabel="samples n", ylabel="elapsed time [s]")
-    axes[1].set(xscale="log", xlabel="samples n", ylabel="time per iteration [µs]")
-    axes[2].set(xlabel="log n", ylabel="|X_near| per iteration")
-    for ax in axes:
-        ax.grid(True, alpha=0.3, which="both")
-    axes[0].legend(fontsize=7)
-    fig.text(0.5, 0.005, "median of the runs; one run of 2^16 samples per seed, read at each 2^k",
-             ha="center", fontsize=7)
-    fig.tight_layout(rect=(0, 0.03, 1, 1))
-    fig.savefig(path, metadata={"CreationDate": None})
-    plt.close(fig)
+    axes[0].plot(n, t_ref * n / n[0], ":", color=F.MUTED, lw=1, label=r"$\propto n$")
+    axes[0].plot(n, t_ref * (n * np.log(n)) / (n[0] * np.log(n[0])), "-.", color=F.MUTED, lw=1,
+                 label=r"$\propto n\,\log n$")
+    axes[0].set(xscale="log", yscale="log", xlabel="số mẫu $n$", ylabel="thời gian [s]",
+                title="(a) thời gian tích lũy")
+    axes[1].set(xscale="log", xlabel="số mẫu $n$", ylabel="µs mỗi vòng lặp",
+                title="(b) thời gian mỗi vòng lặp")
+    axes[2].set(xlabel=r"$\log n$", ylabel=r"$|X_{\mathrm{near}}|$ mỗi vòng lặp",
+                title="(c) số đỉnh lân cận")
+    axes[1].set_ylim(bottom=0)
+    axes[2].set_ylim(bottom=0)
+    F.comma(axes[1], "y")
+    F.comma(axes[2])
+    F.legend_above(fig, axes[0], ncol=3)
+    F.save(fig, path)
+    F.close(fig)
+
+
+def write_tex(out: Path) -> None:
+    """scaling_macros.tex: numbers quoted in Sections 4 and 5."""
+    f, prof = T.read_csv(P.tables / "fit.csv"), T.read_csv(P.tables / "profile.csv")
+    runs = T.read_csv(P.tables / "scaling.csv")
+    info = T.read_csv(P.tables / "machine.csv")[0]
+    codes = {"C1 d=2 kd-tree": "COne", "C3 d=3 kd-tree": "CThree", "C3 d=4 kd-tree": "CFour",
+             "C1 d=2 brute force": "Brute"}
+    mac = {"ScalingRuns": str(f[0]["runs"]), "ProfileN": T.vn(prof[0]["n"]),
+           # machine of Fig. 2 and of the profile (times depend on it, counters do not)
+           "ScalingCPU": str(info["cpu"]).replace("_", r"\_"), "ScalingCores": str(info["cpu_count"]),
+           "ScalingPython": str(info["python"]), "ScalingWorkers": str(info["workers"]),
+           "NearAvgN": T.vn(NEAR_AVG_N)}
+    for r in f:
+        c = codes[r["config"]]
+        near = [q["near_total"] / q["n"] for q in runs if (q["config"], q["n"]) == (r["config"], NEAR_AVG_N)]
+        mac.update({f"Nstar{c}": T.vn(r["n_star"], ".0f"), f"Slope{c}": T.vn(r["slope_time_s"], ".2f"),
+                    f"SlopeChecks{c}": T.vn(r["slope_n_state_checks"], ".2f"),
+                    f"SlopeNear{c}": T.vn(r["slope_near_total"], ".2f"),
+                    f"SlopeSubtree{c}": T.vn(r["slope_subtree_updates"], ".2f"),
+                    f"NearMax{c}": T.vn(r["near_per_iter_at_max"], ".1f"),
+                    # mean over the first NEAR_AVG_N iterations (median of the seeds)
+                    f"NearAvg{c}": T.vn(float(np.median(near)), ".1f"),
+                    f"UsMax{c}": T.vn(r["time_per_sample_us_at_max"], ".0f")})
+    for r in prof:
+        c = codes[r["config"]]
+        for k in ("collision", "neighbours", "tree", "planner_rest"):
+            mac[f"Share{k.replace('_', '').capitalize()}{c}"] = T.vn(100 * r[f"share_{k}"], ".0f") + r"\%"
+    T.write_macros(out / "scaling_macros.tex", mac,
+                   "scripts/scaling.py from reports/scaling/tables/*.csv")
 
 
 def build_summary() -> None:
@@ -192,26 +228,7 @@ def build_summary() -> None:
                  "trên khoảng n này; mũ 2 ứng với chi phí mỗi vòng tỷ lệ với n (số láng giềng "
                  "tăng tuyến tính khi bán kính bị chặn ở η, hoặc truy vấn brute force O(n)).")
     regimes = "\n".join(lines)
-    codes = {"C1 d=2 kd-tree": "COne", "C3 d=3 kd-tree": "CThree", "C3 d=4 kd-tree": "CFour",
-             "C1 d=2 brute force": "Brute"}
-    mac = {"ScalingRuns": str(f[0]["runs"]), "ProfileN": str(prof[0]["n"]),
-           # machine of Fig. 2 and of the profile (times depend on it, counters do not)
-           "ScalingCPU": str(info["cpu"]).replace("_", r"\_"), "ScalingCores": str(info["cpu_count"]),
-           "ScalingPython": str(info["python"]), "ScalingWorkers": str(info["workers"])}
-    for r in f:
-        c = codes[r["config"]]
-        mac.update({f"Nstar{c}": T.num(r["n_star"], ".0f"), f"Slope{c}": T.vn(r["slope_time_s"], ".2f"),
-                    f"SlopeChecks{c}": T.vn(r["slope_n_state_checks"], ".2f"),
-                    f"SlopeNear{c}": T.vn(r["slope_near_total"], ".2f"),
-                    f"SlopeSubtree{c}": T.vn(r["slope_subtree_updates"], ".2f"),
-                    f"NearMax{c}": T.vn(r["near_per_iter_at_max"], ".1f"),
-                    f"UsMax{c}": T.num(r["time_per_sample_us_at_max"], ".0f")})
-    for r in prof:
-        c = codes[r["config"]]
-        for k in ("collision", "neighbours", "tree", "planner_rest"):
-            mac[f"Share{k.replace('_', '').capitalize()}{c}"] = T.vn(100 * r[f"share_{k}"], ".0f") + r"\%"
-    T.write_macros(LATEX_DIR / "tables" / "scaling_macros.tex", mac,
-                   "scripts/scaling.py from reports/scaling/tables/*.csv")
+    write_tex(LATEX_DIR / "tables")
     P.write([P.header("Độ phức tạp thực nghiệm của RRT\\* (log–log)", "scaling.py", "0, 3", "1–2"),
              f"""## 0. Cấu hình
 
@@ -239,14 +256,15 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--runs", type=int, default=RUNS)
     ap.add_argument("--max-exp", type=int, default=MAX_EXP)
-    ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--summary", action="store_true",
+                    help="only redraw the figure and rebuild summary.md from the CSVs")
     args = ap.parse_args()
     if not args.summary:
         jobs = [(c, k, args.max_exp) for c in CONFIGS for k in range(args.runs)]
         with ProcessPoolExecutor(args.workers) as ex:
             rows = [r for chunk in ex.map(one_run, jobs) for r in chunk]
             prof = list(ex.map(profile, [c for c in CONFIGS if "brute" not in c]))
-        tables, figures = part_dirs("scaling")
+        tables, _ = part_dirs("scaling")
         T.write_csv(tables / "scaling.csv", rows)
         T.write_csv(tables / "fit.csv", fit(rows))
         T.write_csv(tables / "profile.csv", prof)
@@ -254,7 +272,8 @@ def main() -> None:
         T.write_csv(tables / "machine.csv", [{"cpu": m["cpu"], "cpu_count": m["cpu_count"],
                                               "python": m["python"], "numpy": m["numpy"],
                                               "workers": args.workers}])
-        plot(rows, figures / "fig4_scaling.pdf")
+    tables, figures = part_dirs("scaling")
+    plot(T.read_csv(tables / "scaling.csv"), figures / "fig4_scaling.pdf")
     build_summary()
 
 

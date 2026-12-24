@@ -19,16 +19,13 @@ from __future__ import annotations
 import argparse
 import math
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
-import matplotlib
+import numpy as np
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter  # noqa: E402
-import numpy as np  # noqa: E402
-
-from _summary import Part, md_table  # noqa: E402
-from sbp.analysis import tables as T  # noqa: E402
+from _summary import Part, md_table
+from sbp.analysis import figstyle as F
+from sbp.analysis import tables as T
 from sbp.analysis.metrics import cost_at  # noqa: E402
 from sbp.analysis.optimal import reference_cost  # noqa: E402
 from sbp.analysis.stats import holm, mann_whitney, median_ci, median_iqr  # noqa: E402
@@ -118,33 +115,81 @@ def summarise(rows: list[dict]) -> tuple[list[dict], list[dict]]:
 
 
 def plot(summary: list[dict], path) -> None:
-    fig, axes = plt.subplots(1, 3, figsize=(12, 3.3))
+    fig, axes = F.figure(1, 3, height=2.35)
+    axes = axes[0]
     for name in INSTANCES:
         s = sorted((r for r in summary if r["instance"] == name), key=lambda r: r["delta"])
         d = [r["delta"] for r in s]
-        axes[0].plot(d, [r["checks_med"] for r in s], "o-", label=name)
-        axes[1].plot(d, [r[f"ratio_{CHECKPOINTS[-1]}_med"] for r in s], "o-", label=name)
-        axes[2].plot(d, [r["depth_max_over_delta"] for r in s], "o-", label=name)
-    axes[0].set(xscale="log", yscale="log", xlabel="delta", ylabel="median state checks (5000 samples)")
-    axes[1].set(xscale="log", xlabel="delta", ylabel="median cost / ref at 5000 samples")
-    axes[2].axhline(0.5, color="black", ls=":", lw=0.8)
-    axes[2].set(xscale="log", xlabel="delta", ylabel="max depth in a box / delta")
-    # Under two decades per log axis: matplotlib labels the minor ticks and the labels overlap.
-    # Label the x axes at the tested deltas, the y axis of panel 0 at 1, 2, 5 x 10^k.
+        col, marker = F.instance(name)
+        for ax, key in zip(axes, ("checks_med", f"ratio_{CHECKPOINTS[-1]}_med", "depth_max_over_delta")):
+            ax.plot(d, [r[key] for r in s], "-", marker=marker, color=col, label=F.title(name))
+    axes[2].axhline(0.5, color=F.MUTED, ls=":", lw=1.2, label=r"cận $\delta/2$")
+    axes[0].set(yscale="log", ylabel="số lần kiểm va chạm", title="(a) chi phí tính toán")
+    axes[1].set(ylabel=r"$c \,/\, c_{\mathrm{ref}}$", title=f"(b) chất lượng ở {CHECKPOINTS[-1]} mẫu")
+    axes[2].set(ylabel=r"độ sâu lớn nhất / $\delta$", title="(c) phần lấn vào vật cản")
+    axes[2].set_ylim(0, 0.55)
     deltas = sorted({d for ds, _, _ in INSTANCES.values() for d in ds})
     for ax in axes:
-        ax.set_xticks(deltas, [f"{d:g}" for d in deltas])
-        ax.xaxis.set_minor_formatter(NullFormatter())
-        ax.grid(True, alpha=0.3, which="both")
-    axes[0].yaxis.set_major_locator(LogLocator(subs=(1.0, 2.0, 5.0)))
-    axes[0].yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
-    axes[0].yaxis.set_minor_formatter(NullFormatter())
-    axes[0].legend(fontsize=7)
-    fig.text(0.5, 0.005, "RRT*, 30 paired runs per delta; dotted line: bound delta/2 of Prop. 8",
-             ha="center", fontsize=7)
-    fig.tight_layout(rect=(0, 0.03, 1, 1))
-    fig.savefig(path, metadata={"CreationDate": None})
-    plt.close(fig)
+        ax.set_xscale("log")
+        ax.set_xlabel(r"bước kiểm $\delta$")
+        F.fixed_ticks(ax.xaxis, deltas)
+        F.comma(ax, "y")
+    F.log_ticks(axes[0].yaxis)
+    F.legend_above(fig, axes[2], ncol=4)
+    F.save(fig, path)
+    F.close(fig)
+
+
+def by_instance(s: list[dict]) -> dict[str, list[dict]]:
+    """Rows of summary.csv of each instance, by increasing delta."""
+    return {name: sorted((r for r in s if r["instance"] == name), key=lambda r: r["delta"])
+            for name in INSTANCES}
+
+
+def check_slope(g: list[dict]) -> float:
+    """Least-squares log–log slope of the median number of state checks against delta."""
+    return float(np.polyfit(np.log([r["delta"] for r in g]), np.log([r["checks_med"] for r in g]), 1)[0])
+
+
+def worst_depth(s: list[dict]) -> float:
+    """Deepest point of any final path inside a box, divided by delta."""
+    return max(r["depth_max_over_delta"] for r in s if isinstance(r["depth_max_over_delta"], float)
+               and not math.isnan(r["depth_max_over_delta"]))
+
+
+def write_tex(out: Path) -> None:
+    """ablation_delta_macros.tex: numbers quoted in Section 5 (A4)."""
+    s, tests = T.read_csv(P.tables / "summary.csv"), T.read_csv(P.tables / "tests.csv")
+    last = f"ratio_{CHECKPOINTS[-1]}"
+    mac = {"DeltaDepthMax": T.vn(worst_depth(s), ".2f"), "DeltaRuns": str(s[0]["runs"])}
+    # largest multiple of the default delta whose final cost differs from the default on no instance
+    sig = [t["delta"] / t["reference_delta"] for t in tests if t["metric"] == last and t["p_holm"] < 0.05]
+    mac["DeltaFactorSame"] = T.vn(max(t["delta"] / t["reference_delta"] for t in tests
+                                      if t["delta"] / t["reference_delta"] < min(sig)), "g")
+    more, deeper = [], []                     # default delta against the largest: checks and depth
+    codes = {"C1_gap0.03_s100": "COne", "C2_w4_s100": "CTwo", "C3_d3_s100": "CThree"}
+    for name, g in by_instance(s).items():
+        c = codes[name]
+        d0 = next(r for r in g if r["default"])
+        more.append(d0["checks_med"] / g[-1]["checks_med"])
+        deeper.append(g[-1]["depth_max"] / d0["depth_max"])
+        mac.update({f"DeltaSlope{c}": T.vn(check_slope(g), ".2f"),
+                    f"DeltaChecksMin{c}": T.vn(g[0]["checks_med"], ".0f"),
+                    f"DeltaChecksDef{c}": T.vn(d0["checks_med"], ".0f"),
+                    f"DeltaChecksMax{c}": T.vn(g[-1]["checks_med"], ".0f"),
+                    f"DeltaRatioDef{c}": T.vn(d0[f"{last}_med"], ".4f"),
+                    f"DeltaRatioMax{c}": T.vn(g[-1][f"{last}_med"], ".4f"),
+                    f"DeltaMin{c}": T.vn(g[0]["delta"], "g"),
+                    f"DeltaMax{c}": T.vn(g[-1]["delta"], "g"),
+                    f"DeltaCutDef{c}": str(d0["exact_invalid"]),
+                    f"DeltaCutMax{c}": str(g[-1]["exact_invalid"])})
+        tmax = next(t for t in tests if t["instance"] == name and t["delta"] == g[-1]["delta"]
+                    and t["metric"] == last)
+        mac[f"DeltaPMax{c}"] = T.pval(tmax["p_holm"])
+    mac.update({"DeltaMoreMin": T.vn(min(more), ".1f"), "DeltaMoreMax": T.vn(max(more), ".1f"),
+                "DeltaDeeperMin": T.vn(min(deeper), ".0f"), "DeltaDeeperMax": T.vn(max(deeper), ".0f")})
+    T.write_macros(out / "ablation_delta_macros.tex", mac,
+                   "scripts/ablation_delta.py from reports/ablation_delta/tables/*.csv")
 
 
 def build_summary() -> None:
@@ -163,31 +208,9 @@ def build_summary() -> None:
     trows = [[t["instance"], T.num(t["delta"], "g"), T.num(t["reference_delta"], "g"), t["metric"],
               f"{t['A']:.2f}", T.num(t["p_holm"], ".2g")] for t in tests]
     ttable = md_table(["instance", "δ", "so với δ", "đại lượng", "A = P(δ < δ mặc định)", "p Holm"], trows)
-    worst = max(r["depth_max_over_delta"] for r in s if isinstance(r["depth_max_over_delta"], float)
-                and not math.isnan(r["depth_max_over_delta"]))
-    slopes, mac = [], {"DeltaDepthMax": T.vn(worst, ".2f"), "DeltaRuns": str(s[0]["runs"])}
-    codes = {"C1_gap0.03_s100": "COne", "C2_w4_s100": "CTwo", "C3_d3_s100": "CThree"}
-    for name in INSTANCES:
-        g = sorted((r for r in s if r["instance"] == name), key=lambda r: r["delta"])
-        x, y = np.log([r["delta"] for r in g]), np.log([r["checks_med"] for r in g])
-        slope = np.polyfit(x, y, 1)[0]
-        slopes.append(f"`{name}`: {slope:.2f}")
-        c = codes[name]
-        d0 = next(r for r in g if r["default"])
-        mac.update({f"DeltaSlope{c}": T.vn(slope, ".2f"),
-                    f"DeltaChecksMin{c}": T.num(g[0]["checks_med"], ".0f"),
-                    f"DeltaChecksDef{c}": T.num(d0["checks_med"], ".0f"),
-                    f"DeltaChecksMax{c}": T.num(g[-1]["checks_med"], ".0f"),
-                    f"DeltaRatioDef{c}": T.vn(d0[f"ratio_{CHECKPOINTS[-1]}_med"], ".4f"),
-                    f"DeltaRatioMax{c}": T.vn(g[-1][f"ratio_{CHECKPOINTS[-1]}_med"], ".4f"),
-                    f"DeltaMax{c}": T.vn(g[-1]["delta"], "g"),
-                    f"DeltaCutDef{c}": str(d0["exact_invalid"]),
-                    f"DeltaCutMax{c}": str(g[-1]["exact_invalid"])})
-        tmax = next(t for t in tests if t["instance"] == name and t["delta"] == g[-1]["delta"]
-                    and t["metric"] == f"ratio_{CHECKPOINTS[-1]}")
-        mac[f"DeltaPMax{c}"] = T.vn(tmax["p_holm"], ".2g")
-    T.write_macros(LATEX_DIR / "tables" / "ablation_delta_macros.tex", mac,
-                   "scripts/ablation_delta.py from reports/ablation_delta/tables/*.csv")
+    worst = worst_depth(s)
+    slopes = [f"`{name}`: {check_slope(g):.2f}" for name, g in by_instance(s).items()]
+    write_tex(LATEX_DIR / "tables")
     P.write([P.header("Ablation A4 — độ nhạy theo δ và ngân sách", "ablation_delta.py", "0, 3", "1–2"),
              f"""## 0. Cấu hình
 
@@ -211,18 +234,20 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--runs", type=int, default=RUNS)
-    ap.add_argument("--summary", action="store_true", help="only rebuild summary.md")
+    ap.add_argument("--summary", action="store_true", 
+                    help="only redraw the figure and rebuild summary.md from the CSVs")
     args = ap.parse_args()
     if not args.summary:
         jobs = [(n, d, k) for n, (ds, _, _) in INSTANCES.items() for d in ds for k in range(args.runs)]
         with ProcessPoolExecutor(args.workers) as ex:
             rows = list(ex.map(one_run, jobs, chunksize=4))
-        tables, figures = part_dirs("ablation_delta")
+        tables, _ = part_dirs("ablation_delta")
         summary, tests = summarise(rows)
         T.write_csv(tables / "runs.csv", rows)
         T.write_csv(tables / "summary.csv", summary)
         T.write_csv(tables / "tests.csv", tests)
-        plot(summary, figures / "figA4_delta.pdf")
+    tables, figures = part_dirs("ablation_delta")
+    plot(T.read_csv(tables / "summary.csv"), figures / "figA4_delta.pdf")
     build_summary()
 
 

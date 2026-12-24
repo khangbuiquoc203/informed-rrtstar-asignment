@@ -3,6 +3,7 @@
 Every number in the generated sections (0, 3) is read from a CSV written by
 scripts/ablation_nn.py (timing table, and --depth for the depth table) or from that script's
 configuration constants. Sections 1–2 are copied verbatim from reports/kdtree/theory.md.
+Also writes report/tables/kdtree_macros.tex, the numbers quoted in Section 4 of the report.
 
 Usage:
     python scripts/build_kdtree_summary.py
@@ -10,9 +11,12 @@ Usage:
 
 from __future__ import annotations
 
+from pathlib import Path
 
 import ablation_nn as A
 from _summary import Part, md_table
+from sbp.analysis import tables as T
+from sbp.config import LATEX_DIR
 
 P = Part("kdtree", "`scripts/ablation_nn.py` và `scripts/ablation_nn.py --depth`")
 
@@ -72,7 +76,8 @@ Nguồn: `tables/ablation_nn.csv` (dòng `kdtree`).
 - `KDTree` và `BruteForceNN` cho cùng số láng giềng trung bình ở mọi cấu hình: {"có" if same else "KHÔNG"}."""
 
 
-def crossover(timing: list[dict], d: str, op: str) -> str:
+def faster_from(timing: list[dict], d: str, op: str) -> tuple[list[int], dict[int, bool], int | None]:
+    """(measured n, n -> kd-tree faster, smallest n from which the kd-tree is always faster)."""
     ns = sorted({int(r["n"]) for r in timing if r["d"] == d})
     faster = {}
     for n in ns:
@@ -83,11 +88,34 @@ def crossover(timing: list[dict], d: str, op: str) -> str:
         if not faster[n]:
             break
         first = n
+    return ns, faster, first
+
+
+def crossover(timing: list[dict], d: str, op: str) -> str:
+    ns, faster, first = faster_from(timing, d, op)
     if first is None:
         return f"duyệt toàn bộ nhanh hơn ở n = {ns[-1]} (lớn nhất đo)"
     if first == ns[0]:
         return f"kd-tree nhanh hơn ở mọi n đo (từ {ns[0]})"
     return f"kd-tree nhanh hơn từ n = {first} trở lên (chậm hơn ở n = {max(n for n in ns if n < first and not faster[n])})"
+
+
+def write_tex(out: Path) -> None:
+    """kdtree_macros.tex from the committed CSVs."""
+    depth, timing = P.read("kdtree_depth.csv"), P.read("ablation_nn.csv")
+    m = {"KdLeaf": depth[0]["leaf_size"], "KdRepeats": str(A.REPEATS)}
+    n_max = max(int(r["n"]) for r in depth)
+    for d, tag in (("2", "Two"), ("4", "Four")):
+        for op, name in (("nearest_us", "Nearest"), ("radius_us", "Radius")):
+            m[f"Kd{name}From{tag}"] = T.vn(faster_from(timing, d, op)[2])
+        g = {r["order"]: r for r in depth if r["d"] == d and int(r["n"]) == n_max}
+        m[f"KdDepthSorted{tag}"], m[f"KdDepthRandom{tag}"] = g["sorted_x1"]["depth"], g["random"]["depth"]
+    excess = [int(r["depth"]) - float(r["log2_n_over_leaf"]) for r in depth if r["order"] == "random"]
+    m["KdExcessMin"], m["KdExcessMax"] = T.vn(min(excess), ".1f"), T.vn(max(excess), ".1f")
+    big = {r["structure"]: float(r["nearest_us"]) for r in timing if r["d"] == "2" and int(r["n"]) == max(A.NS)}
+    m["KdNearestUs"], m["BruteNearestUs"] = T.vn(big["kdtree"], ".0f"), T.vn(big["brute"], ".0f")
+    T.write_macros(out / "kdtree_macros.tex", m,
+                   "scripts/build_kdtree_summary.py from reports/kdtree/tables/*.csv")
 
 
 def timing_section(timing: list[dict]) -> str:
@@ -158,6 +186,7 @@ REFS = """## 6. Tài liệu tham khảo
 
 def main() -> None:
     depth, timing = P.read("kdtree_depth.csv"), P.read("ablation_nn.csv")
+    write_tex(LATEX_DIR / "tables")
     head = P.header("Láng giềng gần: kd-tree và duyệt toàn bộ", "build_kdtree_summary.py",
                     "0, 3", "1–2 (lý thuyết, chứng minh)")
     sec3 = "## 3. Kiểm chứng số\n\n" + "\n\n".join(

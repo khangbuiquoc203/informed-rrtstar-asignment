@@ -6,10 +6,12 @@ returns about log n points (fewer near the boundary). Times are the median of RE
 
 Writes reports/kdtree/tables/ablation_nn.csv and reports/kdtree/figures/ablation_nn.pdf.
 With --depth it writes only reports/kdtree/tables/kdtree_depth.csv: the tree depth after
-inserting n points in random order and sorted along x1 (no timing, deterministic).
+inserting n points in random order and sorted along x1 (no timing, deterministic). With --plot
+it only redraws the figure from the CSV.
 
     python scripts/ablation_nn.py            # timing table and figure
     python scripts/ablation_nn.py --depth    # depth table
+    python scripts/ablation_nn.py --plot     # figure from the committed table
 """
 
 from __future__ import annotations
@@ -19,14 +21,12 @@ import math
 import sys
 import time
 
-import matplotlib
+import numpy as np
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-
-from sbp.config import SEED, part_dirs  # noqa: E402
-from sbp.ds.kdtree import BruteForceNN, KDTree  # noqa: E402
+from sbp.analysis import figstyle as F
+from sbp.analysis.tables import read_csv
+from sbp.config import SEED, part_dirs
+from sbp.ds.kdtree import BruteForceNN, KDTree
 
 NS = (1_000, 2_000, 3_000, 5_000, 10_000, 30_000, 100_000)
 DIMS = (2, 4)
@@ -73,12 +73,12 @@ def main() -> None:
                              "mean_neighbours": f"{med['neigh']:.3f}"})
                 print(f"d={d} n={n:>6} {name:6s} nearest {med['nearest'] * 1e6:8.1f} us  "
                       f"radius {med['radius'] * 1e6:8.1f} us  insert {med['insert'] * 1e6:6.2f} us")
-    tables, figures = part_dirs("kdtree")
+    tables, _ = part_dirs("kdtree")
     with open(tables / "ablation_nn.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
-    plot(rows, figures / "ablation_nn.pdf")
+    redraw()
 
 
 def depth_table() -> None:
@@ -104,28 +104,39 @@ def depth_table() -> None:
 
 
 def plot(rows: list[dict], path) -> None:
-    fig, axes = plt.subplots(1, len(DIMS), figsize=(10, 4), sharey=True)
-    styles = {"kdtree": "-o", "brute": "--s"}
-    for ax, d in zip(axes, DIMS):
+    """Colour and marker: structure; line style: nearest (solid) or radius (dashed) query."""
+    fig, axes = F.figure(1, len(DIMS), height=2.75, sharey=True)
+    styles = {"kdtree": ("kd-tree", F.BLUE, "o"), "brute": ("duyệt toàn bộ", F.ORANGE, "s")}
+    for ax, d in zip(axes[0], DIMS):
         for name in STRUCTURES:
             sel = [r for r in rows if r["d"] == d and r["structure"] == name]
             n = np.array([r["n"] for r in sel], dtype=float)
-            ax.loglog(n, [float(r["nearest_us"]) for r in sel], styles[name], label=f"{name} nearest")
-            ax.loglog(n, [float(r["radius_us"]) for r in sel], styles[name], alpha=0.5,
-                      label=f"{name} radius")
+            text, col, marker = styles[name]
+            for key, ls, query in (("nearest_us", "-", "gần nhất"), ("radius_us", "--", "bán kính")):
+                ax.loglog(n, [r[key] for r in sel], ls, marker=marker, color=col,
+                          mfc=col if ls == "-" else "white", label=f"{text}, {query}")
         n = np.array(NS, dtype=float)
-        ref = [float(r["nearest_us"]) for r in rows if r["d"] == d and r["structure"] == "brute"][0]
-        ax.loglog(n, ref * n / n[0], ":", color="gray", label="∝ n")
-        ax.loglog(n, ref * np.log(n) / np.log(n[0]) / 4, "-.", color="gray", label="∝ log n")
-        ax.set_title(f"d = {d}")
-        ax.set_xlabel("n (points in the structure)")
-        ax.grid(True, which="both", alpha=0.3)
-    axes[0].set_ylabel("time per query (µs)")
-    axes[-1].legend(fontsize=7)
-    fig.tight_layout()
-    fig.savefig(path, metadata={"CreationDate": None})
-    plt.close(fig)
+        ref = [r["nearest_us"] for r in rows if r["d"] == d and r["structure"] == "brute"][0]
+        ax.loglog(n, ref * n / n[0], ":", color=F.MUTED, lw=1, label=r"$\propto n$")
+        ax.loglog(n, ref * np.log(n) / np.log(n[0]) / 4, "-.", color=F.MUTED, lw=1,
+                  label=r"$\propto \log n$")
+        ax.set_title(f"$d = {d}$")
+        ax.set_xlabel("số điểm $n$ trong cấu trúc")
+    axes[0, 0].set_ylabel("µs mỗi truy vấn")
+    F.legend_above(fig, axes[0, 0], ncol=3)
+    F.save(fig, path)
+    F.close(fig)
+
+
+def redraw() -> None:
+    tables, figures = part_dirs("kdtree")
+    plot(read_csv(tables / "ablation_nn.csv"), figures / "ablation_nn.pdf")
 
 
 if __name__ == "__main__":
-    depth_table() if "--depth" in sys.argv[1:] else main()
+    if "--depth" in sys.argv[1:]:
+        depth_table()
+    elif "--plot" in sys.argv[1:]:
+        redraw()
+    else:
+        main()

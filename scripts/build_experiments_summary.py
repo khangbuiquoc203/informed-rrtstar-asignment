@@ -4,8 +4,9 @@
     python scripts/build_experiments_summary.py --from-tables   # CSV -> figures, LaTeX, summary
 
 Stage 1 (needs reports/experiments/raw/{main,paper_repro}.jsonl from scripts/run_experiments.py)
-writes reports/experiments/tables/*.csv. Stage 2 reads only those CSVs and writes
-reports/experiments/figures/*.pdf, report/tables/tab2_main.tex, tab4_paper.tex and
+writes reports/experiments/tables/*.csv. Stage 2 reads only those CSVs: it recomputes the
+statistical tests from the per-run CSVs and writes reports/experiments/figures/*.pdf,
+report/tables/{tab2_main,tab3_quality,tab4_paper,exp_macros}.tex and
 reports/experiments/summary.md (sections 1-2 copied from reports/experiments/theory.md).
 The raw JSONL files are not committed; the CSVs are, so stage 2 runs on any clone.
 """
@@ -13,6 +14,7 @@ The raw JSONL files are not committed; the CSVs are, so stage 2 runs on any clon
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import math
 from pathlib import Path
@@ -23,10 +25,13 @@ from _summary import Part, md_table
 from sbp import config
 from sbp.analysis import plots
 from sbp.analysis import tables as T
+from sbp.analysis.stats import holm
 from sbp.bench.runner import load_runs
+from sbp.env.generators import get_problem
 
 P = Part("experiments", "`scripts/run_experiments.py configs/main.yaml` và "
          "`configs/paper_repro.yaml`, rồi stage 1 của `scripts/build_experiments_summary.py`")
+ENVS = Part("envs", "`scripts/certify_c3.py`")
 RAW = P.dir / "raw"
 TAB, FIG = P.dir / "tables", P.dir / "figures"
 TEX = config.LATEX_DIR / "tables"
@@ -63,11 +68,6 @@ def stage1() -> None:
     runs = T.run_rows(raw)
     T.write_csv(TAB / "main_runs.csv", runs)
     T.write_csv(TAB / "main_summary.csv", T.summary_rows(runs))
-    tests = []
-    for metric in ("ratio", "checks_first", "t_first"):
-        tests += T.compare_rows(runs, metric, "RRTstar", ["InformedRRTstar", "OMPL-RRTstar"])
-    tests += T.compare_rows(runs, "ratio", "OMPL-InformedRRTstar", ["InformedRRTstar"])
-    T.write_csv(TAB / "main_tests.csv", tests)
     T.write_csv(TAB / "main_curves_time.csv", T.curve_rows(raw, time_grid(raw), axis=0))
     T.write_csv(TAB / "main_curves_samples.csv", T.curve_rows(raw, SAMPLE_GRID, axis=1))
 
@@ -76,74 +76,98 @@ def stage1() -> None:
     T.write_csv(TAB / "paper_runs.csv", runs)
     cols = [f"{k}_target_{T._target_key(t)}" for t in TARGETS for k in ("t", "s")]
     T.write_csv(TAB / "paper_summary.csv", T.summary_rows(runs, extra=cols))
-    main = [r for r in runs if not r["label"].endswith("-tol")]
-    tests = T.compare_rows(main, "t_target_20", "RRTstar", ["InformedRRTstar"])
-    tests += T.compare_rows(main, "s_target_20", "RRTstar", ["InformedRRTstar"])
-    tol = [r for r in runs if r["label"].endswith("-tol")]
-    for t in TARGETS:
-        tests += T.compare_rows(tol, f"t_target_{T._target_key(t)}", "RRTstar-tol",
-                                ["InformedRRTstar-tol"])
-    T.write_csv(TAB / "paper_tests.csv", tests)
     print("  stage 1: wrote reports/experiments/tables/*.csv")
 
 
 # ---------------------------------------------------------------------------------------------
-# stage 2: CSV -> figures, LaTeX, summary.md
+# stage 2: CSV -> tests, figures, LaTeX, summary.md
 # ---------------------------------------------------------------------------------------------
+
+def main_tests(runs: list[dict]) -> list[dict]:
+    """Tests of the main experiment; one Holm family per (metric, reference). Every planner is
+    compared with the project's RRT*, and the project's Informed RRT* also with OMPL's
+    RRT-Connect (the baseline the topic asks for) and OMPL's Informed RRT*."""
+    out = []
+    for metric in ("ratio", "checks_first", "t_first"):
+        out += T.compare_rows(runs, metric, "RRTstar",
+                              ["InformedRRTstar", "OMPL-RRTConnect", "OMPL-RRTstar"])
+    for ref in ("OMPL-InformedRRTstar", "OMPL-RRTConnect"):
+        out += T.compare_rows(runs, "ratio", ref, ["InformedRRTstar"])
+    return out
+
+
+def paper_tests(runs: list[dict]) -> list[dict]:
+    """Informed RRT* against RRT* on time / samples to each target of the paper reproduction."""
+    main = [r for r in runs if not r["label"].endswith("-tol")]
+    out = []
+    for metric in ("t_target_20", "s_target_20"):
+        out += T.compare_rows(main, metric, "RRTstar", ["InformedRRTstar"])
+    tol = [r for r in runs if r["label"].endswith("-tol")]
+    for t in TARGETS:
+        out += T.compare_rows(tol, f"t_target_{T._target_key(t)}", "RRTstar-tol",
+                              ["InformedRRTstar-tol"])
+    return out
+
 
 def short(lab: str) -> str:
     return (lab.replace("OMPL-", "OMPL ").replace("InformedRRTstar", "Informed RRT*")
             .replace("RRTstar", "RRT*").replace("RRTConnect", "RRT-Connect").replace("-tol", ""))
 
 
+def tex_short(lab: str) -> str:
+    return short(lab).replace("*", r"\textsuperscript{*}")
+
+
+def cover_ratio(name: str) -> float:
+    """Smallest c / c_min for which the informed set E(c) contains the whole map X.
+
+    f(x) = |x - start| + |x - goal| is convex, so its maximum over the box X is attained at a
+    vertex, and E(c) = {f <= c} contains X exactly when c >= max f. From that cost on, informed
+    sampling is uniform sampling of X.
+    """
+    p = get_problem(name)
+    far = max(np.linalg.norm(np.array(v) - p.start) + np.linalg.norm(np.array(v) - p.goal)
+              for v in itertools.product(*zip(p.lo, p.hi)))
+    return float(far / np.linalg.norm(p.goal - p.start))
+
+
 def ref_name(row: dict) -> str:
     return "c*" if row["ref_kind"] == "cstar" else "c_min"
 
 
-def figures(info, summ, curves_t, curves_s, runs, psumm) -> None:
+def figures(summ, curves_t, curves_s, runs, psumm) -> None:
     insts = sorted({r["instance"] for r in summ}, key=lambda n: (n[:2], n))
-    ylab = {r["instance"]: f"cost / {ref_name(r)}" for r in summ}
-    host = f"{info[0]['cpu']}, {info[0]['workers']} parallel runs"
+    kind = {r["instance"]: r["ref_kind"] for r in summ}
     plots.cost_curves(curves_t, insts, MAIN_LABELS, FIG / "fig2_cost_time.pdf",
-                      xlabel="time [s]", ylabel=ylab,
-                      note=f"median and IQR of 50 runs; {host}; OMPL times include the Python "
-                           f"collision callbacks")
+                      xlabel="thời gian [s]", ref_kind=kind)
     plots.cost_curves(curves_s, insts, [x for x in MAIN_LABELS if x != "OMPL-RRTConnect"],
-                      FIG / "figA_cost_samples.pdf", xlabel="samples", ylabel=ylab,
-                      note="median and IQR of 50 runs")
+                      FIG / "figA_cost_samples.pdf", xlabel="số mẫu", ref_kind=kind)
     plots.success_curves(curves_t, insts, MAIN_LABELS, FIG / "fig3_success_time.pdf",
-                         xlabel="time [s]", note=f"50 runs per planner; {host}")
-    plots.boxplots(runs, insts, MAIN_LABELS, FIG / "figA_box_cost.pdf", ylabel=ylab,
-                   note="final cost after 10 000 samples (RRT-Connect: first solution)")
+                         xlabel="thời gian [s]")
+    plots.boxplots(runs, insts, MAIN_LABELS, FIG / "figA_box_cost.pdf", ref_kind=kind)
     width = {r["instance"]: float(r["instance"].split("_w")[1].split("_")[0])
              for r in psumm if r["instance"].startswith("C2")}
     gap = {r["instance"]: 100 * float(r["instance"].split("gap")[1].split("_")[0])
            for r in psumm if r["instance"].startswith("C1")}
-    for col, unit in (("t_target_20", "time [s]"), ("s_target_20", "samples")):
+    for col, unit in (("t_target_20", "thời gian [s]"), ("s_target_20", "số mẫu")):
         tag = "time" if col.startswith("t") else "samples"
         plots.target_curves(psumm, width, OURS, col, FIG / f"fig6_width_{tag}.pdf",
-                            xlabel="map width / start-goal distance (C2)",
-                            ylabel=f"{unit} to cost <= 1.02 c*",
-                            note="median and exact 95 % CI of 50 runs; arrow: CI open "
-                                 "(target not reached in enough runs within 15 000 samples)")
+                            xlabel=r"tỷ lệ độ rộng bản đồ $\rho$ (C2)",
+                            ylabel=unit + r" tới $c \leq 1{,}02\,c^*$")
         plots.target_curves(psumm, gap, OURS, col, FIG / f"fig7_gap_{tag}.pdf",
-                            xlabel="gap height [% of the wall] (C1)",
-                            ylabel=f"{unit} to cost <= 1.02 c*",
-                            note="median and exact 95 % CI of 50 runs")
-    tol = [r for r in psumm if r["label"].endswith("-tol")]
-    rows = []
-    for r in tol:
+                            xlabel="độ cao khe [% chiều cao tường] (C1)",
+                            ylabel=unit + r" tới $c \leq 1{,}02\,c^*$")
+    rows, x_of = [], {}
+    for r in (r for r in psumm if r["label"].endswith("-tol")):
         for t in TARGETS:
             k = T._target_key(t)
-            rows.append({"instance": f"{100 * (t - 1):.1f}", "label": r["label"],
+            x_of[k] = 100 * (t - 1)
+            rows.append({"instance": k, "label": r["label"].removesuffix("-tol"),
                          "t_med": r[f"t_target_{k}_med"], "t_ci_lo": r[f"t_target_{k}_ci_lo"],
                          "t_ci_hi": r[f"t_target_{k}_ci_hi"]})
-    x_of = {f"{100 * (t - 1):.1f}": 100 * (t - 1) for t in TARGETS}
-    plots.target_curves([{"instance": q["instance"], "label": q["label"].removesuffix("-tol"),
-                          "t_med": q["t_med"], "t_ci_lo": q["t_ci_lo"], "t_ci_hi": q["t_ci_hi"]}
-                         for q in rows], x_of, OURS, "t", FIG / "fig9_tolerance_time.pdf",
-                        xlabel="target: % above c* (C2_w2_s100)", ylabel="time to target [s]",
-                        note="median and exact 95 % CI of 50 runs")
+    plots.target_curves(rows, x_of, OURS, "t", FIG / "fig9_tolerance_time.pdf", width=0.6,
+                        xlabel=r"mục tiêu: % trên $c^*$ (C2, $\rho = 2$)",
+                        ylabel="thời gian tới mục tiêu [s]")
 
 
 def order(rows: list[dict], labels: list[str]) -> list[dict]:
@@ -152,47 +176,67 @@ def order(rows: list[dict], labels: list[str]) -> list[dict]:
     return sorted(rows, key=lambda r: (r["instance"], pos.get(r["label"], len(pos)), r["label"]))
 
 
-def tex_tables(summ, tests, psumm, ptests) -> None:
+def tex_tables(out: Path, summ, tests, psumm, ptests) -> None:
     pv = {(t["instance"], t["label"], t["metric"]): t for t in tests if t["reference"] == "RRTstar"}
+    main = [r for r in order(summ, MAIN_LABELS) if r["label"] in MAIN_LABELS]
+    # size of the Holm family behind the p column of each table (one metric, one reference)
+    n_main = sum(t["metric"] == "ratio" and t["reference"] == "RRTstar" for t in tests)
+    n_paper = sum(t["metric"] == "t_target_20" and t["reference"] == "RRTstar" for t in ptests)
     rows = []
-    for r in order(summ, MAIN_LABELS):
-        if r["label"] not in MAIN_LABELS:
-            continue
+    for r in main:
         t = pv.get((r["instance"], r["label"], "ratio"))
-        rows.append([r["instance"].replace("_s100", ""), short(r["label"]),
-                     f"{r['success']}/{r['runs']}", T.vn(r["t_first_med"], ".3f"),
+        rows.append([T.tex_instance(r["instance"]), tex_short(r["label"]),
+                     f"{r['success']}/{r['runs']}",
+                     f"{T.vn(r['t_first_med'], '.3f')} [{T.vn(r['t_first_q1'], '.3f')}; {T.vn(r['t_first_q3'], '.3f')}]",
                      T.vn(r["checks_first_med"], ".0f"),
                      f"{T.vn(r['ratio_med'], '.4f')} [{T.vn(r['ratio_ci_lo'], '.4f')}; {T.vn(r['ratio_ci_hi'], '.4f')}]",
-                     "" if t is None else T.vn(t["p_holm"], ".2g")])
-    T.latex_table(TEX / "tab2_main.tex",
-                  ["Instance", "Planner", "Thành công", "t đầu [s]", "check đầu",
-                   "cost / ref, trung vị [CI 95%]", "p vs RRT*"], rows, colspec="llrrrlr",
-                  caption="Thí nghiệm chính: 50 lần chạy cặp mỗi planner, 10\\,000 mẫu "
-                          "(RRT-Connect: tới lời giải đầu). t đầu, check đầu: trung vị của thời "
-                          "gian và số state check tới lời giải đầu. ref = $c^*$ trên C1, C2 và "
-                          "$c_{\\min}$ trên C3. p: Mann--Whitney hai phía của cost cuối so với "
-                          "RRT\\textsuperscript{*} của nhóm, hiệu chỉnh Holm.",
-                  label="tab:main", size="footnotesize",
-                  note="Nguồn: reports/experiments/tables/main\\_summary.csv, main\\_tests.csv; "
-                       "IQR, số mẫu, bộ nhớ: reports/experiments/summary.md.")
+                     "" if t is None else T.pval(t["p_holm"])])
+    T.latex_table(out / "tab2_main.tex",
+                  ["Instance", "Planner", "Thành công", "$t$ đầu [s]", "Check đầu",
+                   "Cost/ref", "$p$ Holm"], rows, colspec="lllrrrr",
+                  caption="Thí nghiệm chính: 50 lần chạy ghép cặp mỗi planner, 10\\,000 mẫu "
+                          "(RRT-Connect: tới lời giải đầu). $t$ đầu, check đầu: thời gian (trung vị "
+                          "[tứ phân vị]) và số state check (trung vị) tới lời giải đầu. Cost/ref: "
+                          "trung vị [khoảng tin cậy 95\\%] của chi phí cuối chia cho $c^*$ (C1, C2) "
+                          "hoặc $c_{\\min}$ (C3). $p$: Mann--Whitney hai phía của chi phí cuối so với "
+                          f"RRT\\textsuperscript{{*}} của nhóm, hiệu chỉnh Holm trên {n_main} so sánh của bảng.",
+                  label="tab:main", size="footnotesize", tabcolsep="4pt", group="rule",
+                  note="Nguồn: reports/experiments/tables/main\\_summary.csv, main\\_tests.csv.")
+    rows = [[T.tex_instance(r["instance"]), tex_short(r["label"]),
+             T.vn(r["n_state_checks_med"], ".0f"), T.vn(r["n_nodes_med"], ".0f"),
+             T.vn(r["time_total_med"], ".2f"), T.vn(r["peak_mem_mb_med"], ".1f"),
+             T.vn(r["clearance_med"], ".3f"), T.vn(r["smoothness_med"], ".1f")] for r in main]
+    T.latex_table(out / "tab3_quality.tex",
+                  ["Instance", "Planner", "Tổng check", "Số đỉnh", "Thời gian [s]", "Bộ nhớ [MB]",
+                   "Clearance", "Góc quay [rad]"], rows, colspec="llrrrrrr",
+                  caption="Thí nghiệm chính: chi phí tính toán của cả lần chạy và chất lượng hình "
+                          "học của đường đi cuối, trung vị của 50 lần chạy. Bộ nhớ: phần bộ nhớ "
+                          "thường trú đỉnh (peak RSS) tăng thêm trong lần chạy. Clearance: khoảng "
+                          "cách nhỏ nhất từ đường đi tới vật cản. Góc quay: tổng các góc đổi hướng "
+                          "dọc đường đi, dùng để đo độ trơn (0 với đường thẳng).",
+                  label="tab:quality", size="footnotesize", tabcolsep="5pt", group="rule",
+                  note="Nguồn: reports/experiments/tables/main\\_summary.csv.")
     pt = {(t["instance"], t["metric"]): t for t in ptests if t["reference"] == "RRTstar"}
     rows = []
     for r in order(psumm, OURS):
         if r["label"] not in OURS:
             continue
         t = pt.get((r["instance"], "t_target_20"))
-        rows.append([r["instance"].replace("_s100", ""), short(r["label"]),
+        rows.append([T.tex_instance(r["instance"]), tex_short(r["label"]),
                      f"{r['t_target_20_reached']}/{r['runs']}",
                      f"{T.vn(r['t_target_20_med'], '.3f')} [{T.vn(r['t_target_20_ci_lo'], '.3f')}; {T.vn(r['t_target_20_ci_hi'], '.3f')}]",
                      f"{T.vn(r['s_target_20_med'], '.0f')} [{T.vn(r['s_target_20_ci_lo'], '.0f')}; {T.vn(r['s_target_20_ci_hi'], '.0f')}]",
-                     "" if (t is None or r["label"] == "RRTstar") else T.vn(t["p_holm"], ".2g")])
-    T.latex_table(TEX / "tab4_paper.tex",
-                  ["Instance", "Planner", "Đạt", "thời gian tới 1,02 c* [s]",
-                   "số mẫu tới 1,02 c*", "p Holm"], rows, colspec="llrllr",
-                  caption="Tái hiện Informed RRT\\textsuperscript{*}: trung vị [CI 95\\%] của "
-                          "thời gian và số mẫu tới $c \\le 1{,}02\\,c^*$, 50 lần chạy, tối đa "
-                          "15\\,000 mẫu ($\\infty$: chưa đạt).",
-                  label="tab:paper", size="footnotesize",
+                     "" if (t is None or r["label"] == "RRTstar") else T.pval(t["p_holm"])])
+    T.latex_table(out / "tab4_paper.tex",
+                  ["Instance", "Planner", "Đạt", "Thời gian tới mục tiêu [s]",
+                   "Số mẫu tới mục tiêu", "$p$ Holm"],
+                  rows, colspec="lllrrr",
+                  caption="Tái hiện bài báo Informed RRT\\textsuperscript{*}: trung vị [khoảng tin cậy "
+                          "95\\%] của thời gian và số mẫu tới mục tiêu $c \\le 1{,}02\\,c^*$, 50 lần "
+                          "chạy ghép cặp, tối đa 15\\,000 mẫu. Đạt: số lần chạy tới được mục tiêu; "
+                          "$\\infty$: quá nửa số lần chạy chưa tới. $p$: Mann--Whitney hai phía của "
+                          f"thời gian, hiệu chỉnh Holm trên {n_paper} so sánh của bảng.",
+                  label="tab:paper", size="footnotesize", group="blank",
                   note="Nguồn: reports/experiments/tables/paper\\_summary.csv, paper\\_tests.csv.")
 
 
@@ -203,8 +247,17 @@ LAB_CODE = {"RRTstar": "Rs", "InformedRRTstar": "Inf", "OMPL-RRTstar": "ORs",
 WORDS = {1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six"}
 
 
-def macros(summ, tests, psumm, ptests, runs, pruns) -> None:
-    """report/tables/exp_macros.tex: every number quoted in the text of Section 5."""
+def overtake(curves, instance: str) -> float:
+    """First time of the grid from which Informed RRT*'s median cost stays below RRT*'s."""
+    med = {lab: {r["x"]: r["median"] for r in curves if (r["instance"], r["label"]) == (instance, lab)}
+           for lab in OURS}
+    xs = sorted(med["RRTstar"])
+    behind = [x for x in xs if not med["InformedRRTstar"][x] < med["RRTstar"][x]]
+    return min(x for x in xs if not behind or x > max(behind))
+
+
+def macros(out: Path, summ, tests, psumm, ptests, runs, pruns, curves) -> None:
+    """exp_macros.tex: every number quoted in the text of Section 5."""
     m: dict[str, str] = {}
     for r in summ:
         if r["instance"] not in INST_CODE or r["label"] not in LAB_CODE:
@@ -214,14 +267,17 @@ def macros(summ, tests, psumm, ptests, runs, pruns) -> None:
         m[f"ratioLo{k}"] = T.vn(r["ratio_ci_lo"], ".4f")
         m[f"ratioHi{k}"] = T.vn(r["ratio_ci_hi"], ".4f")
         m[f"tfirst{k}"] = T.vn(r["t_first_med"], ".3f")
-        m[f"cfirst{k}"] = T.num(r["checks_first_med"], ".0f")
+        m[f"cfirst{k}"] = T.vn(r["checks_first_med"], ".0f")
         m[f"succ{k}"] = f"{r['success']}/{r['runs']}"
         m[f"time{k}"] = T.vn(r["time_total_med"], ".2f")
+        m[f"checks{k}"] = T.vn(r["n_state_checks_med"], ".0f")
+        m[f"clear{k}"] = T.vn(r["clearance_med"], ".3f")
+        m[f"turn{k}"] = T.vn(r["smoothness_med"], ".1f")
     for t in tests:
         if t["instance"] in INST_CODE and t["label"] in LAB_CODE:
             ref = LAB_CODE.get(t["reference"], "X")
             key = {"ratio": "p", "checks_first": "pc", "t_first": "pt"}[t["metric"]]
-            m[f"{key}{LAB_CODE[t['label']]}vs{ref}{INST_CODE[t['instance']]}"] = T.vn(t["p_holm"], ".2g")
+            m[f"{key}{LAB_CODE[t['label']]}vs{ref}{INST_CODE[t['instance']]}"] = T.pval(t["p_holm"])
             m[f"A{key}{LAB_CODE[t['label']]}vs{ref}{INST_CODE[t['instance']]}"] = T.vn(t["A"], ".2f")
     for r in psumm:
         if r["label"] not in OURS:
@@ -231,21 +287,24 @@ def macros(summ, tests, psumm, ptests, runs, pruns) -> None:
                 else f"G{WORDS[round(100 * float(inst.split('gap')[1].split('_')[0]))]}")
         k = LAB_CODE[r["label"]] + code
         m[f"ptt{k}"] = T.vn(r["t_target_20_med"], ".3f")
-        m[f"pts{k}"] = T.num(r["s_target_20_med"], ".0f")
+        m[f"pts{k}"] = T.vn(r["s_target_20_med"], ".0f")
         m[f"preach{k}"] = f"{r['t_target_20_reached']}/{r['runs']}"
     for t in ptests:
         if t["metric"] == "t_target_20" and t["label"] == "InformedRRTstar":
             inst = t["instance"]
             code = (f"W{WORDS[int(float(inst.split('_w')[1].split('_')[0]))]}" if inst.startswith("C2")
                     else f"G{WORDS[round(100 * float(inst.split('gap')[1].split('_')[0]))]}")
-            m[f"ppt{code}"] = T.vn(t["p_holm"], ".2g")
+            m[f"ppt{code}"] = T.pval(t["p_holm"])
+    # the same tests with one Holm family for all comparisons of the main experiment
+    m["nTests"] = str(len(tests))
+    for t, pa in zip(tests, holm([t["p"] for t in tests])):
+        if t["metric"] == "ratio":
+            m[f"pAll{LAB_CODE[t['label']]}vs{LAB_CODE[t['reference']]}{INST_CODE[t['instance']]}"] = \
+                T.pval(pa)
     # largest Holm p of all time-to-target comparisons (gap, width and tolerance experiments)
     worst = max((t for t in ptests if t["metric"].startswith("t_target")), key=lambda t: t["p_holm"])
-    winst = worst["instance"]
-    m["pptMax"] = T.vn(worst["p_holm"], ".2g")
-    m["pptMaxWhere"] = (f"C2 tỷ lệ {int(float(winst.split('_w')[1].split('_')[0]))}"
-                        if winst.startswith("C2") else
-                        f"C1 khe {round(100 * float(winst.split('gap')[1].split('_')[0]))}\\%")
+    m["pptMax"] = T.pval(worst["p_holm"])
+    m["pptMaxWhere"] = T.tex_instance(worst["instance"])
     if worst["label"].endswith("-tol"):
         m["pptMaxWhere"] += (", mục tiêu $"
                              + T.vn(1 + int(worst["metric"].split("_")[-1]) / 1000, ".3g") + r"\,c^*$")
@@ -256,11 +315,61 @@ def macros(summ, tests, psumm, ptests, runs, pruns) -> None:
             whole, half = int(key) // 10, int(key) % 10 == 5          # "25" -> TwoHalf
             m[f"tol{code}{WORDS[whole]}{'Half' if half else ''}"] = \
                 T.vn(tol[lab][f"t_target_{key}_med"], ".3f")
+        m[f"tol{code}Factor"] = T.vn(tol[lab]["t_target_10_med"] / tol[lab]["t_target_30_med"], ".1f")
+    # median samples to the first solution (the same for both planners), then from there to the
+    # target: per gap height on C1, per width ratio on C2
+    def phases(name: str) -> tuple[float, dict[str, float]]:
+        rs = {lab: [r for r in pruns if (r["instance"], r["label"]) == (name, lab)] for lab in OURS}
+        first = {float(np.median([r["samples_first"] for r in v])) for v in rs.values()}
+        return first.pop(), {lab: float(np.median([r["s_target_20"] - r["samples_first"] for r in v]))
+                             for lab, v in rs.items()}
+
+    after: dict[str, list[float]] = {lab: [] for lab in OURS}
+    for g in (5, 4, 3, 2):
+        first, rest = phases(f"C1_gap0.0{g}_s100")
+        m[f"psFirstG{WORDS[g]}"] = T.vn(first, ".0f")
+        for lab in OURS:
+            after[lab].append(rest[lab])
+    for lab, v in after.items():
+        m[f"psAfterMin{LAB_CODE[lab]}"] = T.vn(min(v), ".0f")
+        m[f"psAfterMax{LAB_CODE[lab]}"] = T.vn(max(v), ".0f")
+    for w in range(1, 7):
+        first, rest = phases(f"C2_w{w}_s100")
+        m[f"psFirstW{WORDS[w]}"] = T.vn(first, ".0f")
+        for lab in OURS:
+            m[f"psAfter{LAB_CODE[lab]}W{WORDS[w]}"] = T.vn(rest[lab], ".0f")
+    # C3: how far the final costs are from c* for sure (c* <= length of the feasibility
+    # certificate, an exactly valid path) and when E(c) contains the whole map
+    cert = {r["problem"]: float(r["ratio"]) for r in ENVS.read("c3_certificates.csv")}
+    for name, code in (("C3_d3_s100", "CThree"), ("C3_d4_s100", "CFour")):
+        med = next(r["ratio_med"] for r in summ if (r["instance"], r["label"]) == (name, "RRTstar"))
+        m[f"cert{code}"] = T.vn(math.ceil(1000 * cert[name]) / 1000, ".3f")
+        if med > cert[name]:                 # otherwise the certificate proves no gap
+            m[f"gapMinRs{code}"] = T.vn(math.floor(100 * (med / cert[name] - 1)), ".0f") + r"\%"
+        cover = cover_ratio(name)
+        m[f"cover{code}"] = T.vn(math.ceil(1000 * cover) / 1000, ".3f")
+        final = [r["ratio"] for r in runs if (r["instance"], r["label"]) == (name, "InformedRRTstar")]
+        m[f"nCoverInf{code}"] = f"{sum(x >= cover for x in final)}/{len(final)}"
+    # Informed RRT* against RRT* on wall time for the same number of samples, paired runs
+    slower = []
+    for name, code in INST_CODE.items():
+        t = {lab: {r["run"]: r["time_total"] for r in runs if (r["instance"], r["label"]) == (name, lab)}
+             for lab in OURS}
+        rs, inf = t["RRTstar"], t["InformedRRTstar"]
+        slower.append(sum(inf[k] > rs[k] for k in rs))
+        m[f"slowInf{code}"] = T.vn(np.median(list(inf.values())) / np.median(list(rs.values())), ".1f")
+    m["nSlowInfMin"] = f"{min(slower)}/{len(rs)}"
+    m["crossInfCThree"] = T.vn(overtake(curves, "C3_d3_s100"), ".1f")
+    lo = {r["rate_lo"] for r in summ if r["success"] == r["runs"] == 50}
+    m["wilsonLo"] = T.vn(100 * lo.pop(), ".1f") + r"\%"
     info = T.read_csv(TAB / "run_info.csv")[0]
     m["MachineCPU"] = str(info["cpu"]).replace("_", r"\_")
     m["MachineCores"] = str(info["cpu_count"])
     m["MachinePython"] = str(info["python"])
-    m["MachineNumpy"] = str(info["numpy"])
+    m["MachineNumpy"], m["MachineScipy"] = str(info["numpy"]), str(info["scipy"])
+    m["MachineRAM"] = T.vn(info["mem_total_gb"], ".1f")
+    for r, name in zip(T.read_csv(TAB / "run_info.csv"), ("Main", "Paper")):
+        m[f"{name}Minutes"] = T.vn(r["wall_s"] / 60, ".0f")
     m["MachineOMPL"] = str(info["ompl"])
     m["MachineCommit"] = r"\texttt{" + str(info["commit"]) + "}" + (
         " (kèm thay đổi chưa commit)" if str(info["dirty"]) in ("True", "1") else "")
@@ -272,8 +381,17 @@ def macros(summ, tests, psumm, ptests, runs, pruns) -> None:
     m["nBelowCstar"] = str(sum(1 for r in allr if r["success"] and r["ref_kind"] == "cstar"
                                and r["ratio"] < 1))
     m["minRatio"] = T.vn(min(r["ratio"] for r in allr if r["success"] and r["ref_kind"] == "cstar"), ".5f")
-    T.write_macros(TEX / "exp_macros.tex", m, "scripts/build_experiments_summary.py from "
+    T.write_macros(out / "exp_macros.tex", m, "scripts/build_experiments_summary.py from "
                    "reports/experiments/tables/*.csv")
+
+
+def write_tex(out: Path) -> None:
+    """Tables 2-4 and exp_macros.tex from the committed CSVs."""
+    summ, tests, psumm, ptests, runs, pruns, curves = (T.read_csv(TAB / f"{n}.csv") for n in (
+        "main_summary", "main_tests", "paper_summary", "paper_tests", "main_runs", "paper_runs",
+        "main_curves_time"))
+    tex_tables(out, summ, tests, psumm, ptests)
+    macros(out, summ, tests, psumm, ptests, runs, pruns, curves)
 
 
 def md_main(summ, tests) -> str:
@@ -291,6 +409,11 @@ def md_main(summ, tests) -> str:
                       "check tới lời giải đầu", "mẫu tới lời giải đầu",
                       "cost/ref trung vị [CI 95%]", "ref", "check tổng", "thời gian [s]",
                       "bộ nhớ đỉnh [MB]", "lần chạy lỗi"], rows)
+    qrows = [[r["instance"], short(r["label"]), T.num(r["n_state_checks_med"], ".0f"),
+              T.num(r["n_nodes_med"], ".0f"), T.num(r["clearance_med"], ".4f"),
+              T.num(r["smoothness_med"], ".3f")] for r in order(summ, MAIN_LABELS)]
+    qtable = md_table(["instance", "planner", "check tổng", "số đỉnh", "clearance",
+                       "tổng góc quay [rad]"], qrows)
     trows = [[t["instance"], short(t["label"]), short(t["reference"]), t["metric"],
               T.num(t["median"], ".4g"), T.num(t["median_ref"], ".4g"), f"{t['A']:.2f}",
               T.num(t["p_holm"], ".2g")] for t in tests]
@@ -310,11 +433,19 @@ Nguồn: `tables/main_summary.csv`, `tables/main_tests.csv`; hình `figures/fig2
 
 {table}
 
-### 3.2 Kiểm định (Mann–Whitney hai phía, Holm trên toàn bảng)
+### 3.2 Chất lượng đường đi và số đỉnh (trung vị)
+
+Clearance là khoảng cách nhỏ nhất từ đường đi cuối tới một vật cản; tổng góc quay đo độ trơn (0 với đường thẳng).
+
+{qtable}
+
+### 3.3 Kiểm định (Mann–Whitney hai phía)
+
+Hiệu chỉnh Holm theo từng họ: mỗi cặp (đại lượng, planner đối chứng) là một họ, gồm mọi instance và planner của cặp đó.
 
 {ttable}
 
-### 3.3 Đọc kết quả (tính từ bảng trên)
+### 3.4 Đọc kết quả (tính từ bảng trên)
 
 - Cost cuối của Informed RRT\\* nhỏ hơn RRT\\* có ý nghĩa (p Holm < 0,05, A > 0,5) ở: {", ".join(sig) if sig else "không instance nào"}; lớn hơn có ý nghĩa ở: {", ".join(worse) if worse else "không instance nào"}.
 - RRT\\* của nhóm so với RRT\\* của OMPL (cùng 10 000 mẫu, cùng bộ kiểm tra va chạm): khác biệt cost cuối có ý nghĩa ở {", ".join(diff_impl) if diff_impl else "không instance nào"}. OMPL dùng goal bias 5 % mặc định nên thường có lời giải đầu sớm hơn; RRT\\* của nhóm lấy mẫu đều thuần túy như trong paper.
@@ -367,7 +498,7 @@ Nguồn: `tables/paper_summary.csv`, `tables/paper_tests.csv`; hình `figures/fi
 
 {ttable}
 
-### 4.3 Kiểm định Informed RRT\\* so với RRT\\* (Mann–Whitney hai phía, Holm trên toàn bảng; chưa đạt = ∞)
+### 4.3 Kiểm định Informed RRT\\* so với RRT\\* (Mann–Whitney hai phía, Holm theo từng đại lượng; chưa đạt = ∞)
 
 {ptable}
 
@@ -375,7 +506,7 @@ Nguồn: `tables/paper_summary.csv`, `tables/paper_tests.csv`; hình `figures/fi
 
 - Paper (Hình 8): thời gian của RRT\\* tăng theo độ rộng bản đồ, còn của Informed RRT\\* gần như không phụ thuộc độ rộng. Ở đây: {"; ".join(lines)}.
 - Paper (Hình 10) thay đổi tỷ lệ khe, với mục tiêu là một đường rẻ hơn đường vòng qua vật cản. Tường của C1 chắn kín bản đồ nên không có đường vòng; ở đây mục tiêu vẫn là 1,02·c\\*. Trên C1, từ khe {gaps[0]} tới khe {gaps[-1]}: {"; ".join(gap_lines)}.
-- Khác biệt với paper: mã Python (paper: C++), 50 thay vì 100 lần chạy, trần 15 000 mẫu, đo trên {info[1]['cpu']} với {info[1]['workers']} lần chạy song song; so sánh nên đọc theo xu hướng và theo số mẫu, không theo giá trị tuyệt đối của thời gian."""
+- Khác biệt với paper: 50 thay vì 100 lần chạy, trần 15 000 mẫu; bước lái η = 5 cố định, trong khi paper đặt bước lái bằng bán kính nối ở mỗi vòng, và với Informed RRT\\* tính bán kính cho bài toán con trong E(c); đo trên {info[1]['cpu']} với {info[1]['workers']} lần chạy song song; so sánh nên đọc theo xu hướng và theo số mẫu, không theo giá trị tuyệt đối của thời gian."""
 
 
 def md_validity(runs, pruns) -> str:
@@ -412,15 +543,15 @@ Nguồn: `tables/run_info.csv` (chép từ `raw/*.jsonl.meta.json` của runner)
 def stage2() -> None:
     info = T.read_csv(TAB / "run_info.csv")
     summ = T.read_csv(TAB / "main_summary.csv")
-    tests = T.read_csv(TAB / "main_tests.csv")
     runs = T.read_csv(TAB / "main_runs.csv")
     psumm = T.read_csv(TAB / "paper_summary.csv")
-    ptests = T.read_csv(TAB / "paper_tests.csv")
     pruns = T.read_csv(TAB / "paper_runs.csv")
-    figures(info, summ, T.read_csv(TAB / "main_curves_time.csv"),
+    T.write_csv(TAB / "main_tests.csv", main_tests(runs))
+    T.write_csv(TAB / "paper_tests.csv", paper_tests(pruns))
+    tests, ptests = T.read_csv(TAB / "main_tests.csv"), T.read_csv(TAB / "paper_tests.csv")
+    figures(summ, T.read_csv(TAB / "main_curves_time.csv"),
             T.read_csv(TAB / "main_curves_samples.csv"), runs, psumm)
-    tex_tables(summ, tests, psumm, ptests)
-    macros(summ, tests, psumm, ptests, runs, pruns)
+    write_tex(TEX)
     P.write([P.header("Thực nghiệm chính và tái hiện paper", "build_experiments_summary.py",
                       "0, 3–5", "1–2"),
              section0(info), P.theory(), md_main(summ, tests), md_paper(psumm, ptests, info),

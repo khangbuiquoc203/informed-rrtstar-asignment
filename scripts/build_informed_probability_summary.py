@@ -2,7 +2,8 @@
 
 Every number in the generated sections (0, 3) is read from a CSV written by
 scripts/informed_probability.py or from that script's configuration constants. Sections 1–2
-are copied verbatim from reports/informed_probability/theory.md.
+are copied verbatim from reports/informed_probability/theory.md. Also writes
+report/tables/prob_macros.tex, the numbers quoted in Section 4 of the report.
 
 Usage:
     python scripts/build_informed_probability_summary.py
@@ -11,10 +12,13 @@ Usage:
 from __future__ import annotations
 
 import math
+from pathlib import Path
 
 from scipy import stats
 
 import informed_probability as IP
+from sbp.analysis import tables as T
+from sbp.config import LATEX_DIR
 from sbp.sampling.informed import COST_RTOL_BELOW, RTOL
 from _summary import Part, md_table
 
@@ -245,8 +249,21 @@ REFS = """## 6. Tài liệu tham khảo
 - OMPL, `ompl::base::PathLengthDirectInfSampler` (quy tắc chọn giữa lấy mẫu trong ellipsoid và trong bản đồ)."""
 
 
+def write_tex(out: Path) -> None:
+    """prob_macros.tex: numbers quoted in Section 4 (check of Proposition 4.6)."""
+    rows = P.read("informed_probability.csv")
+    exact = _cells(rows, "S1") + _cells(rows, "S2")            # E(c) inside X: equality holds
+    low = min(exact, key=lambda r: int(r["hits"]))
+    m = {"ProbN": T.vn(float(rows[0]["n"]), ".0e"), "ProbCells": str(len(exact)),
+         "ProbPassed": str(sum(r["passed"] == "True" for r in exact)), "ProbMinHits": low["hits"],
+         "ProbMinHitsDim": low["d"], "ProbMinHitsRatio": T.vn(float(low["ratio"]), "g")}
+    T.write_macros(out / "prob_macros.tex", m, "scripts/build_informed_probability_summary.py from "
+                   "reports/informed_probability/tables/informed_probability.csv")
+
+
 def main() -> None:
     rows, draws = P.read("informed_probability.csv"), P.read("sampler_draws.csv")
+    write_tex(LATEX_DIR / "tables")
     head = P.header("Xác suất rơi vào tập informed theo số chiều", "build_informed_probability_summary.py",
                     "0, 3", "1–2 (lý thuyết, chứng minh)")
     sec3 = "## 3. Kiểm chứng số\n\n" + "\n\n".join(

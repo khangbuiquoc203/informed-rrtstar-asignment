@@ -3,6 +3,7 @@
 import math
 
 import numpy as np
+import pytest
 
 from sbp.analysis import plots
 from sbp.analysis import tables as T
@@ -70,15 +71,55 @@ def test_curves_and_files(tmp_path):
     assert T.num(math.inf) == "∞" and T.num(1.23456, ".3f") == "1.235" and T.num(7) == "7"
 
 
+def test_latex_table_groups_rows_by_the_first_cell(tmp_path):
+    rows = [["A", "1"], ["A", "2"], ["B", "3"]]
+    body = {}
+    for group in ("", "blank", "rule"):
+        T.latex_table(tmp_path / "t.tex", ["x", "y"], rows, caption="c", label="tab:c", group=group)
+        text = (tmp_path / "t.tex").read_text(encoding="utf-8")
+        body[group] = text.split(r"y \\")[1].split(r"\end{tabular}")[0].split()
+    assert body[""] == r"\hline A & 1 \\ A & 2 \\ B & 3 \\ \hline".split()
+    assert body["blank"] == r"\hline A & 1 \\ & 2 \\ B & 3 \\ \hline".split()
+    assert body["rule"] == r"\hline A & 1 \\ & 2 \\ \hline B & 3 \\ \hline".split()
+
+
+def test_vn_writes_numbers_for_vietnamese_latex_text():
+    """Decimal comma, a·10^b, and thin spaces between thousands from five digits on: a
+    four-digit count stays together (5000), as everywhere in the report."""
+    assert T.vn(1.23456, ".3f") == "1{,}235" and T.vn(7) == "7"
+    assert T.vn(5000) == "5000" and T.vn(9999.0, ".0f") == "9999"
+    assert T.vn(16384) == r"16\,384" and T.vn(3283294.0, ".0f") == r"3\,283\,294"
+    assert T.vn(-12345.5, ".1f") == r"-12\,345{,}5"
+    assert T.vn(1.5e-10, ".2g") == r"$1{,}5 \cdot 10^{-10}$" and T.vn(1e-9, ".2g") == "$10^{-9}$"
+    assert T.vn(math.inf) == r"$\infty$" and T.vn(math.nan) == "–"
+
+
+def test_tex_instance_labels_and_cell_escaping(tmp_path):
+    """One label per instance in every table; a cell may already contain LaTeX."""
+    assert T.tex_instance("C1_gap0.03_s100") == r"C1, khe 3\%"
+    assert T.tex_instance("C2_w4_s100") == r"C2, $\rho = 4$"
+    assert T.tex_instance("C3_d3_s100") == "C3, $d = 3$"
+    with pytest.raises(ValueError):
+        T.tex_instance("maze_2d_s100")
+    T.latex_table(tmp_path / "t.tex", ["x", "y"], [[r"C1, khe 3\%", "a_b 5%"]], caption="c", label="t")
+    assert r"C1, khe 3\% & a\_b 5\% \\" in (tmp_path / "t.tex").read_text(encoding="utf-8")
+
+
 def test_figures_are_written(tmp_path):
     raw = _raw()
     runs = T.run_rows(raw, targets=(1.1,))
     cur = T.curve_rows(raw, [0.05, 0.15, 1.0], axis=0)
     plots.cost_curves(cur, ["C2_w2_s100"], ["A", "B"], tmp_path / "c.pdf", xlabel="t",
-                      ylabel={})
+                      ref_kind={})
     plots.success_curves(cur, ["C2_w2_s100"], ["A", "B"], tmp_path / "s.pdf", xlabel="t")
-    plots.boxplots(runs, ["C2_w2_s100"], ["A", "B"], tmp_path / "b.pdf", ylabel={})
+    plots.boxplots(runs, ["C2_w2_s100"], ["A", "B"], tmp_path / "b.pdf", ref_kind={})
     summ = T.summary_rows(runs, extra=["t_target_100"])
     plots.target_curves(summ, {"C2_w2_s100": 2.0}, ["A", "B"], "t_target_100",
                         tmp_path / "g.pdf", xlabel="w", ylabel="t")
     assert all((tmp_path / f).stat().st_size > 1000 for f in ("c.pdf", "s.pdf", "b.pdf", "g.pdf"))
+
+
+def test_pval_keeps_two_significant_digits():
+    assert T.pval(0.3) == "0{,}30" and T.pval(0.0371) == "0{,}037"
+    assert T.pval(3e-15) == r"$3{,}0 \cdot 10^{-15}$"
+    assert T.pval(1.0) == "1"                      # a Holm-capped p-value, not 1{,}0
