@@ -83,7 +83,7 @@
 \titleformat{\subsection}{\normalfont\fontsize{14pt}{17pt}\selectfont\bfseries}{\thesubsection}{1em}{}
 \titleformat{\subsubsection}{\normalfont\fontsize{13pt}{16pt}\selectfont\bfseries}{\thesubsubsection}{1em}{}
 \renewcommand{\cfttoctitlefont}{\hfill\fontsize{18pt}{25pt}\selectfont\bfseries\MakeUppercase}
-\renewcommand{\cftaftertoctitle}{\hfill}
+\renewcommand{\cftaftertoctitle}{\hfill\null}   % \null giữ \hfill cuối dòng: tiêu đề căn giữa
 \setlength{\cftbeforetoctitleskip}{0pt}
 \setlength{\cftaftertoctitleskip}{15pt}
 
@@ -166,6 +166,7 @@ KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH
 \begin{center}
 {\fontsize{13pt}{13pt}\selectfont TP. Hồ Chí Minh, tháng 12/2026}
 \end{center}
+\vspace*{1.5cm}   % dòng ngày cách khung viền dưới như mẫu của khoa
 \end{titlepage}
 
 % ---------------------------------------------------------------- mục lục

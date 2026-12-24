@@ -24,6 +24,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter  # noqa: E402
 import numpy as np  # noqa: E402
 
 from _summary import Part, md_table  # noqa: E402
@@ -128,8 +129,16 @@ def plot(summary: list[dict], path) -> None:
     axes[1].set(xscale="log", xlabel="delta", ylabel="median cost / ref at 5000 samples")
     axes[2].axhline(0.5, color="black", ls=":", lw=0.8)
     axes[2].set(xscale="log", xlabel="delta", ylabel="max depth in a box / delta")
+    # Under two decades per log axis: matplotlib labels the minor ticks and the labels overlap.
+    # Label the x axes at the tested deltas, the y axis of panel 0 at 1, 2, 5 x 10^k.
+    deltas = sorted({d for ds, _, _ in INSTANCES.values() for d in ds})
     for ax in axes:
+        ax.set_xticks(deltas, [f"{d:g}" for d in deltas])
+        ax.xaxis.set_minor_formatter(NullFormatter())
         ax.grid(True, alpha=0.3, which="both")
+    axes[0].yaxis.set_major_locator(LogLocator(subs=(1.0, 2.0, 5.0)))
+    axes[0].yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    axes[0].yaxis.set_minor_formatter(NullFormatter())
     axes[0].legend(fontsize=7)
     fig.text(0.5, 0.005, "RRT*, 30 paired runs per delta; dotted line: bound delta/2 of Prop. 8",
              ha="center", fontsize=7)
