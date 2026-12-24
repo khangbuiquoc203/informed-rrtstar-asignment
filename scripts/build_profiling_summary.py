@@ -15,6 +15,7 @@ import profile_collision as S
 from _summary import Part, md_table
 
 from sbp import config
+from sbp.analysis import tables as T
 
 P = Part("profiling", "`scripts/profile_collision.py`")
 LABEL = {"RRTstar": "RRT*", "InformedRRTstar": "Informed RRT*", "FCITLite": "FCITLite"}
@@ -68,8 +69,9 @@ def macros(rows: list[dict]) -> str:
         for key in ("collision", "neighbours", "sampling"):
             lo, hi = share_range(rows, label, key)
             k = key.capitalize()
-            lines += [rf"\newcommand{{\Prof{m}{k}Min}}{{{tex_pct(lo)}}}",
-                      rf"\newcommand{{\Prof{m}{k}Max}}{{{tex_pct(hi)}}}"]
+            # numbers in the text: Vietnamese decimal comma (Table E1 keeps tex_pct)
+            lines += [rf"\newcommand{{\Prof{m}{k}Min}}{{{T.vn(100 * lo, '.1f')}\%}}",
+                      rf"\newcommand{{\Prof{m}{k}Max}}{{{T.vn(100 * hi, '.1f')}\%}}"]
         lines.append(rf"\newcommand{{\Prof{m}N}}{{{S.PLANNERS[label][3]}}}")
     return "\n".join(lines) + "\n"
 

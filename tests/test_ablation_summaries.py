@@ -59,10 +59,13 @@ def test_improvement_and_macros():
                   "auto": "1.012000"}, {"direct": "20.5", "rejection": "1.25", "auto": "1.25"})
     assert abs(A.improvement(s, A.S.INSTANCES[0], "direct") - 0.08) < 1e-12
     text = A.macros(s, [{"p_holm": 0.7}, {"p_holm": 0.4}], _runs({}))
-    assert r"\newcommand{\AThreeImpWSix}{8.0\%}" in text
-    assert r"\newcommand{\AThreeGOnePMin}{0.4}" in text
-    assert r"\newcommand{\AThreeDrawsDirectDFour}{20.50}" in text
+    assert r"\newcommand{\AThreeImpWSix}{8{,}0\%}" in text
+    assert r"\newcommand{\AThreeGOnePMin}{0{,}4}" in text
+    assert r"\newcommand{\AThreeDrawsDirectDFour}{20{,}50}" in text
     assert r"\newcommand{\AThreeAcceptDThree}{80\%}" in text            # 1 / 1.25
+    # text of the report: decimal comma and a·10^b, never "0.4" or "2.1e-14"
+    values = [line.split("}{", 1)[1] for line in text.splitlines() if line.startswith(r"\newcommand")]
+    assert not any("." in v or "e-" in v for v in values)
     names = [line.split("}")[0] for line in text.splitlines() if line.startswith(r"\newcommand")]
     assert len(names) == len(set(names))
     assert all(n.split("\\")[-1].isalpha() for n in names)              # letters only in LaTeX
@@ -110,8 +113,10 @@ def test_profile_ranges_and_macros():
     rows = _profile_rows()
     assert PR.share_range(rows, "RRTstar", "collision") == (0.30, 0.45)
     text = PR.macros(rows)
-    assert r"\newcommand{\ProfRRTCollisionMin}{30.0\%}" in text
-    assert r"\newcommand{\ProfFcitCollisionMax}{87.0\%}" in text
+    assert r"\newcommand{\ProfRRTCollisionMin}{30{,}0\%}" in text
+    assert r"\newcommand{\ProfFcitCollisionMax}{87{,}0\%}" in text
+    values = [line.split("}{", 1)[1] for line in text.splitlines() if line.startswith(r"\newcommand")]
+    assert not any("." in v for v in values)
     assert r"\ProfInf" not in text                                  # planner without rows: no macro
 
 
