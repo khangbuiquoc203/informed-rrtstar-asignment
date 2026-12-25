@@ -21,26 +21,26 @@ với $g(v)$ là chi phí từ $x_{\mathrm{start}}$ tới $v$. Hai ý giữ cho 
   \item \textbf{Kiểm tra lười.} Một cạnh chỉ được kiểm tra va chạm khi nó lên đầu hàng đợi.
   \item \textbf{Hàng đợi phân tán.} Mỗi đỉnh giữ danh sách cạnh đi ra của riêng nó, sắp xếp một lần. Hàng đợi chung chỉ chứa cạnh tốt nhất của mỗi đỉnh, nên có không quá $|V|$ phần tử.
 \end{itemize}
-Khác với FCIT\textsuperscript{*}, FCITLite tìm lại từ đầu ở mỗi batch và dùng lại kết quả của các cạnh đã kiểm, thay vì sửa cây cũ. Nó cũng kiểm từng cạnh một, không dùng SIMD. Thuật toán~\ref{alg:fcitlite} tóm tắt một vòng batch.
+Khác với FCIT\textsuperscript{*}, FCITLite tìm lại từ đầu ở mỗi batch và dùng lại kết quả của các cạnh đã kiểm, thay vì sửa cây cũ. Nó cũng kiểm từng cạnh một, không dùng SIMD. Thuật toán~\ref{alg:fcitlite} tóm tắt một batch. Trong đó, $\textsc{Expand}(v)$ đóng $v$, sắp các cạnh $(v, u)$ tới mọi đỉnh $u \in A$ chưa đóng có $f(v, u) < c_{\mathrm{best}}$ thành hàng đợi của $v$, rồi đẩy cạnh đứng đầu vào hàng đợi chung $H$.
 
 \begin{algorithm}[t]
   \caption{Một batch của FCITLite (\texttt{FCITLite.\_add\_batch}, \texttt{\_search})}
   \label{alg:fcitlite}
   \begin{algorithmic}[1]
     \Require tập đỉnh $V \supseteq \{x_{\mathrm{start}}, x_{\mathrm{goal}}\}$, chi phí tốt nhất $c_{\mathrm{best}}$, bảng nhớ cạnh đã kiểm
-    \State thêm tới $B = 100$ trạng thái hợp lệ lấy mẫu đều từ $E(c_{\mathrm{best}}) \cap X$ vào $V$
+    \State thêm tối đa $B = 100$ trạng thái hợp lệ lấy mẫu đều từ $E(c_{\mathrm{best}}) \cap X$ vào $V$
     \State $A \gets \{x \in V : \lVert x - x_{\mathrm{start}} \rVert + \lVert x - x_{\mathrm{goal}} \rVert < c_{\mathrm{best}}\}$
-    \State $g(x_{\mathrm{start}}) \gets 0$;\quad $H \gets \emptyset$;\quad $\textsc{Expand}(x_{\mathrm{start}})$ \Comment{tạo hàng đợi cạnh cục bộ trên $A$, đẩy đầu vào $H$}
+    \State $g(x_{\mathrm{start}}) \gets 0$;\quad $H \gets \emptyset$;\quad mọi đỉnh chưa đóng;\quad $\textsc{Expand}(x_{\mathrm{start}})$
     \While{$H \ne \emptyset$}
       \State lấy cạnh $(v, w)$ có khóa $f(v, w)$ nhỏ nhất khỏi $H$
       \If{$w$ chưa đóng \textbf{and} \textsc{EdgeValidCached}$(v, w)$}
-        \State $g(w) \gets g(v) + \lVert x_v - x_w \rVert$;\quad $\mathrm{cha}(w) \gets v$
+        \State $g(w) \gets g(v) + \lVert v - w \rVert$;\quad $\mathrm{cha}(w) \gets v$
         \If{$w = x_{\mathrm{goal}}$}
           \State cập nhật $c_{\mathrm{best}}$ và đường đi từ $\mathrm{cha}$;\quad \Return
         \EndIf
-        \State $\textsc{Expand}(w)$ \Comment{đóng $w$, sắp xếp các cạnh $(w, u)$ có $f(w, u) < c_{\mathrm{best}}$}
+        \State $\textsc{Expand}(w)$
       \EndIf
-      \State đẩy cạnh tiếp theo tới đỉnh chưa đóng trong hàng đợi cục bộ của $v$ vào $H$
+      \State đẩy vào $H$ cạnh tiếp theo trong hàng đợi của $v$ còn dẫn tới đỉnh chưa đóng
     \EndWhile
   \end{algorithmic}
 \end{algorithm}
@@ -65,7 +65,7 @@ Với \FcitSamples{} mẫu, chi phí trung vị cao hơn $c^*$ \FcitGapCOne{} tr
 Kiểm tra lười có tác dụng rõ. Trong một lần chạy \FcitLazySamples{} mẫu trên mỗi instance, planner chỉ kiểm \FcitLazyShareMin{} tới \FcitLazyShareMax{} số cạnh của đồ thị. Kiểm mọi cạnh sẽ tốn gấp \FcitLazyRatioMin{} tới \FcitLazyRatioMax{} lần số state check.
 
 \paragraph{So với RRT\textsuperscript{*}.}
-Bảng~\ref{tab:fcit-rrtstar} đặt FCITLite cạnh hai planner của thí nghiệm chính trên ba instance chung. Mọi planner dùng cùng bộ kiểm tra va chạm, nên số state check so sánh trực tiếp được; mốc \FcitSamples{} mẫu của FCITLite được đặt cạnh 10\,000 mẫu của RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} để hai họ có cùng cỡ ngân sách state check trên C3, vì mỗi mẫu của đồ thị đầy đủ nối tới $O(|V|)$ đỉnh thay vì $O(\log |V|)$.
+Bảng~\ref{tab:fcit-rrtstar} đặt FCITLite cạnh hai planner của thí nghiệm chính trên ba instance chung. Mọi planner dùng cùng bộ kiểm tra va chạm, nên số state check so sánh trực tiếp được. Số mẫu thì khác nhau: FCITLite chạy \FcitSamples{} mẫu như ở Bảng~\ref{tab:fcit}, còn RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} chạy 10\,000 mẫu theo thí nghiệm chính. Mỗi mẫu của FCITLite tốn nhiều check hơn, vì mọi cặp trạng thái đều là cạnh ứng viên, nên hai bên được so theo số check chứ không theo số mẫu.
 
 \input{tables/tabE3_fcit_rrtstar}
 
