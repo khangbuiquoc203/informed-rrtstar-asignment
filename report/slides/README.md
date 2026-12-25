@@ -1,13 +1,13 @@
 # Slide & Script thuyết trình BTL CO5115 (Nhóm NMMB)
 
-Bộ slide Beamer 16:9 dùng chung cho cả 4 thành viên, tái sử dụng trực tiếp toàn bộ macro số liệu (`report/tables/*_macros.tex`) và hình PDF vector (`report/figures/*.pdf`) của báo cáo.
+Bộ slide Beamer 16:9 dùng chung cho cả 4 thành viên, tái sử dụng trực tiếp toàn bộ macro số liệu (`report/tables/*_macros.tex`) và hình PDF vector (`report/figures/*.pdf`) của báo cáo. Bản đã biên dịch: [main.pdf](main.pdf).
 
 ## 1. Biên dịch slide thành PDF
 
 - **Trên Overleaf (khuyên dùng):**
-  1. Upload toàn bộ thư mục `report/` (gồm `figures/`, `tables/`, `slides/`).
-  2. Vào **Menu → Main document** chọn `slides/main.tex`, **Compiler** chọn `pdfLaTeX`.
-  3. Nhấn **Recompile** và tải PDF về chiếu khi quay.
+  1. Tải lên ba thư mục `figures/`, `tables/`, `slides/` của `report/`, để ngang hàng nhau ở gốc project (**New Project → Upload Project** nếu nén thành zip).
+  2. Mở `slides/main.tex`, bấm dấu ba chấm cạnh tên file, chọn **Set as main document**; trong **Settings → Compiler** chọn `pdfLaTeX`.
+  3. Nhấn **Recompile**, tải PDF về và lưu thành `report/slides/main.pdf`.
 - **Trên máy có TeX Live / MiKTeX:**
   ```bash
   cd report/slides
