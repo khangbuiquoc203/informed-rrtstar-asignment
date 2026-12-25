@@ -89,8 +89,9 @@ def group(rows: Iterable[dict], keys: Sequence[str]) -> dict[tuple, list[dict]]:
 
 def summary_rows(runs: Sequence[dict], extra: Sequence[str] = ()) -> list[dict]:
     """Per (instance, label): success with Wilson CI, medians [Q1, Q3] of t_first,
-    checks_first, ratio (with exact 95 % CI), time_total, nodes, memory; ``extra`` names more
-    columns summarised by median and CI (e.g. ``t_target_20``)."""
+    checks_first, ratio (with exact 95 % CI), time_total, checks, nodes, memory, clearance and
+    smoothness; ``extra`` names more columns summarised by median, quartiles and CI (e.g.
+    ``t_target_20``)."""
     out = []
     for (inst, label), rs in group(runs, ("instance", "label")).items():
         rate, lo, hi = success_rate([r["success"] for r in rs])
@@ -110,7 +111,8 @@ def summary_rows(runs: Sequence[dict], extra: Sequence[str] = ()) -> list[dict]:
         row.update(ratio_ci_lo=c_lo, ratio_ci_hi=c_hi)
         for col in ("n_state_checks", "n_nodes", "peak_mem_mb", "clearance", "smoothness"):
             vals = [r[col] for r in rs if not (isinstance(r[col], float) and math.isnan(r[col]))]
-            row[f"{col}_med"] = float(np.median(vals)) if vals else math.nan
+            m, q1, q3 = median_iqr(vals) if vals else (math.nan,) * 3
+            row.update({f"{col}_med": m, f"{col}_q1": q1, f"{col}_q3": q3})
         for col in extra:
             vals = [r[col] for r in rs]
             m, q1, q3 = median_iqr(vals)
