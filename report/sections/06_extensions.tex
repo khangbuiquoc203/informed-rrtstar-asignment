@@ -9,9 +9,9 @@
 
 RRT\textsuperscript{*} hạn chế số cạnh bằng bán kính co dần, và cần một cấu trúc láng giềng gần để tìm chúng. FCIT\textsuperscript{*}~\cite{wilson2025fcit} đi theo hướng ngược lại: lấy mẫu theo batch và coi mọi cặp trạng thái là cạnh ứng viên. Nhóm cài một bản rút gọn, gọi là FCITLite, để kiểm tra ý tưởng này trên các môi trường của bài.
 
-\paragraph{Phạm vi so với đề.} Đề gợi ý tái hiện EIT\textsuperscript{*} hoặc FCIT\textsuperscript{*} trên MotionBenchMaker (tay máy Panda 7 bậc tự do) và đo tỷ trọng thời gian của kiểm tra va chạm. Nhóm làm phần thứ hai đầy đủ (Mục~\ref{sec:profile}) và làm phần thứ nhất trên C1--C3 trong $\mathbb{R}^2$--$\mathbb{R}^4$ thay cho Panda, với cùng lý do như ở Mục~\ref{sec:protocol}: bộ kiểm tra va chạm tự viết của nhóm làm việc với robot điểm và vật cản hộp, và khi dùng chung bộ kiểm tra này thì số check của FCITLite so sánh trực tiếp được với RRT\textsuperscript{*}. Cái giá là FCITLite chưa được thử trên tay máy nhiều bậc tự do như đề gợi ý; đây là hướng tiếp theo ở Mục~\ref{sec:conclusion}.
+\paragraph*{Phạm vi so với đề.} Đề gợi ý tái hiện EIT\textsuperscript{*} hoặc FCIT\textsuperscript{*} trên MotionBenchMaker (tay máy Panda 7 bậc tự do) và đo tỷ trọng thời gian của kiểm tra va chạm. Nhóm làm phần thứ hai đầy đủ (Mục~\ref{sec:profile}) và làm phần thứ nhất trên C1--C3 trong $\mathbb{R}^2$--$\mathbb{R}^4$ thay cho Panda, với cùng lý do như ở Mục~\ref{sec:protocol}: bộ kiểm tra va chạm tự viết của nhóm làm việc với robot điểm và vật cản hộp, và khi dùng chung bộ kiểm tra này thì số check của FCITLite so sánh trực tiếp được với RRT\textsuperscript{*}. Cái giá là FCITLite chưa được thử trên tay máy nhiều bậc tự do như đề gợi ý; đây là hướng tiếp theo ở Mục~\ref{sec:conclusion}.
 
-\paragraph{Thuật toán.}
+\paragraph*{Thuật toán.}
 Gọi $V$ là tập trạng thái hợp lệ đã lấy, gồm cả $x_{\mathrm{start}}$ và $x_{\mathrm{goal}}$. Mỗi batch thêm vào $V$ 100 trạng thái hợp lệ, lấy mẫu đều trong $E(c) \cap X$ (trước lời giải đầu $c = \infty$, tức đều trong $X$; mẫu không hợp lệ vẫn tính vào ngân sách), rồi tìm từ $x_{\mathrm{start}}$ theo thứ tự tăng của khóa
 \[
   f(v, w) = g(v) + \lVert v - w \rVert + \lVert w - x_{\mathrm{goal}} \rVert ,
@@ -55,7 +55,7 @@ Theo bất đẳng thức tam giác, khi mở rộng $w$ qua cạnh $(v, w)$, m�
 
 FCITLite cũng tiệm cận tối ưu, nhờ hai điều. Một là đồ thị này chứa mọi đồ thị PRM có bán kính cố định trên cùng tập mẫu, mà PRM đơn giản tiệm cận tối ưu theo Karaman và Frazzoli~\cite{karaman2011}. Hai là chỉ lấy mẫu trong $E(c)$ không bỏ sót đường nào tốt hơn $c$ (Mệnh đề~\ref{prop:informed}). Lập luận đầy đủ ở \path{reports/fcit_lite/theory.md}. Với $n = |V|$, một lần tìm tốn $O(n^2 d + n^2 \log n)$ thời gian ngoài phần kiểm tra va chạm, và $O(n^2)$ bộ nhớ.
 
-\paragraph{Kết quả.}
+\paragraph*{Kết quả.}
 Bảng~\ref{tab:fcit} cho kết quả của \FcitRuns{} lần chạy trên mỗi instance, với tham số mặc định và không chỉnh. Mọi lần chạy đều có lời giải.
 
 \input{tables/tabE2_fcit}
@@ -64,7 +64,7 @@ Với \FcitSamples{} mẫu, chi phí trung vị cao hơn $c^*$ \FcitGapCOne{} tr
 
 Kiểm tra lười có tác dụng rõ. Trong một lần chạy \FcitLazySamples{} mẫu trên mỗi instance, planner chỉ kiểm \FcitLazyShareMin{} tới \FcitLazyShareMax{} số cạnh của đồ thị. Kiểm mọi cạnh sẽ tốn gấp \FcitLazyRatioMin{} tới \FcitLazyRatioMax{} lần số state check.
 
-\paragraph{So với RRT\textsuperscript{*}.}
+\paragraph*{So với RRT\textsuperscript{*}.}
 Bảng~\ref{tab:fcit-rrtstar} đặt FCITLite cạnh hai planner của thí nghiệm chính trên ba instance chung. Mọi planner dùng cùng bộ kiểm tra va chạm, nên số state check so sánh trực tiếp được. Số mẫu thì khác nhau: FCITLite chạy \FcitSamples{} mẫu như ở Bảng~\ref{tab:fcit}, còn RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} chạy 10\,000 mẫu theo thí nghiệm chính. Mỗi mẫu của FCITLite tốn nhiều check hơn, vì mọi cặp trạng thái đều là cạnh ứng viên, nên hai bên được so theo số check chứ không theo số mẫu.
 
 \input{tables/tabE3_fcit_rrtstar}

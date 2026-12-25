@@ -34,17 +34,17 @@ Với mọi $c \ge c^*$, $\dfrac{c - c_{\min}}{c_{\min}} \ge \dfrac{c - c^*}{c^*
 Vì $0 < c_{\min} \le c^*$, vế trái có tử không nhỏ hơn và mẫu không lớn hơn vế phải.
 \end{proof}
 
-\paragraph{Đích là một điểm.}
+\paragraph*{Đích là một điểm.}
 Các định nghĩa về tính đầy đủ và tính tối ưu trong~\cite{karaman2011} dùng một vùng đích. Nhóm yêu cầu lời giải kết thúc đúng tại $x_{\mathrm{goal}}$: mỗi khi có đỉnh mới cách $x_{\mathrm{goal}}$ không quá $r_{\mathrm{goal}}$, planner thử nối thẳng tới $x_{\mathrm{goal}}$. Nếu một quả cầu tâm $x_{\mathrm{goal}}$, bán kính không quá $r_{\mathrm{goal}}$, nằm trong $X_{\mathrm{free}}$, thì mọi đỉnh trong quả cầu đó đều được thử nối và nối được với $x_{\mathrm{goal}}$ (đoạn nối nằm trong quả cầu), nên quy tắc này không làm mất bảo đảm. Nhờ vậy, chi phí so được với $c^*$ và ellipsoid của Informed RRT\textsuperscript{*} có đúng hai tiêu điểm.
 
 \subsection{Độ khó}
 
 Cần tách hai câu hỏi: có đường đi hay không, và đường ngắn nhất dài bao nhiêu.
 
-\paragraph{Trường hợp tổng quát.}
+\paragraph*{Trường hợp tổng quát.}
 Khi số bậc tự do là một phần của input, bài toán tồn tại đường đi (generalized mover's problem) là PSPACE-hard~\cite{reif1979}. Tìm đường ngắn nhất giữa các vật cản đa diện trong $\mathbb{R}^3$ là NP-hard~\cite{canny1987}, dù số chiều cố định. Trong mặt phẳng với vật cản đa giác, đường ngắn nhất tính được trong thời gian đa thức bằng visibility graph.
 
-\paragraph{Bài toán của nhóm.}
+\paragraph*{Bài toán của nhóm.}
 Các kết quả trên không có nghĩa là mọi trường hợp riêng đều khó. Với robot điểm, vật cản hộp và $d$ cố định, câu hỏi tồn tại đường đi giải được trong thời gian đa thức nếu biết tường minh các hộp:
 
 \begin{proposition}
@@ -97,10 +97,10 @@ Bảng~\ref{tab:envs} và Hình~\ref{fig:envs} mô tả ba lớp bài toán. C2 
   \end{tabular}
 \end{table}
 
-\paragraph{Tái lập.}
+\paragraph*{Tái lập.}
 Mỗi instance là hàm tất định của tham số và seed. Seed 0--9 dành cho việc phát triển và thử, seed từ 100 dùng để báo cáo.
 
-\paragraph{Giá trị tham chiếu.}
+\paragraph*{Giá trị tham chiếu.}
 Trên C1 và C2, $c^*$ có công thức đóng. Với C1, gọi $e$ là khoảng cách từ $y = 50$ tới mép khe gần nhất (khe được dựng sao cho không chứa $y = 50$); với C2, gọi $w$ là bề rộng hộp:
 \[
   c^*_{\mathrm{C1}} = 2\sqrt{28^2 + e^2} + 4, \qquad
@@ -108,5 +108,5 @@ Trên C1 và C2, $c^*$ có công thức đóng. Với C1, gọi $e$ là khoảng
 \]
 Trên C3 không tính được $c^*$ chính xác, nên nhóm so với $c_{\min}$; theo Hệ quả~\ref{cor:gap}, khoảng cách tới $c_{\min}$ là cận trên của khoảng cách tới tối ưu.
 
-\paragraph{Tính khả thi của C3.}
+\paragraph*{Tính khả thi của C3.}
 Hộp ngẫu nhiên có thể chặn mọi đường. Lọc instance bằng một planner sẽ thiên vị planner đó, nên mỗi seed C3 được chứng nhận khả thi bằng một thuật toán tất định, độc lập với mọi planner: tìm đường trên lưới rồi kiểm từng đoạn bằng phép giao đoạn--hộp chính xác. Mọi seed được dùng đều có chứng chỉ (\path{reports/envs/tables/c3_certificates.csv}). Đường của chứng chỉ hợp lệ tuyệt đối, nên độ dài của nó là một cận trên của $c^*$: trên hai instance báo cáo, $c^* \le \certCThree\,c_{\min}$ với $d = 3$ và $c^* \le \certCFour\,c_{\min}$ với $d = 4$.
