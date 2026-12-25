@@ -7,7 +7,8 @@
 # 15 000 samples (a run that does not reach the target counts as "not reached", never dropped).
 # The second group repeats the tolerance sweep of Fig. 9 with our tolerances 3 % -> 1 % on one
 # C2 map: runs stop at 1 % and the earlier targets are read from the trace.
-#   python scripts/run_experiments.py configs/paper_repro.yaml      (about 25 min on 2 cores)
+#   python scripts/run_experiments.py configs/paper_repro.yaml --workers 6
+#   (6 min on a 6-core i7-8700; about 20 min with the 2 workers set below)
 name: paper_repro
 out: reports/experiments/raw/paper_repro.jsonl
 runs: 50

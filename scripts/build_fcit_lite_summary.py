@@ -66,7 +66,7 @@ def compare(runs: list[dict], main: list[dict]) -> list[dict]:
 
 
 def write_tex(out: Path) -> None:
-    """Tables E2 and E3 and fcit_macros.tex from the committed CSVs."""
+    """Tables 9 and 10 and fcit_macros.tex from the committed CSVs."""
     anytime, lazy = P.read("anytime.csv"), P.read("lazy.csv")
     vs = T.read_csv(P.tables / "vs_rrtstar.csv")
     shown = [n for n in S.CHECKPOINTS if n != 700]

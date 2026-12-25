@@ -35,7 +35,7 @@ QUICK=1 bash scripts/run_all.sh                        # chỉ dựng lại summ
 cd report && latexmk -pdf main.tex                     # báo cáo PDF: pdfLaTeX với gói vntex
 ```
 
-- Thời gian ở trên đo trong WSL2 trên Intel Core i7-8700 (6 nhân), chạy từ một bản clone mới. `WORKERS` là số lần chạy song song, mặc định bằng số CPU logic; nên đặt không quá số nhân vật lý, vì chạy quá tải làm các cột thời gian tăng.
+- Thời gian ở trên đo trong WSL2 trên Intel Core i7-8700 (6 nhân), chạy từ một bản clone mới. `WORKERS` là số lần chạy song song, mặc định bằng số CPU logic; nên đặt không quá số nhân vật lý, vì chạy quá tải làm các cột thời gian tăng. Khi chạy riêng `scripts/run_experiments.py`, thêm `--workers 6`; nếu không, nó dùng số trong file cấu hình (2).
 - `run_all.sh` cần OMPL (Linux/WSL) cho thí nghiệm chính. `QUICK=1` không cần OMPL, chạy được cả trên Windows (Git Bash).
 - Chạy lại cho đúng mọi cột kết quả của CSV đã commit. Chỉ thời gian, bộ nhớ, thông tin máy và những gì tính từ thời gian là đổi (gồm cả p Holm của ablation A2, vì họ kiểm định ở đó có kiểm định thời gian). Lần kiểm gần nhất: 25/12/2026, chạy toàn bộ từ một bản clone và môi trường Python mới trong WSL2, trên commit `ac6ad3c`.
 - Ngoại lệ khi khác nền tảng: số phép kiểm tra va chạm của Informed RRT\* trong R³ và R⁴ có thể lệch 1–2, vì `u ** (1/d)` với d = 3, 4 được thư viện toán của Windows và Linux làm tròn khác nhau ở chữ số cuối. CSV của ablation A3 được tạo trên Windows, nên ở lần kiểm trên (Linux) có 28 trong 800 dòng lệch như vậy.

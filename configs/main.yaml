@@ -3,7 +3,8 @@
 # implementation. One report instance per environment class, 50 paired runs per planner
 # (the topic asks for >= 50), the same budget of 10 000 samples for every optimising planner.
 # RRT-Connect stops at its first solution, so it gets a time budget instead.
-#   python scripts/run_experiments.py configs/main.yaml      (about 15 min on 2 cores)
+#   python scripts/run_experiments.py configs/main.yaml --workers 6
+#   (10 min on a 6-core i7-8700; about 30 min with the 2 workers set below)
 name: main
 out: reports/experiments/raw/main.jsonl
 runs: 50
