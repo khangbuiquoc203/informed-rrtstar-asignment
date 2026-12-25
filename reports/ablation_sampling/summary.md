@@ -1,4 +1,4 @@
-# Ablation A3: cách lấy mẫu của Informed RRT* — 2026-12-23, commit e8fc931
+# Ablation A3: cách lấy mẫu của Informed RRT* — 2026-12-25, commit 0682668 (+ thay đổi chưa commit)
 
 > Mọi con số ở mục 0, 3 và 4 được sinh bởi `scripts/build_ablation_sampling_summary.py` từ `reports/ablation_sampling/tables/*.csv` (do `scripts/ablation_sampling.py` tạo ra). Mục 1–2 viết tay ở `reports/ablation_sampling/theory.md`.
 
@@ -41,26 +41,26 @@ Giả thuyết, suy ra từ phần `informed_probability` (Mệnh đề 1–5 �
 
 Nguồn: `tables/summary.csv`; hình `figures/ablation_sampling.pdf`; Bảng A3 ở `report/tables/tabA3_sampling.tex`.
 
-| instance | mode | thành công | cost / ref (trung vị) | lần rút / mẫu informed | t trung vị [s] | p Holm vs uniform |
+| instance | mode | thành công | cost / ref (trung vị [Q1, Q3]) | lần rút / mẫu informed | t trung vị [s] | p Holm vs uniform |
 |---|---|---|---|---|---|---|
-| C2_w2_s100 | uniform | 50/50 | 1.013575 | – | 3.067 | – |
-| C2_w2_s100 | direct | 50/50 | 1.001454 | 1.000 | 3.399 | 2.13e-14 |
-| C2_w2_s100 | rejection | 50/50 | 1.001470 | 6.655 | 5.268 | 2.13e-14 |
-| C2_w2_s100 | auto | 50/50 | 1.001450 | 1.000 | 4.027 | 2.13e-14 |
-| C2_w6_s100 | uniform | 50/50 | 1.367480 | – | 2.784 | – |
-| C2_w6_s100 | direct | 50/50 | 1.002044 | 1.000 | 3.260 | 2.13e-14 |
-| C2_w6_s100 | rejection | 50/50 | 1.002225 | 54.812 | 14.664 | 2.13e-14 |
-| C2_w6_s100 | auto | 50/50 | 1.002044 | 1.000 | 3.471 | 2.13e-14 |
-| C3_d3_s100 | uniform | 50/50 | 1.242829 | – | 3.032 | – |
-| C3_d3_s100 | direct | 50/50 | 1.222201 | 2.146 | 3.136 | 0.0784 |
-| C3_d3_s100 | rejection | 50/50 | 1.231310 | 1.189 | 2.957 | 9.89e-08 |
-| C3_d3_s100 | auto | 50/50 | 1.222816 | 1.100 | 2.971 | 2.68e-05 |
-| C3_d4_s100 | uniform | 46/50 | 1.903269 | – | 2.242 | – |
-| C3_d4_s100 | direct | 46/50 | 1.873977 | 17.668 | 4.591 | 1 |
-| C3_d4_s100 | rejection | 46/50 | 1.903269 | 1.000 | 2.708 | 1 |
-| C3_d4_s100 | auto | 46/50 | 1.903269 | 1.000 | 2.559 | 1 |
+| C2_w2_s100 | uniform | 50/50 | 1.013463 [1.009888, 1.017381] | – | 3.067 | – |
+| C2_w2_s100 | direct | 50/50 | 1.001452 [1.000515, 1.001947] | 1.000 | 3.399 | 2.13e-14 |
+| C2_w2_s100 | rejection | 50/50 | 1.001469 [1.000686, 1.002336] | 6.655 | 5.268 | 2.13e-14 |
+| C2_w2_s100 | auto | 50/50 | 1.001443 [1.000515, 1.001940] | 1.000 | 4.027 | 2.13e-14 |
+| C2_w6_s100 | uniform | 50/50 | 1.365204 [1.215076, 1.690866] | – | 2.784 | – |
+| C2_w6_s100 | direct | 50/50 | 1.002043 [1.001378, 1.002822] | 1.000 | 3.260 | 2.13e-14 |
+| C2_w6_s100 | rejection | 50/50 | 1.002207 [1.001366, 1.003146] | 54.812 | 14.664 | 2.13e-14 |
+| C2_w6_s100 | auto | 50/50 | 1.002043 [1.001378, 1.002822] | 1.000 | 3.471 | 2.13e-14 |
+| C3_d3_s100 | uniform | 50/50 | 1.241618 [1.217094, 1.271065] | – | 3.032 | – |
+| C3_d3_s100 | direct | 50/50 | 1.222158 [1.177787, 1.259759] | 2.146 | 3.136 | 0.0784 |
+| C3_d3_s100 | rejection | 50/50 | 1.221744 [1.189320, 1.254242] | 1.189 | 2.957 | 9.89e-08 |
+| C3_d3_s100 | auto | 50/50 | 1.221558 [1.192523, 1.254050] | 1.100 | 2.971 | 2.68e-05 |
+| C3_d4_s100 | uniform | 46/50 | 1.899029 [1.738406, 2.111996] | – | 2.242 | – |
+| C3_d4_s100 | direct | 46/50 | 1.864165 [1.770396, 2.091276] | 17.668 | 4.591 | 1 |
+| C3_d4_s100 | rejection | 46/50 | 1.899029 [1.738406, 2.111996] | 1.000 | 2.708 | 1 |
+| C3_d4_s100 | auto | 46/50 | 1.899029 [1.738406, 2.111996] | 1.000 | 2.559 | 1 |
 
-- **G2.** Với `direct`, chi phí trung vị cuối thấp hơn `uniform` 1.2% ở `C2_w2_s100`, 26.7% ở `C2_w6_s100`, 1.7% ở `C3_d3_s100`, 1.5% ở `C3_d4_s100`. Các ô có p Holm ≥ 0.05 so với `uniform`: `C3_d3_s100` `direct` (p = 0.0784), `C3_d4_s100` `direct` (p = 1), `C3_d4_s100` `rejection` (p = 1), `C3_d4_s100` `auto` (p = 1).
+- **G2.** Với `direct`, chi phí trung vị cuối thấp hơn `uniform` 1.2% ở `C2_w2_s100`, 26.6% ở `C2_w6_s100`, 1.6% ở `C3_d3_s100`, 1.8% ở `C3_d4_s100`. Các ô có p Holm ≥ 0.05 so với `uniform`: `C3_d3_s100` `direct` (p = 0.0784), `C3_d4_s100` `direct` (p = 1), `C3_d4_s100` `rejection` (p = 1), `C3_d4_s100` `auto` (p = 1).
 - Số lần chạy có chi phí cuối trùng từng bit với lần chạy `uniform` cùng seed: `C2_w2_s100` direct 0/50, rejection 0/50, auto 0/50; `C2_w6_s100` direct 0/50, rejection 0/50, auto 0/50; `C3_d3_s100` direct 0/50, rejection 8/50, auto 4/50; `C3_d4_s100` direct 7/50, rejection 50/50, auto 50/50. Khi ellipse phủ cả bản đồ, mọi lần rút loại bỏ đều được nhận (1 lần rút cho một mẫu), nên `rejection` tiêu thụ rng đúng như `uniform` và lần chạy chính là lần chạy RRT\*; `auto` chọn `rejection` trong trường hợp này.
 - **G3.** `auto` có số lần rút cho một mẫu không lớn hơn mode tốt hơn trong hai mode kia ở mọi instance.
 

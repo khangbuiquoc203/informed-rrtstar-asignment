@@ -26,6 +26,7 @@ import numpy as np
 import yaml
 
 from sbp.analysis import figstyle as F
+from sbp.analysis.stats import median_iqr
 from sbp.analysis.tables import read_csv
 from sbp.config import CONFIG_DIR, SEED, part_dirs
 from sbp.core.types import Problem, check_result
@@ -75,7 +76,7 @@ def anytime(rows: list[dict]) -> list[dict]:
         sel = [r for r in rows if r["instance"] == name]
         for n in CHECKPOINTS:
             q = np.array([float(r[f"cost_{n}"]) for r in sel]) / ref
-            q1, med, q3 = np.quantile(q, (0.25, 0.5, 0.75), method="higher")
+            med, q1, q3 = median_iqr(q)
             out.append({"instance": name, "reference": kind, "n_samples": n, "runs": len(sel),
                         "success": int(np.isfinite(q).sum()), "ratio_q1": f"{q1:.6f}",
                         "ratio_median": f"{med:.6f}", "ratio_q3": f"{q3:.6f}"})

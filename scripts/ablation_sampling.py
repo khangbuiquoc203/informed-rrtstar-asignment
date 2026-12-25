@@ -4,9 +4,9 @@ Every mode runs with the same seeds and number of samples on report instances of
 the runs of one seed share the tree up to the first solution and are paired.
 
 - runs.csv: one row per run: cost at every checkpoint, internal draws, checks, time.
-- summary.csv: per instance and mode: median cost / reference, draws per informed sample,
-  median time; Wilcoxon signed-rank test of the final cost against ``uniform`` (two-sided,
-  Holm-corrected over the rows of the table).
+- summary.csv: per instance and mode: median and quartiles of cost / reference, draws per
+  informed sample, median time; Wilcoxon signed-rank test of the final cost against ``uniform``
+  (two-sided, Holm-corrected over the rows of the table).
 
     python scripts/ablation_sampling.py [--workers N] [--runs R]
     python scripts/ablation_sampling.py --plot      # only redraw the figure from runs.csv
@@ -27,6 +27,7 @@ import yaml
 from scipy import stats
 
 from sbp.analysis import figstyle as F
+from sbp.analysis.stats import median_iqr
 from sbp.analysis.tables import read_csv
 from sbp.config import CONFIG_DIR, SEED, part_dirs
 from sbp.core.types import check_result
@@ -92,9 +93,10 @@ def summarise(rows: list[dict]) -> list[dict]:
             sel = [r for r in rows if (r["instance"], r["mode"]) == (name, m)]
             informed = sum(int(r["informed_samples"]) for r in sel)
             draws = sum(int(r["sampler_draws"]) for r in sel)
+            med, q1, q3 = median_iqr(cost[m] / ref)
             row = {"instance": name, "mode": m, "runs": len(sel),
                    "success": sum(int(r["success"]) for r in sel),
-                   "ratio_median": f"{np.quantile(cost[m], 0.5, method='higher') / ref:.6f}",
+                   "ratio_median": f"{med:.6f}", "ratio_q1": f"{q1:.6f}", "ratio_q3": f"{q3:.6f}",
                    "draws_per_informed_sample": f"{draws / informed:.3f}" if m != "uniform" and informed else "",
                    "time_median_s": f"{np.median([float(r['time_total_s']) for r in sel]):.3f}",
                    "p_holm_vs_uniform": ""}
@@ -114,8 +116,7 @@ def plot(rows: list[dict], path) -> None:
         ref = p.c_min if c3 else closed_form_cstar(p)
         for m in MODES:
             sel = [r for r in rows if (r["instance"], r["mode"]) == (name, m)]
-            med = [np.quantile([float(r[f"cost_{n}"]) for r in sel], 0.5, method="higher") / ref
-                   for n in CHECKPOINTS]
+            med = [median_iqr([float(r[f"cost_{n}"]) / ref for r in sel])[0] for n in CHECKPOINTS]
             text, col, ls = STYLE[m]
             ax.plot(CHECKPOINTS, med, ls, marker="o", ms=3, color=col, label=text)
         ax.set(title=F.title(name), ylabel=F.cost_label("c_min" if c3 else "cstar"))

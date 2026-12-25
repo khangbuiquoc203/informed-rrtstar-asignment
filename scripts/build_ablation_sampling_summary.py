@@ -21,9 +21,6 @@ from _summary import Part, md_table
 
 from sbp import config
 from sbp.analysis import tables as T
-from sbp.analysis.stats import median_iqr
-from sbp.env.cstar import closed_form_cstar
-from sbp.env.generators import get_problem
 
 P = Part("ablation_sampling", "`scripts/ablation_sampling.py`")
 INFORMED = ("direct", "rejection", "auto")
@@ -61,13 +58,8 @@ def identical_to_uniform(runs: list[dict], name: str, mode: str) -> int:
     return int(np.sum(final_costs(runs, name, mode) == final_costs(runs, name, "uniform")))
 
 
-def tex_table(summary: list[dict], runs: list[dict] | None = None) -> str:
+def tex_table(summary: list[dict]) -> str:
     """Table A3: one block per instance, its name printed once."""
-    refs = {}
-    if runs is not None:
-        for name in S.INSTANCES:
-            prob = get_problem(name)
-            refs[name] = prob.c_min if name.startswith("C3") else closed_form_cstar(prob)
     lines, last = [], None
     for r in summary:
         first = T.tex_instance(r["instance"]) if r["instance"] != last else ""
@@ -75,14 +67,10 @@ def tex_table(summary: list[dict], runs: list[dict] | None = None) -> str:
             lines.append(r"    \hline")
         last = r["instance"]
         draws, p = r["draws_per_informed_sample"], r["p_holm_vs_uniform"]
-        cost_cell = T.vn(float(r["ratio_median"]), ".4f")
-        if runs is not None:
-            ratios = final_costs(runs, r["instance"], r["mode"]) / refs[r["instance"]]
-            _, q1, q3 = median_iqr(ratios)
-            cost_cell = f"{cost_cell} [{T.vn(q1, '.4f')}; {T.vn(q3, '.4f')}]"
+        med, q1, q3 = (T.vn(float(r[f"ratio_{k}"]), ".4f") for k in ("median", "q1", "q3"))
         lines.append("    " + " & ".join([
             first, rf"\texttt{{{r['mode']}}}", f"{r['success']}/{r['runs']}",
-            cost_cell, T.vn(float(draws), ".3f") if draws else "--",
+            f"{med} [{q1}; {q3}]", T.vn(float(draws), ".3f") if draws else "--",
             T.vn(float(r["time_median_s"]), ".3f"), T.pval(float(p)) if p else "--"]) + r" \\")
     body = "\n".join(lines)
     n_tests = sum(bool(r["p_holm_vs_uniform"]) for r in summary)
@@ -157,7 +145,7 @@ def macros(summary: list[dict], g1: list[dict], runs: list[dict]) -> str:
 def write_tex(out: Path) -> None:
     """Table A3 and ablation_sampling_macros.tex from the committed CSVs."""
     runs, summary = P.read("runs.csv"), P.read("summary.csv")
-    for name, text in (("tabA3_sampling.tex", tex_table(summary, runs)),
+    for name, text in (("tabA3_sampling.tex", tex_table(summary)),
                        ("ablation_sampling_macros.tex", macros(summary, g1_tests(runs), runs))):
         (out / name).write_text(text, encoding="utf-8", newline="\n")
 
@@ -186,8 +174,9 @@ def main() -> None:
 
 Nguồn: `tables/summary.csv`; hình `figures/ablation_sampling.pdf`; Bảng A3 ở `report/tables/tabA3_sampling.tex`.
 
-{md_table(["instance", "mode", "thành công", "cost / ref (trung vị)", "lần rút / mẫu informed", "t trung vị [s]", "p Holm vs uniform"],
-          [[r["instance"], r["mode"], f"{r['success']}/{r['runs']}", r["ratio_median"],
+{md_table(["instance", "mode", "thành công", "cost / ref (trung vị [Q1, Q3])", "lần rút / mẫu informed", "t trung vị [s]", "p Holm vs uniform"],
+          [[r["instance"], r["mode"], f"{r['success']}/{r['runs']}",
+            f"{r['ratio_median']} [{r['ratio_q1']}, {r['ratio_q3']}]",
             r["draws_per_informed_sample"] or "–", r["time_median_s"], r["p_holm_vs_uniform"] or "–"]
            for r in summary])}
 
