@@ -15,8 +15,13 @@ as prior work, Section II-B). OMPL's InformedRRTstar does prune by default
 than 5 % since the last prune, it removes the vertices v whose heuristic |v - start| +
 |v - goal| exceeds c. Every path through such a vertex is longer than c, so
 pruning drops no state that could improve the solution; it keeps the tree, and hence the
-neighbour queries, smaller. This class does the same work per iteration as RRT*, one reason
-its time per sample differs from OMPL's.
+neighbour queries, smaller. This class keeps every vertex, one reason its time per sample
+differs from OMPL's.
+
+An iteration follows the same steps as RRT* but usually costs more: once the samples
+concentrate in E(c), the ball of radius r_n holds more neighbours, and ``direct`` draws again
+whenever a point of the ellipsoid falls outside the map. For the same number of samples it
+therefore runs longer than RRT* (measured in Section 5.2 of the report).
 """
 
 from __future__ import annotations

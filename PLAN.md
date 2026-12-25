@@ -25,16 +25,16 @@ Mỗi người phụ trách trọn vẹn phần của mình: **mã, mục báo c
 | **Hoàng Anh** | RRT\*: cài đặt, tính đúng, PC vs AO, độ phức tạp, log–log | – |
 | **Kiều Ngân** | Runner, metric, thống kê, đồ thị, optimality gap, ghép báo cáo | Tích hợp & tái lập |
 
-| Mục báo cáo | Người viết | Hình / bảng |
+| Mục báo cáo | Người viết | Hình / bảng (số trong báo cáo) |
 |---|---|---|
-| 1. Introduction | Khang | – |
-| 2. Problem formulation & complexity | Khang | Hình 1 |
-| 3. Algorithms | Hoàng Anh (RRT\*), Trọng Anh (Informed RRT\*) | Algorithm 1, 2 |
-| 4. Algorithm analysis | Hoàng Anh, Trọng Anh, Khang (kd-tree) | Hình 4, 5, Bảng 3, Hình A1–A3 |
-| 5. Experiments | Kiều Ngân | Hình 2, 3, 6, 7, Bảng 2, 4, Hình A4 |
-| 6. Extensions | Trọng Anh | Bảng E1, FCITLite |
+| 1. Introduction | Khang | Bảng 1 |
+| 2. Problem formulation & complexity | Khang | Hình 1, Bảng 2 |
+| 3. Algorithms | Hoàng Anh (RRT\*), Trọng Anh (Informed RRT\*) | Thuật toán 1, 2 |
+| 4. Algorithm analysis | Hoàng Anh, Trọng Anh, Khang (kd-tree) | Hình 2–6, Bảng 3–5 |
+| 5. Experiments | Kiều Ngân | Hình 7–11, Bảng 6–8 |
+| 6. Extensions | Trọng Anh | Thuật toán 3, Bảng 9–11 |
 | 7. Conclusion & limitations | Kiều Ngân | – |
-| References, Phụ lục | Kiều Ngân ghép, cả nhóm xác nhận % đóng góp | Bảng phân công |
+| References, Phụ lục | Kiều Ngân ghép, cả nhóm xác nhận % đóng góp | Bảng 12 (phân công), Hình 12–14 |
 
 Video: Khang → Hoàng Anh → Trọng Anh → Kiều Ngân, mỗi người 5–6 phút, có tên trên màn hình, trình bày đúng mục mình viết.
 
@@ -74,9 +74,9 @@ Trọng Anh: FCITLite, profiling ──► mục Extensions
 | QK6 | `scripts/ablation_nn.py`, `scripts/plot_envs.py` | Ablation A1 (kd-tree vs brute-force), Hình 1 | `reports/kdtree/`, `reports/envs/` |
 | QK7 | `report/sections/01_intro.tex`, `02_problem.tex`, phần kd-tree của `04_analysis.tex` | Viết | Biên dịch được |
 
-- **Đã có:** QK1 — `src/sbp/core/types.py` (`Box`, `Problem`, `Result`, `Planner`, `check_result`); QK2 — `src/sbp/env/collision.py` (`CollisionChecker`: đếm check, kiểm tra cạnh theo `delta`, bản batch bằng gọi tuần tự); QK3 — `src/sbp/env/generators.py`, `configs/envs.yaml` (C1, C2, C3, `maze_2d`, `get_problem`, `list_problems`). Báo cáo `reports/core_env/summary.md` (mục 1–2: bài toán hình thức, cận dưới c_min, bất biến của kết quả, bộ kiểm tra va chạm, môi trường và chứng minh; mục 3: kiểm chứng số; mục 6 là đề xuất, chờ nhóm duyệt); giải thích từng bước ở `docs/prove_core_env_step_by_step.md`.
+- **Đã có:** QK1 — `src/sbp/core/types.py` (`Box`, `Problem`, `Result`, `Planner`, `check_result`); QK2 — `src/sbp/env/collision.py` (`CollisionChecker`: đếm check, kiểm tra cạnh theo `delta`, bản batch bằng gọi tuần tự); QK3 — `src/sbp/env/generators.py`, `configs/envs.yaml` (C1, C2, C3, `maze_2d`, `get_problem`, `list_problems`). Báo cáo `reports/core_env/summary.md` (mục 1–2: bài toán hình thức, cận dưới c_min, bất biến của kết quả, bộ kiểm tra va chạm, môi trường và chứng minh; mục 3: kiểm chứng số; mục 6: quyết định thiết kế P1–P9 và nơi áp dụng); giải thích từng bước ở `docs/prove_core_env_step_by_step.md`.
 - **Branch `feat/kdtree-ompl` (QK4–QK6):** `src/sbp/ds/kdtree.py`; `src/sbp/baselines/ompl_planners.py` (mọi check của OMPL đi qua `CollisionChecker`; job `ompl` riêng trong CI); `src/sbp/env/certificate.py` (mọi seed C3 trong `configs/envs.yaml` được chứng nhận khả thi), `src/sbp/env/cstar.py` (`c*` dạng đóng); ablation A1 và Hình 1. Báo cáo `reports/kdtree/`, `reports/ompl/`, `reports/envs/` (`theory.md` viết tay, `summary.md` sinh từ bảng).
-- **Còn lại:** QK7.
+- **Branch `docs/report-intro-problem` (QK7):** `report/sections/01_intro.tex`, `02_problem.tex`, `04_analysis_kdtree.tex`.
 - **Giao cho:** cả nhóm `Problem`, `CollisionChecker`, `get_problem` (QK1–QK3); Hoàng Anh `KDTree` (QK4); Kiều Ngân `OMPLPlanner` để chạy qua runner (QK5).
 
 #### Hoàng Anh — RRT\*
@@ -86,14 +86,14 @@ Trọng Anh: FCITLite, profiling ──► mục Extensions
 | HA1 | `src/sbp/planners/tree.py` | Mảng tăng dần, `set_parent`, `propagate_cost`, `path_to` | Bất biến cost + không chu trình |
 | HA2 | `src/sbp/planners/rrt_star.py` | RRT\* đầy đủ (radius/knn, exponent, `rewire=False` → RRT), trace | Môi trường rỗng 20.000 mẫu ≤ 1,01·c_min |
 | HA3 | `src/sbp/planners/rrt_star.py` | `estimate_free_volume`, `gamma_threshold` (Định lý 38) | Khớp giá trị tính tay |
-| HA4 | `scripts/scaling.py` | Log–log n = 2¹⁰…2¹⁶ | `reports/scaling/` (CSV + Hình 4) |
-| HA5 | `scripts/ablation_gamma.py` | Ablation A2 (γ, số mũ bán kính, không rewire) | `reports/ablation_gamma/` (Hình A2) |
+| HA4 | `scripts/scaling.py` | Log–log n = 2¹⁰…2¹⁶ | `reports/scaling/` (CSV + Hình 2) |
+| HA5 | `scripts/ablation_gamma.py` | Ablation A2 (γ, số mũ bán kính, không rewire) | `reports/ablation_gamma/` (Hình 3) |
 | HA6 | `scripts/animate_tree.py` | Animation cây + ellipse cho video | MP4/GIF trên C1 |
 | HA7 | `report/sections/03_algorithms.tex` (RRT\*), `04_analysis.tex` (RRT\*) | Viết | Biên dịch được |
 
 - **Nhận:** QK1–QK3 của Khang; `KDTree` (QK4) khi có.
 - **Giao cho:** Trọng Anh `RRTStar` để kế thừa; Kiều Ngân planner chạy qua runner.
-- **Đã có (HA1–HA7):** branch `feat/rrt-star` (HA1–HA3: `src/sbp/planners/tree.py`, `src/sbp/planners/rrt_star.py`, `gamma_threshold`, `estimate_free_volume`, `stop_cost`; môi trường rỗng 20 000 mẫu ≤ 1,01·c_min là một unit test; Informed RRT\* của `feat/informed-planner` qua 13/13 test với `RRTStar` này); branch `feat/rrt-star-analysis` (HA4 `scripts/scaling.py` → `reports/scaling/`, Hình 4; HA5 `scripts/ablation_gamma.py` → `reports/ablation_gamma/`, Hình A2, có số mũ 1/(d+1) của Solovey và cộng sự; HA6 `scripts/animate_tree.py` → `reports/animation/figures/` MP4, GIF); branch `docs/report-rrt-star` (HA7: `report/sections/03_algorithms.tex`, `04_analysis.tex`, mục RRT\*). RRT\* dùng `KDTree` ngay từ đầu (`nn="brute"` để đối chiếu).
+- **Đã có (HA1–HA7):** branch `feat/rrt-star` (HA1–HA3: `src/sbp/planners/tree.py`, `src/sbp/planners/rrt_star.py`, `gamma_threshold`, `estimate_free_volume`, `stop_cost`; môi trường rỗng 20 000 mẫu ≤ 1,01·c_min là một unit test; Informed RRT\* của `feat/informed-planner` qua 13/13 test với `RRTStar` này); branch `feat/rrt-star-analysis` (HA4 `scripts/scaling.py` → `reports/scaling/`, Hình 2; HA5 `scripts/ablation_gamma.py` → `reports/ablation_gamma/`, Hình 3, có số mũ 1/(d+1) của Solovey và cộng sự; HA6 `scripts/animate_tree.py` → `reports/animation/figures/` MP4, GIF); branch `docs/report-rrt-star` (HA7: `report/sections/03_algorithms.tex`, `04_analysis.tex`, mục RRT\*). RRT\* dùng `KDTree` ngay từ đầu (`nn="brute"` để đối chiếu).
 
 #### Trọng Anh — Informed RRT\*, mở rộng (trưởng nhóm)
 
@@ -102,17 +102,17 @@ Trọng Anh: FCITLite, profiling ──► mục Extensions
 | TA1 | `src/sbp/sampling/informed.py` | `sample_unit_ball`, `rotation_to_world`, `InformedSampler`, `in_informed_set` | Mẫu trong ellipse; CᵀC = I, det C = 1; KS cho ‖x_ball‖^d |
 | TA2 | `src/sbp/planners/informed_rrt_star.py` | Kế thừa `RRTStar`, chỉ ghi đè `_sample`; mode direct / rejection / uniform / auto | mode uniform trùng RRT\* cùng seed |
 | TA3 | `scripts/informed_probability.py` | Monte Carlo xác suất rơi vào tập informed theo d, so với Eq. 3 | Mọi ô qua kiểm định nhị thức chính xác (Bonferroni trong mỗi thiết lập, mức họ 0.0013); độ nhạy theo từng ô và theo cả họ ghi trong summary; `reports/informed_probability/` |
-| TA4 | `scripts/ablation_sampling.py` | Ablation A3 (direct vs rejection vs uniform vs auto) | `reports/ablation_sampling/` (Hình A3) |
+| TA4 | `scripts/ablation_sampling.py` | Ablation A3 (direct vs rejection vs uniform vs auto) | `reports/ablation_sampling/` (Hình 6, Bảng 5) |
 | TA5 | `src/sbp/extensions/fcit_lite.py` | FCITLite (batch, nối đầy đủ, hàng đợi cạnh cục bộ, lazy) | Giải C1–C3; môi trường rỗng → c_min |
-| TA6 | `scripts/profile_collision.py` | cProfile: tỷ trọng collision / nearest / rewire | `reports/profiling/` (Bảng E1) |
+| TA6 | `scripts/profile_collision.py` | cProfile: tỷ trọng collision / nearest / rewire | `reports/profiling/` (Bảng 11) |
 | TA7 | `report/sections/03_algorithms.tex` (Informed), `04_analysis.tex` (Informed), `06_extensions.tex` | Viết | Biên dịch được |
 
-- **Branch `feat/informed-rrt-star` (TA1, TA3):** `src/sbp/sampling/informed.py` (`InformedSampler` với các mode `direct` theo paper, `rejection`, `uniform`, `auto`; `auto` chọn direct khi thể tích ellipsoid nhỏ hơn thể tích bản đồ, giống OMPL); `scripts/informed_probability.py` (Hình 5, Bảng 3). Báo cáo `reports/informed_probability/` (`theory.md`: tập informed chứa mọi trạng thái cải thiện được, lấy mẫu trực tiếp cho phân bố đều, Eq. 3, số lần rút của từng mode).
+- **Branch `feat/informed-rrt-star` (TA1, TA3):** `src/sbp/sampling/informed.py` (`InformedSampler` với các mode `direct` theo paper, `rejection`, `uniform`, `auto`; `auto` chọn direct khi thể tích ellipsoid nhỏ hơn thể tích bản đồ, giống OMPL); `scripts/informed_probability.py` (Hình 5). Báo cáo `reports/informed_probability/` (`theory.md`: tập informed chứa mọi trạng thái cải thiện được, lấy mẫu trực tiếp cho phân bố đều, Eq. 3, số lần rút của từng mode).
 - **TA2 cần ở `RRTStar`:** thuộc tính `best_cost` (∞ tới lời giải đầu); mỗi vòng lặp gọi `_sample()` đúng một lần; `n_samples` = số lần gọi `_sample()`. `InformedRRTStar._sample` gọi `super()._sample()` khi chưa có lời giải hoặc ở mode `uniform`, nên cây giống hệt RRT\* cùng seed. Mặc định của planner vẫn là `mode="direct"`.
 
-- **Branch `feat/extensions` (TA5, một phần TA6):** `src/sbp/extensions/fcit_lite.py` (mỗi lần tìm trả về đường ngắn nhất của đồ thị nối đầy đủ, chứng minh ở `reports/fcit_lite/theory.md`); `scripts/profile_collision.py` tự bỏ qua planner chưa có, chạy lại khi có `RRTStar`.
-- **Branch `feat/informed-planner` (TA2, TA4):** `src/sbp/planners/informed_rrt_star.py`, `scripts/ablation_sampling.py`; import `RRTStar` nên chỉ merge sau `feat/rrt-star`.
-- **Branch `feat/informed-ablation` (TA4, TA6):** chạy A3 và profiling khi đã có `RRTStar`; `scripts/build_ablation_sampling_summary.py` → `reports/ablation_sampling/` (Bảng A3, Hình A3, kiểm định G1 giữa ba mode informed), `scripts/build_profiling_summary.py` → `reports/profiling/` (Bảng E1); Mục 4 thêm ablation A3, Mục 6 thêm Bảng E1. `scripts/profile_collision.py` đếm thời gian của `solve` lồng nhau một lần (`InformedRRTStar.solve` gọi `RRTStar.solve`).
+- **Branch `feat/extensions` (TA5, một phần TA6):** `src/sbp/extensions/fcit_lite.py` (mỗi lần tìm trả về đường ngắn nhất của đồ thị nối đầy đủ, chứng minh ở `reports/fcit_lite/theory.md`); `scripts/profile_collision.py` đo FCITLite; phần RRT\* và Informed RRT\* chạy ở branch `feat/informed-ablation`.
+- **Branch `feat/informed-planner` (TA2, TA4):** `src/sbp/planners/informed_rrt_star.py`, `scripts/ablation_sampling.py`; import `RRTStar` nên merge sau `feat/rrt-star`.
+- **Branch `feat/informed-ablation` (TA4, TA6):** chạy A3 và profiling cho RRT\*, Informed RRT\*; `scripts/build_ablation_sampling_summary.py` → `reports/ablation_sampling/` (Bảng 5, Hình 6, kiểm định G1 giữa ba mode informed), `scripts/build_profiling_summary.py` → `reports/profiling/` (Bảng 11); Mục 4 thêm ablation A3, Mục 6 thêm Bảng 11. `scripts/profile_collision.py` đếm thời gian của `solve` lồng nhau một lần (`InformedRRTStar.solve` gọi `RRTStar.solve`).
 - **Báo cáo:** `report/sections/` có `01_intro`, `02_problem`, `03_algorithms_informed`, `04_analysis_kdtree`, `04_analysis_informed`, `06_extensions`. `03_algorithms.tex` và `04_analysis.tex` `\input` các file con này sau phần RRT\*. `main.tex` cần `amsmath`, `amssymb`, `amsthm` (môi trường `proposition`, `corollary`), `graphicx`, `algorithm`, `algpseudocode`, hỗ trợ tiếng Việt.
 
 - **Nhận:** `RRTStar` của Hoàng Anh; `CollisionChecker.is_motion_valid_batch` của Khang (cho FCITLite).
@@ -128,12 +128,12 @@ Trọng Anh: FCITLite, profiling ──► mục Extensions
 | KN4 | `src/sbp/analysis/stats.py` | `median_iqr`, `median_ci`, `mann_whitney_holm` | Khớp ví dụ có đáp án |
 | KN5 | `src/sbp/analysis/plots.py`, `figstyle.py`, `tables.py`, `scripts/build_experiments_summary.py` | Cost–time, success-vs-time, boxplot, bảng LaTeX; `summary.md` | Một lệnh sinh lại mọi hình/bảng |
 | KN6 | `configs/main.yaml`, `configs/paper_repro.yaml`, `scripts/run_all.sh` | Thí nghiệm chính + tái hiện paper | Chạy trọn trên máy benchmark |
-| KN7 | `scripts/ablation_delta.py` | Ablation A4 (độ nhạy theo `delta`, ngân sách) | `reports/ablation_delta/` (Hình A4) |
+| KN7 | `scripts/ablation_delta.py` | Ablation A4 (độ nhạy theo `delta`, ngân sách) | `reports/ablation_delta/` (Hình 11) |
 | KN8 | `report/main.tex`, `05_experiments.tex`, `07_conclusion.tex`, `08_appendix.tex` | Khung LaTeX từ ngày đầu, viết + ghép | PDF hoàn chỉnh |
 
 - **Nhận:** mọi planner (Khang, Hoàng Anh, Trọng Anh) theo chữ ký chung ở mục 3.
 - **Giao cho:** cả nhóm runner và config mẫu `configs/smoke.yaml` để tự chạy thử; bảng/hình cho mục 5.
-- **Đã có (KN1–KN8):** branch `feat/bench-pipeline` (KN1 runner + `configs/smoke.yaml`, KN2 metric, KN3 `c*` bằng đồ thị tầm nhìn, KN4 thống kê); branch `feat/experiments` (gộp `feat/informed-planner`; KN5 `tables.py`, `plots.py`, `scripts/build_experiments_summary.py`; KN6 `configs/main.yaml`, `configs/paper_repro.yaml`, `scripts/run_all.sh`, kết quả 2 100 lần chạy trong `reports/experiments/`; KN7 `scripts/ablation_delta.py` → `reports/ablation_delta/`, Hình A4); branch `docs/report-final` (KN8: `report/main.tex`, `05_experiments.tex`, `07_conclusion.tex`, `08_appendix.tex`, `report/main.pdf`). Số liệu trong văn bản lấy từ các macro `report/tables/*_macros.tex` do script sinh.
+- **Đã có (KN1–KN8):** branch `feat/bench-pipeline` (KN1 runner + `configs/smoke.yaml`, KN2 metric, KN3 `c*` bằng đồ thị tầm nhìn, KN4 thống kê); branch `feat/experiments` (gộp `feat/informed-planner`; KN5 `tables.py`, `plots.py`, `scripts/build_experiments_summary.py`; KN6 `configs/main.yaml`, `configs/paper_repro.yaml`, `scripts/run_all.sh`, kết quả 2 100 lần chạy trong `reports/experiments/`; KN7 `scripts/ablation_delta.py` → `reports/ablation_delta/`, Hình 11); branch `docs/report-final` (KN8: `report/main.tex`, `05_experiments.tex`, `07_conclusion.tex`, `08_appendix.tex`, `report/main.pdf`). Số liệu trong văn bản lấy từ các macro `report/tables/*_macros.tex` do script sinh.
 - **Phụ lục:** MSSV, % đóng góp (chia đều 25%) và khai báo công cụ ở `report/sections/08_appendix.tex`.
 
 ---
@@ -159,11 +159,11 @@ Trọng Anh: FCITLite, profiling ──► mục Extensions
 |---|---|---|---|---|
 | 1 | 2/12 – 3/12 | #1, #2 | Nền chung + runner + khung LaTeX | – |
 | 2 | 5/12 | #3 | RRT\* chạy qua runner | – |
-| 3 | 9/12 | #4, #5 | Đủ 3 planner + OMPL qua runner | `v0.1-pipeline` |
-| 4 | 13/12 – 16/12 | #6, #7, #8 | Đủ code + script; đóng băng code | `v0.9-freeze` |
+| 3 | 9/12 | #4, #5 | Đủ 3 planner + OMPL qua runner | – |
+| 4 | 13/12 – 16/12 | #6, #7, #8 | Đủ code + script | – |
 | 5 | 20/12 – 22/12 | #9 – #12 | Báo cáo hoàn chỉnh | `v1.0-submit` |
 
-Thí nghiệm chính thức chạy trên commit có tag `v0.9-freeze`; ghi mã commit vào mục Experiments. Sau 16/12 chỉ merge branch `docs/` và `fix/`. Tag do trưởng nhóm gắn.
+Cột "Hạn" là kế hoạch ban đầu. Thí nghiệm chính và phần tái hiện paper chạy trên commit `b74a668` (`reports/experiments/tables/run_info.csv`, Phụ lục A.2 của báo cáo); sau commit đó, planner, bộ kiểm tra va chạm và runner chỉ đổi docstring và comment. Tag duy nhất là `v1.0-submit`, gắn trên commit nộp bài.
 
 ---
 

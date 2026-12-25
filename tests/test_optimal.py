@@ -46,10 +46,12 @@ def test_two_boxes_choose_the_gap():
     assert math.isclose(cost, 2 * math.sqrt(2**2 + 2**2) + 2)
 
 
-@pytest.mark.parametrize("name", [n for n in list_problems("report") if n[:2] in ("C1", "C2")][::3])
-def test_matches_closed_form_of_c1_c2(name):
-    p = get_problem(name)
-    assert math.isclose(reference_cost(p)[0], closed_form_cstar(p), rel_tol=1e-12)
+def test_matches_closed_form_on_every_2d_instance():
+    names = {n for split in ("tune", "report") for n in list_problems(split) if n[:2] in ("C1", "C2")}
+    assert len(names) == 150                                   # (4 gaps + 6 widths) * 15 seeds
+    for name in sorted(names) + ["maze2d"]:
+        p = get_problem(name)
+        assert math.isclose(reference_cost(p)[0], closed_form_cstar(p), rel_tol=1e-12), name
 
 
 def test_c3_falls_back_to_cmin_and_disconnected_is_inf():

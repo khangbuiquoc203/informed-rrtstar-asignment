@@ -1,8 +1,8 @@
-"""Build reports/profiling/summary.md and Table E1 from reports/profiling/tables/profile.csv.
+"""Build reports/profiling/summary.md and Table 11 from reports/profiling/tables/profile.csv.
 
 Sections 0 and 3 are generated from the CSV and the constants of scripts/profile_collision.py;
 sections 1-2 are copied from reports/profiling/theory.md. Also writes
-report/tables/tabE1_profile.tex (Table E1) and report/tables/profile_macros.tex (numbers quoted
+report/tables/tabE1_profile.tex (Table 11) and report/tables/profile_macros.tex (numbers quoted
 in the text of Section 6).
 
 Usage:
@@ -32,7 +32,7 @@ def pct(x: str | float) -> str:
 
 
 def tex_pct(x: str | float) -> str:
-    """Share for Table E1, with the Vietnamese decimal comma like the text."""
+    """Share for Table 11, with the Vietnamese decimal comma like the text."""
     return T.vn(100 * float(x), ".1f") + "\\%"
 
 
@@ -42,7 +42,7 @@ def share_range(rows: list[dict], label: str, key: str) -> tuple[float, float]:
 
 
 def tex_table(rows: list[dict]) -> str:
-    """Table E1: one block per planner, its name printed once."""
+    """Table 11: one block per planner, its name printed once."""
     lines, last = [], None
     for r in rows:
         first = TEX_LABEL[r["planner"]] if r["planner"] != last else ""
@@ -79,7 +79,7 @@ def macros(rows: list[dict]) -> str:
         for key in ("collision", "neighbours", "sampling"):
             lo, hi = share_range(rows, label, key)
             k = key.capitalize()
-            # numbers in the text: Vietnamese decimal comma (as in Table E1)
+            # numbers in the text: Vietnamese decimal comma (as in Table 11)
             lines += [rf"\newcommand{{\Prof{m}{k}Min}}{{{T.vn(100 * lo, '.1f')}\%}}",
                       rf"\newcommand{{\Prof{m}{k}Max}}{{{T.vn(100 * hi, '.1f')}\%}}"]
         lines.append(rf"\newcommand{{\Prof{m}N}}{{{T.vn(S.PLANNERS[label][3])}}}")
@@ -87,7 +87,7 @@ def macros(rows: list[dict]) -> str:
 
 
 def write_tex(out: Path) -> None:
-    """Table E1 and profile_macros.tex from the committed CSV."""
+    """Table 11 and profile_macros.tex from the committed CSV."""
     rows = P.read("profile.csv")
     for name, text in (("tabE1_profile.tex", tex_table(rows)), ("profile_macros.tex", macros(rows))):
         (out / name).write_text(text, encoding="utf-8", newline="\n")
@@ -113,7 +113,7 @@ def main() -> None:
         P.theory(),
         f"""## 3. Kết quả đo
 
-Nguồn: `tables/profile.csv`; Bảng E1 ở `report/tables/tabE1_profile.tex`.
+Nguồn: `tables/profile.csv`; Bảng 11 của báo cáo: `report/tables/tabE1_profile.tex`.
 
 {md_table(["planner", "instance", "mẫu", "state check", "wall [s]", "profiled [s]"]
           + [f"{k}" for k in SHARES],

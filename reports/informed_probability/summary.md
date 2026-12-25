@@ -1,4 +1,4 @@
-# Xác suất rơi vào tập informed theo số chiều — 2026-12-11, commit 1cf56a3
+# Xác suất rơi vào tập informed theo số chiều — 2026-12-25, commit 0504a15
 
 > Mọi con số ở mục 0, 3 được sinh bởi `scripts/build_informed_probability_summary.py` từ `reports/informed_probability/tables/*.csv` (do `scripts/informed_probability.py` tạo ra). Mục 1–2 (lý thuyết, chứng minh) viết tay ở `reports/informed_probability/theory.md`.
 
@@ -134,7 +134,7 @@ Sau lời giải đầu, `direct` có `E[N] = 1` khi `E ⊂ X`. Còn `rejection`
 
 ## 3. Kiểm chứng số
 
-### 3.1 Bảng 3: hộp ôm sát (S1), Hệ quả 1
+### 3.1 Hộp ôm sát (S1), Hệ quả 1
 
 | d | ζ_d/2^d (Eq. 3) | Monte Carlo, c/c_min = 1.05 [CI 95%] | Monte Carlo, c/c_min = 1.2 [CI 95%] | Monte Carlo, c/c_min = 1.5 [CI 95%] | p-value nhỏ nhất |
 |---|---|---|---|---|---|
@@ -198,7 +198,7 @@ Mỗi ô ghi `p_Eq3 / p_mc`.
 
 - `E(c)` tràn khỏi bản đồ ở 20/21 ô, nên Eq. 3 chỉ là cận trên. Ở ô `d = 2`, `c/c_min = 1.05`, `E(c) ⊂ X` nên Eq. 3 là đẳng thức; sai số tương đối -0.00552%. Cận lớn hơn 1 ở 14/21 ô (đúng các ô có `c/c_min ≥ 1.2`).
 - Monte Carlo vượt cận một cách có ý nghĩa ở 0/21 ô.
-- Khi start và goal nằm gần góc bản đồ và `c_best` còn xa `c_min`, tập informed chiếm phần lớn bản đồ; lợi ích của lấy mẫu informed chỉ xuất hiện khi `c_best` tiến gần `c_min` (giả thuyết H3 của thí nghiệm chính).
+- Khi start và goal nằm gần góc bản đồ và `c_best` còn xa `c_min`, tập informed chiếm phần lớn bản đồ; lợi ích của lấy mẫu informed chỉ xuất hiện khi `c_best` tiến gần `c_min`.
 
 ### 3.4 Số lần rút mỗi mẫu được nhận (Mệnh đề 5)
 
@@ -234,11 +234,11 @@ Mỗi ô ghi `p_Eq3 / p_mc`.
 
 Độ lệch lớn nhất giữa số lần rút đo được và công thức `λ(E)/λ(E∩X)` (direct), `λ(X)/λ(E∩X)` (rejection) là 1.8%. Ở 3/9 cấu hình `E ⊂ X`, nên `λ(E∩X)/λ(X)` là giá trị đúng và `direct` cần đúng 1 lần rút; các cấu hình khác dùng ước lượng Monte Carlo. Theo định nghĩa, `auto` dùng `direct` khi `λ(E)/λ(X) < 1` và `rejection` khi ngược lại, nên dự đoán của nó là dự đoán của chế độ được chọn; bảng chỉ kiểm số lần rút đo được khớp dự đoán đó.
 
-## 4. Bàn giao cho Informed RRT\* (TA2) và ablation lấy mẫu (TA4)
+## 4. Dùng trong Informed RRT\* và ablation lấy mẫu A3
 
 - **Cách dùng:** `InformedSampler(problem.start, problem.goal, problem.lo, problem.hi)` dựng một lần cho mỗi bài toán. Mỗi vòng lặp gọi `sample(rng, c_best, mode)` với rng của planner.
-- **Trước lời giải đầu** (`c_best = ∞`) và ở chế độ `uniform`, `InformedRRTStar._sample` nên gọi `super()._sample()`. Cây khi đó giống hệt RRT\* cùng seed, kể cả khi RRT\* có goal bias hoặc rút mẫu đều theo cách khác.
-- **`n_samples`** đếm số lần gọi `_sample()`, kể cả trước lời giải đầu. Tổng số lần rút bên trong (`sampler.draws`) ghi vào `extra["sampler_draws"]`; vì trước lời giải đầu `_sample()` gọi `super()._sample()` mà không qua sampler, bộ đếm này chỉ tính các lần rút sau lời giải đầu. Ablation cần so số lần rút trên số mẫu **sau** lời giải đầu, hoặc ghi cả hai bộ đếm.
+- **Trước lời giải đầu** (`c_best = ∞`) và ở chế độ `uniform`, `InformedRRTStar._sample` gọi `super()._sample()`. Cây khi đó giống hệt RRT\* cùng seed, kể cả khi RRT\* có goal bias hoặc rút mẫu đều theo cách khác.
+- **`n_samples`** đếm số lần gọi `_sample()`, kể cả trước lời giải đầu. Tổng số lần rút bên trong (`sampler.draws`) ghi vào `extra["sampler_draws"]`; vì trước lời giải đầu `_sample()` gọi `super()._sample()` mà không qua sampler, bộ đếm này chỉ tính các lần rút sau lời giải đầu. Ablation A3 vì vậy so số lần rút trên số mẫu **sau** lời giải đầu (cột `informed_samples` của `reports/ablation_sampling/tables/runs.csv`).
 - **Ba chế độ** `direct`, `rejection`, `auto` cho cùng phân bố trên `E ∩ X` (Mệnh đề 3), nên ablation A3 so được thuần túy chi phí lấy mẫu; `uniform` (= RRT\*) là đối chứng, lấy mẫu trên cả `X`.
 - **Đầu vào:** chi phí nhỏ hơn `c_min` quá dải làm tròn (tương đối `5e-13`, bằng nửa dung sai `1e-12` của phép kiểm thành viên), kể cả `−∞`, và start/goal ngoài bản đồ đều báo `ValueError`; chế độ `uniform` bỏ qua chi phí.
 
@@ -246,7 +246,7 @@ Mỗi ô ghi `p_Eq3 / p_mc`.
 
 - Eq. 3 và mọi bảng ở đây dùng tập informed theo độ dài Euclid. Tập này không biết vật cản, nên trên bản đồ buộc đi vòng, nơi `c* ≫ c_min`, nó gần như toàn bản đồ (mục 3.3).
 - Monte Carlo ở S2 với `d = 8`, `c/c_min = 1.05` chỉ có vài lần trúng. Kiểm định ở ô đó hợp lệ nhưng có độ nhạy thấp.
-- Số lần rút đo trên miền `[0, 100]^d` không vật cản. Trong planner, chi phí lấy mẫu còn phải so với chi phí collision check mỗi vòng lặp (TA6).
+- Số lần rút đo trên miền `[0, 100]^d` không vật cản. Trong planner, chi phí lấy mẫu còn phải so với chi phí collision check mỗi vòng lặp (`reports/profiling/summary.md`).
 
 ## 6. Tài liệu tham khảo
 

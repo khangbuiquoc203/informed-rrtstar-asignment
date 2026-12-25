@@ -136,15 +136,15 @@ cert = certify(get_problem("C3_d4_s100"))
 cert.certified, cert.length            # True, U >= c* (Mệnh đề 1)
 ```
 
-- Gap trên C1, C2, maze: `(c − c*) / c*` với `c*` từ `closed_form_cstar`. Nếu nhóm vẫn dựng visibility graph để có `c*`, nên dùng công thức đóng làm phép kiểm cho nó (đề xuất: mọi instance phải khớp tới sai số làm tròn).
+- Gap trên C1, C2, maze: `(c − c*) / c*`. Phần thực nghiệm tính `c*` bằng đồ thị tầm nhìn (`sbp.analysis.optimal`); `tests/test_optimal.py` đối chiếu nó với `closed_form_cstar` trên mọi instance 2 chiều (sai số tương đối dưới `1e-12`).
 - Bẫy khi dựng visibility graph với hộp đóng: cho phép "chạm góc" là cần (đường tối ưu chạm góc), nhưng phải loại cạnh chạy dọc một mặt hộp. Ở C1 và maze, mặt đáy và mặt đỉnh của tường trùng biên bản đồ, nên một cạnh dọc mặt đó cho chi phí giả nhỏ hơn `c*` (theory, sau Bổ đề 4).
-- Gap trên C3: không có `c*`; báo khoảng `[(c − U)/U, (c − c_min)/c_min]` của Hệ quả 1 với `U` là cột `upper_bound` của `tables/c3_certificates.csv`.
-- Gap có thể âm một chút do kiểm cạnh rời rạc (core_env, Hệ quả 2(ii)); không phải lỗi miễn `c ≥ c*_{δ/2}`.
+- Gap trên C3: không có `c*`; gap thật nằm trong khoảng `[(c − U)/U, (c − c_min)/c_min]` của Hệ quả 1 với `U` là cột `upper_bound` của `tables/c3_certificates.csv`. Các bảng của báo cáo chia chi phí cho `c_min`, tức dùng đầu trên của khoảng này.
+- Gap có thể âm một chút do kiểm cạnh rời rạc (core_env, Hệ quả 2(ii)); không phải lỗi miễn `c ≥ c*_{δ/2}` (`tests/test_cost_bound.py` kiểm mọi lần chạy đã commit).
 
 Cho phần planner và thí nghiệm:
 
 - maze là đối chứng âm cho Informed RRT\\*: ellipse luôn chứa cả bản đồ (Mệnh đề 6), nên Informed RRT\\* lấy mẫu như RRT\\*. Một khác biệt lớn giữa hai planner trên maze là dấu hiệu cần kiểm tra cài đặt.
-- C2: lợi thế dự kiến của Informed RRT\\* tăng theo `width_ratio` (mục 4.4).
+- C2: lợi thế dự kiến của Informed RRT\\* tăng theo `width_ratio` (mục 4.4); kết quả đo ở `reports/experiments/summary.md`, phần tái hiện paper.
 - Chạy lại: `python scripts/certify_c3.py`, `python scripts/check_envs_m2.py`, rồi `python scripts/build_envs_summary.py`."""
 
 SECTION6 = """## 6. Giới hạn

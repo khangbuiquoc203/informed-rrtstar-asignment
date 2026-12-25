@@ -388,7 +388,7 @@ def macros(out: Path, summ, tests, psumm, ptests, runs, pruns, curves) -> None:
 
 
 def write_tex(out: Path) -> None:
-    """Tables 2-4 and exp_macros.tex from the committed CSVs."""
+    """Tables 6-8 and exp_macros.tex from the committed CSVs."""
     summ, tests, psumm, ptests, runs, pruns, curves = (T.read_csv(TAB / f"{n}.csv") for n in (
         "main_summary", "main_tests", "paper_summary", "paper_tests", "main_runs", "paper_runs",
         "main_curves_time"))
