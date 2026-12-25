@@ -8,6 +8,7 @@ import os
 
 import numpy as np
 import pytest
+import yaml
 
 if os.environ.get("SBP_REQUIRE_OMPL") == "1":
     import ompl  # noqa: F401  (must be importable in the OMPL job)
@@ -15,6 +16,7 @@ else:
     pytest.importorskip("ompl")
 
 from sbp.baselines.ompl_planners import OMPLPlanner  # noqa: E402
+from sbp.bench.runner import load_config, load_runs, run_config, strip_time  # noqa: E402
 from sbp.core.types import Box, Problem, check_result  # noqa: E402
 from sbp.env import generators as gen  # noqa: E402
 from sbp.env.collision import CollisionChecker  # noqa: E402
@@ -88,6 +90,21 @@ def test_same_seed_same_result():
     _, a, _ = _solve("RRTstar", p, 11, max_samples=300)
     _, b, _ = _solve("RRTstar", p, 11, max_samples=300)
     assert a.cost == b.cost and a.n_state_checks == b.n_state_checks
+
+
+def test_same_seed_same_result_in_another_process(tmp_path):
+    """The runner starts one process per run, so equal rows mean that an OMPL run depends on its
+    seed only and not on the process (Remark 2 of reports/ompl/theory.md)."""
+    cfg = {"name": "t", "runs": 2, "budget": {"max_samples": 400, "time_budget": 60}, "timeout": 120,
+           "workers": 2, "instances": ["C1_gap0.05_s100", "C2_w2_s100", "C3_d4_s100"],
+           "planners": [{"label": "OMPL-RRTConnect", "budget": {"max_samples": None, "time_budget": 60}},
+                        {"label": "OMPL-RRTstar"}, {"label": "OMPL-InformedRRTstar"}]}
+    path = tmp_path / "cfg.yaml"
+    path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    a, b = (load_runs(run_config(load_config(path), out=tmp_path / f"{k}.jsonl", quiet=True)) for k in "ab")
+    assert len(a) == 3 * 3 * 2 and all(r["error"] is None and r["violations"] == [] for r in a + b)
+    assert any(r["success"] for r in a if r["label"] == "OMPL-InformedRRTstar")
+    assert [strip_time(r) for r in a] == [strip_time(r) for r in b]
 
 
 @pytest.mark.parametrize("name", ["RRTstar", "InformedRRTstar"])
