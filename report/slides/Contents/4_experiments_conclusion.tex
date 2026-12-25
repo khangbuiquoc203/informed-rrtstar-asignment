@@ -77,23 +77,23 @@
       \centering
       \includegraphics[width=\linewidth]{figA_box_cost.pdf}
       \vspace{0.15em}
-      {\scriptsize Phân bố chi phí cuối (50 lần chạy). Tính tiệm cận tối ưu là bảo đảm khi $n \to \infty$, không nói gì về chất lượng ở ngân sách hữu hạn. Bước lái $\eta$ là tham số đáng khảo sát nhất, nhóm chưa làm.}
+      {\scriptsize Phân bố chi phí cuối (50 lần chạy). Tính tiệm cận tối ưu là bảo đảm khi $n \to \infty$, không nói gì về chất lượng ở ngân sách hữu hạn. Bước lái $\eta$ là tham số đáng khảo sát nhất, nhóm chưa làm.\par}
   \end{columns}
 \end{frame}
 
 \begin{frame}[shrink]{Tái hiện bài báo Informed RRT\textsuperscript{*} (Gammell et al., 2014)}
   \begin{columns}[T]
-    \column{0.34\textwidth}
+    \column{0.31\textwidth}
       \centering
-      \includegraphics[width=0.72\linewidth]{fig6_width_time.pdf}\\
+      \includegraphics[height=3cm]{fig6_width_time.pdf}\\
       {\scriptsize (a) Độ rộng bản đồ C2 ($\rho=1\text{--}6$)}
-    \column{0.34\textwidth}
+    \column{0.31\textwidth}
       \centering
-      \includegraphics[width=0.72\linewidth]{fig7_gap_time.pdf}\\
+      \includegraphics[height=3cm]{fig7_gap_time.pdf}\\
       {\scriptsize (b) Độ cao khe C1 (5\% $\to$ 2\%)}
-    \column{0.30\textwidth}
+    \column{0.36\textwidth}
       \centering
-      \includegraphics[width=0.72\linewidth]{fig9_tolerance_time.pdf}\\
+      \includegraphics[height=3cm]{fig9_tolerance_time.pdf}\\
       {\scriptsize (c) Dung sai mục tiêu (3\% $\to$ 1\%)}
   \end{columns}
   \vspace{0.3em}
@@ -145,7 +145,7 @@
       \begin{block}{Kết quả chính đã đạt được}
         \footnotesize
         \begin{itemize}
-          \item Tự cài lõi \texttt{RRT*}, \texttt{Informed RRT*}, \texttt{kd-tree}, \texttt{CollisionChecker}, \texttt{FCITLite}; khoảng 1\,000 unit test; kết quả của \nRuns{} lần chạy có \nViol{} vi phạm bất biến.
+          \item Tự cài lõi \texttt{RRT*}, \texttt{Informed RRT*}, \texttt{kd-tree}, \texttt{CollisionChecker}, \texttt{FCITLite}; khoảng 1000 unit test; kết quả của \nRuns{} lần chạy có \nViol{} vi phạm bất biến.
           \item \textbf{Informed RRT\textsuperscript{*}} cho chi phí nhỏ hơn RRT\textsuperscript{*} có ý nghĩa trên C1, C2, C3 ($d=3$); chi phí cuối cùng cỡ với OMPL; các xu hướng chính của bài báo gốc lặp lại được.
           \item Đồ thị log--log khớp với hai chế độ của bán kính nối; 4 ablation cho cấu trúc láng giềng, bán kính nối, cách lấy mẫu và $\delta$.
           \item \textbf{FCITLite:} chi phí nhỏ hơn RRT\textsuperscript{*} trên C3 với số check cùng cỡ, nhưng tốn gấp \FcitMoreChecksvsRsCOne{} lần số check trên C1; kiểm tra va chạm chiếm \ProfFcitCollisionMin--\ProfFcitCollisionMax{} thời gian của nó.

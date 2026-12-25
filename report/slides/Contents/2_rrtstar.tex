@@ -64,7 +64,7 @@
         \end{enumerate}
       \end{block}
       \vspace{0.2em}
-      {\footnotesize\color{html-hcmut-1} Kiểm chứng: (T1)--(T4) bằng unit test; kết quả của \nRuns{} lần chạy thí nghiệm có \nViol{} vi phạm bất biến, \nInvalid{} đường đi bị bộ kiểm tra mới từ chối.}
+      {\footnotesize\color{html-hcmut-1} Kiểm chứng: (T1)--(T4) bằng unit test; kết quả của \nRuns{} lần chạy thí nghiệm có \nViol{} vi phạm bất biến, \nInvalid{} đường đi bị bộ kiểm tra mới từ chối.\par}
   \end{columns}
 \end{frame}
 
@@ -100,6 +100,7 @@
     \column{0.50\textwidth}
       \centering
       \scriptsize
+      \setlength{\tabcolsep}{4pt}
       \begin{tabular}{ll}
         \toprule
         \textbf{Bước (1 vòng, $n$ đỉnh)} & \textbf{Thời gian kỳ vọng (kd-tree)} \\
@@ -108,7 +109,7 @@
         \textsc{Nearest} & $O(\log n)$ (xấu nhất $O(n)$) \\
         Kiểm tra 1 cạnh & $O((\eta/\delta)\,m\,d)$ \\
         \textsc{Near}($r_n$) & $O(\log n + |X_{\mathrm{near}}|)$ \\
-        Chọn cha & $O(|X_{\mathrm{near}}|\log|X_{\mathrm{near}}|) + \le |X_{\mathrm{near}}|$ cạnh \\
+        Chọn cha & $O(|X_{\mathrm{near}}|\log|X_{\mathrm{near}}|)$, $\le |X_{\mathrm{near}}|$ cạnh \\
         Nối lại & $\le |X_{\mathrm{near}}|$ cạnh + cập nhật cây con \\
         \midrule
         \textbf{Bộ nhớ} & $O(nd)$ (mảng cây + kd-tree) \\
