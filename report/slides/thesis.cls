@@ -52,6 +52,12 @@
 \setbeamerfont{frametitle}{size=\large}
 \setbeamerfont{block title}{size=\small}
 
+% Clean column subheading (keeps at most 1 highlight block per frame)
+\newcommand{\colhead}[1]{%
+  \par\noindent{\bfseries\color{html-hcmut-1}#1}\par\vspace{2pt}%
+  {\color{html-hcmut-0}\hrule height 0.8pt}\vspace{0.35em}%
+}
+
 % Presenter name shown on every content slide (rubric requirement)
 \newcommand{\insertpresenter}{Nhóm NMMB}
 \newcommand{\presenter}[1]{\renewcommand{\insertpresenter}{#1}}

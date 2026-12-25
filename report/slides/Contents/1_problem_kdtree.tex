@@ -28,25 +28,24 @@
 \begin{frame}{Phát biểu hình thức \& Độ khó}
   \begin{columns}[T]
     \column{0.48\textwidth}
-      \begin{block}{Định nghĩa hình thức}
-        \footnotesize
-        \begin{itemize}
-          \item Không gian $X = [\mathit{lo}, \mathit{hi}] \subset \mathbb{R}^d$ ($d \in \{2,3,4\}$); vật cản $X_{\mathrm{obs}} = \bigcup_{j=1}^m B_j$; $X_{\mathrm{free}} = X \setminus X_{\mathrm{obs}}$.
-          \item \textbf{Input:} $X$, $x_{\mathrm{start}}$, $x_{\mathrm{goal}}$, oracle kiểm tra $x \in X_{\mathrm{free}}$, ngân sách.
-          \item \textbf{Output:} đường liên tục $\sigma \colon [0,1] \to X_{\mathrm{free}}$ nối $x_{\mathrm{start}} \to x_{\mathrm{goal}}$; $\Sigma$ là tập các đường đó.
-          \item \textbf{Mục tiêu:} cực tiểu hóa độ dài $c(\sigma)$; $c^* = \inf_{\sigma \in \Sigma} c(\sigma) \ge c_{\min} = \lVert x_{\mathrm{goal}} - x_{\mathrm{start}} \rVert$.
-          \item \textbf{Hệ quả:} $\frac{c - c_{\min}}{c_{\min}} \ge \frac{c - c^*}{c^*}$ (cận trên optimality gap khi chưa biết $c^*$).
-        \end{itemize}
-      \end{block}
+      \colhead{Định nghĩa hình thức}
+      \footnotesize
+      \begin{itemize}
+        \item Không gian $X = [\mathit{lo}, \mathit{hi}] \subset \mathbb{R}^d$ ($d \in \{2,3,4\}$); vật cản $X_{\mathrm{obs}} = \bigcup_{j=1}^m B_j$; $X_{\mathrm{free}} = X \setminus X_{\mathrm{obs}}$.
+        \item \textbf{Input:} $X$, $x_{\mathrm{start}}$, $x_{\mathrm{goal}}$, oracle kiểm tra $x \in X_{\mathrm{free}}$, ngân sách.
+        \item \textbf{Output:} đường liên tục $\sigma \colon [0,1] \to X_{\mathrm{free}}$ nối $x_{\mathrm{start}} \to x_{\mathrm{goal}}$; $\Sigma$ là tập các đường đó.
+        \item \textbf{Mục tiêu:} cực tiểu hóa độ dài $c(\sigma)$; $c^* = \inf_{\sigma \in \Sigma} c(\sigma) \ge c_{\min} = \lVert x_{\mathrm{goal}} - x_{\mathrm{start}} \rVert$.
+        \item \textbf{Hệ quả:} $\frac{c - c_{\min}}{c_{\min}} \ge \frac{c - c^*}{c^*}$ (cận trên optimality gap khi chưa biết $c^*$).
+      \end{itemize}
     \column{0.50\textwidth}
-      \begin{block}{Độ khó tính toán}
-        \footnotesize
-        \begin{itemize}
-          \item \textbf{Tổng quát ($d$ là input):} tồn tại đường đi là \textbf{PSPACE-hard} (Reif, 1979).
-          \item \textbf{Đường ngắn nhất 3D} giữa đa diện: \textbf{NP-hard} (Canny \& Reif, 1987).
-          \item \textbf{Đa giác 2D:} đa thức bằng visibility graph.
-        \end{itemize}
-      \end{block}
+      \colhead{Độ khó tính toán}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{Tổng quát ($d$ là input):} tồn tại đường đi là \textbf{PSPACE-hard} (Reif, 1979).
+        \item \textbf{Đường ngắn nhất 3D} giữa đa diện: \textbf{NP-hard} (Canny \& Reif, 1987).
+        \item \textbf{Đa giác 2D:} đa thức bằng visibility graph.
+      \end{itemize}
+      \vspace{0.4em}
       \begin{block}{Mệnh đề 2.3 (Trường hợp $m$ hộp tường minh, $d$ cố định)}
         \footnotesize
         Các đầu mút hộp chia mỗi trục thành $\le 4m+3$ điểm/khoảng $\Rightarrow$ đồ thị ô lồi tối đa $(4m+3)^d$ đỉnh quyết định $\Sigma \ne \emptyset$. Tuy nhiên vẫn hàm mũ theo $d$ và cần biết tường minh $X_{\mathrm{obs}}$.

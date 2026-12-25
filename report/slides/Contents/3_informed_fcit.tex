@@ -19,34 +19,32 @@
         \end{algorithmic}
       \end{block}
     \column{0.45\textwidth}
-      \begin{block}{Tập informed $E(c)$ \& Thiết kế}
-        \footnotesize
-        \[
-          E(c) = \{x \in \mathbb{R}^d : \lVert x - x_{\mathrm{start}} \rVert + \lVert x - x_{\mathrm{goal}} \rVert \le c\}
-        \]
-        \begin{itemize}
-          \item Ellipsoid tròn xoay tiêu điểm $x_{\mathrm{start}}, x_{\mathrm{goal}}$; khi $c$ giảm, các tập $E(c)$ lồng nhau và co lại.
-          \item \textbf{Trước lời giải đầu:} gọi đúng \texttt{\_sample} của RRT\textsuperscript{*} $\Rightarrow$ dựng cùng một cây khi cùng seed.
-          \item \textbf{Không tỉa cây \& giữ nguyên $r_n$:} để mọi khác biệt trong thí nghiệm đến thuần túy từ bước lấy mẫu.
-          \item Cài 4 chế độ: \texttt{direct}, \texttt{rejection}, \texttt{auto}, \texttt{uniform}.
-        \end{itemize}
-      \end{block}
+      \colhead{Tập informed $E(c)$ \& Thiết kế}
+      \footnotesize
+      \[
+        E(c) = \{x \in \mathbb{R}^d : \lVert x - x_{\mathrm{start}} \rVert + \lVert x - x_{\mathrm{goal}} \rVert \le c\}
+      \]
+      \begin{itemize}
+        \item Ellipsoid tròn xoay tiêu điểm $x_{\mathrm{start}}, x_{\mathrm{goal}}$; khi $c$ giảm, các tập $E(c)$ lồng nhau và co lại.
+        \item \textbf{Trước lời giải đầu:} gọi đúng \texttt{\_sample} của RRT\textsuperscript{*} $\Rightarrow$ dựng cùng một cây khi cùng seed.
+        \item \textbf{Không tỉa cây \& giữ nguyên $r_n$:} để mọi khác biệt trong thí nghiệm đến thuần túy từ bước lấy mẫu.
+        \item Cài 4 chế độ: \texttt{direct}, \texttt{rejection}, \texttt{auto}, \texttt{uniform}.
+      \end{itemize}
   \end{columns}
 \end{frame}
 
 \begin{frame}{Chứng minh: Tính đầy đủ của $E(c)$ \& Lấy mẫu đều}
   \begin{columns}[T]
     \column{0.48\textwidth}
-      \begin{block}{Mệnh đề 4.4 (Chứa mọi trạng thái cải thiện được)}
-        \footnotesize
-        Mọi điểm $x$ nằm trên một đường $\sigma$ từ $x_{\mathrm{start}}$ tới $x_{\mathrm{goal}}$ thỏa:
-        \[
-          c(\sigma) = c(\sigma_{1}) + c(\sigma_{2}) \ge \lVert x - x_{\mathrm{start}} \rVert + \lVert x_{\mathrm{goal}} - x \rVert = f(x).
-        \]
-        Do đó nếu $x \notin E(c)$ (tức $f(x) > c$) thì \textbf{không đường nào đi qua $x$ có chi phí $\le c$}.\\
-        \vspace{0.3em}
-        Tập này là \emph{chặt}: khi không có vật cản và $X$ lồi, đường gấp khúc $x_{\mathrm{start}} \to x \to x_{\mathrm{goal}}$ dài đúng $f(x)$. \hfill$\square$
-      \end{block}
+      \colhead{Mệnh đề 4.4 (Chứa mọi trạng thái cải thiện được)}
+      \footnotesize
+      Mọi điểm $x$ nằm trên một đường $\sigma$ từ $x_{\mathrm{start}}$ tới $x_{\mathrm{goal}}$ thỏa:
+      \[
+        c(\sigma) = c(\sigma_{1}) + c(\sigma_{2}) \ge \lVert x - x_{\mathrm{start}} \rVert + \lVert x_{\mathrm{goal}} - x \rVert = f(x).
+      \]
+      Do đó nếu $x \notin E(c)$ (tức $f(x) > c$) thì \textbf{không đường nào đi qua $x$ có chi phí $\le c$}.\\
+      \vspace{0.3em}
+      Tập này là \emph{chặt}: khi không có vật cản và $X$ lồi, đường gấp khúc $x_{\mathrm{start}} \to x \to x_{\mathrm{goal}}$ dài đúng $f(x)$. \hfill$\square$
     \column{0.50\textwidth}
       \begin{block}{Mệnh đề 4.5 (Lấy mẫu đều trên $E(c) \cap X$)}
         \footnotesize
@@ -131,16 +129,15 @@
         \end{algorithmic}
       \end{block}
     \column{0.42\textwidth}
-      \begin{block}{Ý tưởng \& Mệnh đề 6.1}
-        \footnotesize
-        \begin{itemize}
-          \item \textbf{Bỏ hẳn kd-tree:} mọi cặp trạng thái là cạnh ứng viên.
-          \item \textbf{Kiểm tra lười + nhớ cạnh:} chỉ kiểm va chạm khi cạnh lên đầu $H$, mỗi cạnh tối đa 1 lần. Với \FcitLazySamples{} mẫu, chỉ \FcitLazyShareMin{}--\FcitLazyShareMax{} số cạnh được kiểm; kiểm mọi cạnh tốn gấp \FcitLazyRatioMin{}--\FcitLazyRatioMax{} lần số check.
-          \item \textbf{Hàng đợi phân tán:} $H$ chứa tối đa $|V|$ phần tử thay vì $|V|^2$.
-          \item \textbf{Mệnh đề 6.1:} khóa $f$ lấy ra không giảm, như A\textsuperscript{*} với heuristic nhất quán $\Rightarrow$ mỗi lần tìm cho đường ngắn nhất trên đồ thị nối đầy đủ.
-          \item \textbf{AO:} đồ thị này chứa mọi đồ thị PRM bán kính cố định trên cùng tập mẫu, và $E(c)$ không bỏ sót đường tốt hơn (Mệnh đề 4.4).
-        \end{itemize}
-      \end{block}
+      \colhead{Ý tưởng \& Mệnh đề 6.1}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{Bỏ hẳn kd-tree:} mọi cặp trạng thái là cạnh ứng viên.
+        \item \textbf{Kiểm tra lười + nhớ cạnh:} chỉ kiểm va chạm khi cạnh lên đầu $H$, mỗi cạnh tối đa 1 lần. Với \FcitLazySamples{} mẫu, chỉ \FcitLazyShareMin{}--\FcitLazyShareMax{} số cạnh được kiểm; kiểm mọi cạnh tốn gấp \FcitLazyRatioMin{}--\FcitLazyRatioMax{} lần số check.
+        \item \textbf{Hàng đợi phân tán:} $H$ chứa tối đa $|V|$ phần tử thay vì $|V|^2$.
+        \item \textbf{Mệnh đề 6.1:} khóa $f$ lấy ra không giảm, như A\textsuperscript{*} với heuristic nhất quán $\Rightarrow$ mỗi lần tìm cho đường ngắn nhất trên đồ thị nối đầy đủ.
+        \item \textbf{AO:} đồ thị này chứa mọi đồ thị PRM bán kính cố định trên cùng tập mẫu, và $E(c)$ không bỏ sót đường tốt hơn (Mệnh đề 4.4).
+      \end{itemize}
   \end{columns}
 \end{frame}
 
