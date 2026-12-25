@@ -1,0 +1,52 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Slide thuyết trình BTL CO5115 — Chủ đề 1: Informed & Batch Sampling-Based Planning
+% Biên dịch:
+%   - Local (từ report/slides/):  latexmk -pdf main.tex   (hoặc -xelatex)
+%   - Overleaf (upload thư mục report/, chọn Main document = slides/main.tex, compiler = pdfLaTeX)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass{thesis}
+
+% Tự nhận thư mục chứa bảng macro và nội dung (chạy từ report/slides/ hoặc từ report/)
+\IfFileExists{../tables/exp_macros.tex}{%
+  \newcommand{\TableDir}{../tables}%
+  \newcommand{\ContentDir}{Contents}%
+}{%
+  \newcommand{\TableDir}{tables}%
+  \newcommand{\ContentDir}{slides/Contents}%
+}
+
+% Nạp toàn bộ macro số liệu tự sinh từ CSV (khớp 100% với báo cáo PDF)
+\input{\TableDir/exp_macros}
+\input{\TableDir/scaling_macros}
+\input{\TableDir/ablation_gamma_macros}
+\input{\TableDir/ablation_delta_macros}
+\input{\TableDir/ablation_sampling_macros}
+\input{\TableDir/profile_macros}
+\input{\TableDir/fcit_macros}
+\input{\TableDir/kdtree_macros}
+\input{\TableDir/prob_macros}
+
+\begin{document}
+  \input{\ContentDir/cover}
+  \input{\ContentDir/contents}
+
+  \presenter{Bùi Quốc Khang -- 2670303}
+  \section{Bài toán, môi trường và kd-tree}
+  \input{\ContentDir/1_problem_kdtree}
+
+  \presenter{Trịnh Hoàng Anh -- 2670250}
+  \section{Thuật toán RRT\textsuperscript{*} và phân tích độ phức tạp}
+  \input{\ContentDir/2_rrtstar}
+
+  \presenter{Nguyễn Trọng Anh -- 2670251}
+  \section{Informed RRT\textsuperscript{*}, demo và mở rộng FCITLite}
+  \input{\ContentDir/3_informed_fcit}
+
+  \presenter{Lã Thị Kiều Ngân -- 2670333}
+  \section{Thực nghiệm, tái hiện bài báo và kết luận}
+  \input{\ContentDir/4_experiments_conclusion}
+
+  \presenter{Nhóm NMMB}
+  \input{\ContentDir/ending}
+\end{document}

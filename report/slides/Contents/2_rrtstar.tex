@@ -1,0 +1,179 @@
+% Đoạn 2: Trịnh Hoàng Anh (2670250) — RRT*, tính đúng, PC vs AO, độ phức tạp, A2
+
+\begin{frame}{Thuật toán 1: RRT\textsuperscript{*} (Karaman \& Frazzoli, 2011)}
+  \begin{columns}[T]
+    \column{0.56\textwidth}
+      \begin{block}{Một vòng lặp \texttt{RRTStar.\_iterate}}
+        \scriptsize
+        \begin{algorithmic}[1]
+          \State $x_{\mathrm{rand}} \gets \textsc{Sample}()$;\quad $v \gets \textsc{Nearest}(V, x_{\mathrm{rand}})$
+          \State $x_{\mathrm{new}} \gets \textsc{Steer}(x_v, x_{\mathrm{rand}}, \eta)$
+          \If{\textbf{not} \textsc{MotionValid}$(x_v, x_{\mathrm{new}})$} \Return \EndIf
+          \State $N \gets \textsc{Near}(V, x_{\mathrm{new}}, r_n) \cup \{v\}$;\quad $p \gets v$
+          \ForAll{$u \in N$ tăng dần theo $g(u) + \lVert x_u - x_{\mathrm{new}} \rVert$}
+            \If{$g(u) + \lVert x_u - x_{\mathrm{new}} \rVert \ge g(v) + \lVert x_v - x_{\mathrm{new}} \rVert$} \textbf{break} \EndIf
+            \If{\textsc{MotionValid}$(x_u, x_{\mathrm{new}})$} $p \gets u$;\ \textbf{break} \EndIf
+          \EndFor
+          \State thêm $x_{\mathrm{new}}$ vào cây với cha $p$
+          \ForAll{$u \in N \setminus \{p\}$ với $g(x_{\mathrm{new}}) + \lVert x_{\mathrm{new}} - x_u \rVert < g(u)$}
+            \If{\textsc{MotionValid}$(x_{\mathrm{new}}, x_u)$} $\textsc{SetParent}(u, x_{\mathrm{new}})$ \EndIf
+          \EndFor
+          \State cập nhật cha của $x_{\mathrm{goal}}$ (trong bán kính $r_{\mathrm{goal}}$) và $c_{\mathrm{best}}$
+        \end{algorithmic}
+      \end{block}
+    \column{0.42\textwidth}
+      \begin{block}{Bán kính kết nối \& Thiết kế}
+        \footnotesize
+        \[
+          r_n = \min\Bigl\{\gamma \Bigl(\frac{\log n}{n}\Bigr)^{1/d},\ \eta\Bigr\}
+        \]
+        \begin{itemize}
+          \item \textbf{Chọn cha lười (sorted):} dừng ở ứng viên hợp lệ đầu tiên $\Rightarrow$ cùng cha tối ưu, ít kiểm tra cạnh hơn.
+          \item \textbf{Dùng lại kết quả kiểm tra:} cạnh đã kiểm khi chọn cha không kiểm lại khi nối lại.
+          \item \textbf{RRT = trường hợp riêng:} \texttt{rewire=False} tạo đúng cùng tập đỉnh với RRT\textsuperscript{*} khi cùng seed.
+        \end{itemize}
+      \end{block}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Tính đúng: Bất biến cây \& Chứng minh không chu trình}
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+      \begin{block}{Bất biến sau mỗi vòng lặp (\texttt{Tree.check\_invariants})}
+        \footnotesize
+        \begin{itemize}
+          \item \textbf{(T1)} $g(\text{gốc}) = 0$; $g(u) = g(\mathrm{cha}(u)) + \ell(u)$ (chính xác từng bit dấu phẩy động).
+          \item \textbf{(T2)} $\ell(u) = \lVert x_u - x_{\mathrm{cha}(u)} \rVert$ (sai số tương đối $\le 10^{-12}$).
+          \item \textbf{(T3)} Con trỏ cha tạo cây gốc $x_{\mathrm{start}}$, \textbf{không chu trình}.
+          \item \textbf{(T4)} Danh sách con khớp đúng con trỏ cha.
+          \item Mọi cạnh trên cây và tới đích đều đã qua \textsc{MotionValid}; $c_{\mathrm{best}}$ không tăng.
+        \end{itemize}
+      \end{block}
+    \column{0.50\textwidth}
+      \begin{block}{Mệnh đề 4.1 (Nối lại không bao giờ tạo chu trình)}
+        \footnotesize
+        \textbf{Chứng minh:}
+        \begin{enumerate}
+          \item Mọi cạnh có độ dài $\ge 0$ và phép cộng dấu phẩy động số không âm là đơn điệu $\Rightarrow$ mọi đỉnh $w$ trong cây con của $u$ thỏa $g(w) \ge g(u)$.
+          \item Điều kiện nối lại $u$ sang cha mới $x_{\mathrm{new}}$ là:
+          \[
+            g(x_{\mathrm{new}}) + \lVert x_{\mathrm{new}} - x_u \rVert < g(u) \implies g(x_{\mathrm{new}}) < g(u).
+          \]
+          \item Do đó $x_{\mathrm{new}}$ \textbf{không thể nằm trong cây con của $u$} $\Rightarrow$ không tạo chu trình!
+          \item \textsc{SetParent} cập nhật $g$ cây con từ trên xuống $\Rightarrow$ khôi phục (T1). \hfill$\square$
+        \end{enumerate}
+      \end{block}
+      \vspace{0.2em}
+      {\footnotesize\color{html-hcmut-1} Kiểm chứng máy: \nRuns{} lần chạy thí nghiệm $\rightarrow$ \nViol{} vi phạm bất biến, \nInvalid{} đường bị từ chối.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Đầy đủ xác suất (PC) vs Tiệm cận tối ưu (AO)}
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+      \begin{block}{Phân biệt hai loại bảo đảm}
+        \footnotesize
+        \begin{itemize}
+          \item \textbf{PC (Probabilistically Complete):} khi có lời giải độ thoáng dương, $P(\text{tìm được 1 lời giải sau } n \text{ mẫu}) \to 1$.
+          \item \textbf{AO (Asymptotically Optimal):} $P(\lim_{n\to\infty} c_n = c^*) = 1$ với mọi bài toán có lời giải tối ưu bền vững.
+          \item \textbf{PC $\not\Rightarrow$ AO:} RRT là PC nhưng chi phí hầu chắc chắn hội tụ về giá trị $> c^*$.
+          \item \textbf{RRT\textsuperscript{*} là PC:} với cùng dãy mẫu, RRT\textsuperscript{*} thêm đúng cùng tập đỉnh như RRT $\Rightarrow$ thừa hưởng PC.
+        \end{itemize}
+      \end{block}
+    \column{0.50\textwidth}
+      \begin{block}{Ngưỡng $\gamma^*$ để RRT\textsuperscript{*} là AO (Định lý 38)}
+        \footnotesize
+        \[
+          \gamma > \gamma^* = \bigl(2(1 + 1/d)\bigr)^{1/d}\bigl(\mu(X_{\mathrm{free}})/\zeta_d\bigr)^{1/d}
+        \]
+        \begin{itemize}
+          \item \textbf{Trực giác:} kỳ vọng có $(\gamma^d \zeta_d / \mu(X_{\mathrm{free}}))\log n$ đỉnh trong quả cầu bán kính $r_n$ $\Rightarrow$ phủ chuỗi quả cầu dọc đường tối ưu. Nếu $\gamma$ quá nhỏ, cây suy biến về RRT.
+          \item \textbf{Lưu ý lý thuyết (Solovey et al., ICRA 2020):} chỉ ra lỗ hổng trong chứng minh gốc và đề xuất $r_n \propto (\log n / n)^{1/(d+1)}$.
+          \item Nhóm dùng mặc định $\gamma = 1{,}1\,\gamma^*$ (theo OMPL/paper) và khảo sát cả số mũ $1/(d+1)$ trong Ablation A2.
+        \end{itemize}
+      \end{block}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Độ phức tạp mỗi vòng lặp: Hai chế độ của $r_n$}
+  \begin{columns}[T]
+    \column{0.50\textwidth}
+      \centering
+      \scriptsize
+      \begin{tabular}{ll}
+        \toprule
+        \textbf{Bước (1 vòng, $n$ đỉnh)} & \textbf{Thời gian kỳ vọng (kd-tree)} \\
+        \midrule
+        Lấy mẫu, \textsc{Steer} & $O(d)$ \\
+        \textsc{Nearest} & $O(\log n)$ (xấu nhất $O(n)$) \\
+        Kiểm tra 1 cạnh & $O((\eta/\delta)\,m\,d)$ \\
+        \textsc{Near}($r_n$) & $O(\log n + |X_{\mathrm{near}}|)$ \\
+        Chọn cha & $O(|X_{\mathrm{near}}|\log|X_{\mathrm{near}}|) + \le |X_{\mathrm{near}}|$ cạnh \\
+        Nối lại & $\le |X_{\mathrm{near}}|$ cạnh + cập nhật cây con \\
+        \midrule
+        \textbf{Bộ nhớ} & $O(nd)$ (mảng cây + kd-tree) \\
+        \bottomrule
+      \end{tabular}
+    \column{0.48\textwidth}
+      \begin{block}{Hai chế độ của $\mathbb{E}|X_{\mathrm{near}}|$}
+        \footnotesize
+        Đặt $n^*$ là ngưỡng $\gamma(\log n^*/n^*)^{1/d} = \eta$:
+        \begin{itemize}
+          \item \textbf{Chế độ 1 ($n < n^*$, $r_n = \eta$ bị chặn):}\\
+                $\mathbb{E}|X_{\mathrm{near}}| \propto n$ $\Rightarrow$ $n$ vòng tốn $O(n^2)$ (hằng số nhỏ).
+          \item \textbf{Chế độ 2 ($n \ge n^*$, $r_n < \eta$ co dần):}\\
+                $\mathbb{E}|X_{\mathrm{near}}| = O(\log n)$ $\Rightarrow$ $n$ vòng tốn $O(n\log n)$.
+          \item \textbf{Ngưỡng thực tế:}
+            \begin{itemize}
+              \scriptsize
+              \item C1 ($d=2, \eta=5$): $n^* \approx \NstarCOne$ (chuyển sang $O(\log n)$ sớm).
+              \item C3 ($d=3, \eta=10$): $n^* \approx \NstarCThree$.
+              \item C3 ($d=4, \eta=10$): $n^* \approx \NstarCFour$ (bị chặn suốt thí nghiệm!).
+            \end{itemize}
+        \end{itemize}
+      \end{block}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Kiểm chứng độ phức tạp: Đồ thị log--log \& Profiling}
+  \centering
+  \includegraphics[width=0.94\linewidth]{fig4_scaling.pdf}
+  \vspace{0.15em}
+  \begin{columns}[T]
+    \column{0.54\textwidth}
+      \scriptsize
+      \begin{itemize}
+        \item \textbf{Hệ số góc log--log ($n \in [2^{12}, 2^{16}]$):} C1 = \SlopeCOne, C3 ($d=3$) = \SlopeCThree, C3 ($d=4$) = \SlopeCFour{} (đang ở chế độ $r_n=\eta$); duyệt toàn bộ trên C1 = \SlopeBrute.
+        \item Trên C1, cạnh ngắn dần theo $r_n$ nên số check chỉ tăng mũ \SlopeChecksCOne{} và thời gian/vòng gần hằng ($\approx \UsMaxCOne\,\mu\text{s}$).
+      \end{itemize}
+    \column{0.44\textwidth}
+      \scriptsize
+      \begin{itemize}
+        \item \textbf{Profiling (\texttt{cProfile}, \ProfileN{} mẫu):}
+          \begin{itemize}
+            \scriptsize
+            \item C1: va chạm \ShareCollisionCOne, kd-tree \ShareNeighboursCOne, cây \ShareTreeCOne.
+            \item C3 ($d=4$): va chạm \ShareCollisionCFour, kd-tree \ShareNeighboursCFour, cây \ShareTreeCFour.
+          \end{itemize}
+        \item Hai phần va chạm \& láng giềng ngang nhau, không phần nào áp đảo.
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Ablation A2: Độ nhạy theo bán kính nối $\gamma$, số mũ \& $k$-NN}
+  \begin{columns}[T]
+    \column{0.58\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{figA2_gamma.pdf}
+    \column{0.40\textwidth}
+      \begin{block}{Kết luận khớp Định lý 38 (\GammaRuns{} lần, 5000 mẫu)}
+        \footnotesize
+        \begin{itemize}
+          \item \textbf{Dưới ngưỡng ($\gamma = 0{,}25\gamma^*$):} chỉ \GNearQuarterCThree{} láng giềng/vòng trên C3 $\Rightarrow$ chi phí trùng RRT (\GRatioQuarterCThree{} vs \GRatioRRTCThree).
+          \item \textbf{Trên ngưỡng ($\gamma^* \to 4\gamma^*$):} chi phí trên C3 giảm từ \GRatioOneCThree{} xuống \GRatioFourCThree, nhưng số check tăng từ \GChecksDefCThree{} lên \GChecksFourCThree.
+          \item \textbf{Số mũ Solovey $1/(d+1)$:} giảm chi phí trên C3 (\GRatioSoloveyExpCThree, $p = \GPSoloveyExpCThree$) nhưng tốn \GChecksSoloveyExpCThree{} check.
+          \item \textbf{$k$-NN:} tốt hơn mặc định chút ít (C3: \GRatioKnnCThree, $p=\GPKnnCThree$) và không cần ước lượng $\mu(X_{\mathrm{free}})$.
+        \end{itemize}
+      \end{block}
+  \end{columns}
+\end{frame}
