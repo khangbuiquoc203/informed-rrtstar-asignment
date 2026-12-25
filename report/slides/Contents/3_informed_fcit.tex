@@ -37,7 +37,7 @@
 \begin{frame}{Chứng minh: Tính đầy đủ của $E(c)$ \& Lấy mẫu đều}
   \begin{columns}[T]
     \column{0.48\textwidth}
-      \begin{block}{Mệnh đề 4.3 (Chứa mọi trạng thái cải thiện được)}
+      \begin{block}{Mệnh đề 4.4 (Chứa mọi trạng thái cải thiện được)}
         \footnotesize
         Mọi điểm $x$ nằm trên một đường $\sigma$ từ $x_{\mathrm{start}}$ tới $x_{\mathrm{goal}}$ thỏa:
         \[
@@ -48,7 +48,7 @@
         Tập này là \emph{chặt}: khi không có vật cản và $X$ lồi, đường gấp khúc $x_{\mathrm{start}} \to x \to x_{\mathrm{goal}}$ dài đúng $f(x)$. \hfill$\square$
       \end{block}
     \column{0.50\textwidth}
-      \begin{block}{Mệnh đề 4.4 (Thuật toán 2 cho phân bố đều trên $E(c) \cap X$)}
+      \begin{block}{Mệnh đề 4.5 (Thuật toán 2 cho phân bố đều trên $E(c) \cap X$)}
         \footnotesize
         \begin{enumerate}
           \item $G / \lVert G \rVert$ đều trên mặt cầu $S^{d-1}$ (phân bố chuẩn bất biến qua phép quay).
@@ -56,7 +56,7 @@
           \item Phép biến đổi affine $z \mapsto C\,\mathrm{diag}(a,b,\dots,b)\,z + m$ là song ánh lên $E(c)$ với Jacobian hằng $ab^{d-1}$ $\Rightarrow$ bảo toàn tính đều.
           \item Lặp tới khi $x \in X$ là lấy phân bố có điều kiện $\Rightarrow$ đều trên $E(c) \cap X$. \hfill$\square$
         \end{enumerate}
-        $\Rightarrow$ Mật độ dương trên mọi vùng còn cải thiện được $\Rightarrow$ bảo toàn PC \& AO.
+        \textbf{PC:} trước lời giải đầu, cây trùng với cây của RRT\textsuperscript{*} nên thừa hưởng PC. \textbf{AO:} hai mệnh đề này là hai điều kiện mà lập luận của Gammell và cộng sự dựa vào; nhóm không chứng minh lại định lý gốc.
       \end{block}
   \end{columns}
 \end{frame}
@@ -67,14 +67,14 @@
       \centering
       \includegraphics[width=\linewidth]{fig5_informed_probability.pdf}
     \column{0.41\textwidth}
-      \begin{block}{Mệnh đề 4.5 (Xác suất mẫu đều rơi vào $E(c)$)}
+      \begin{block}{Mệnh đề 4.6 (Xác suất mẫu đều rơi vào $E(c)$)}
         \footnotesize
         \[
           P(x \in E(c)) \le \frac{\mu(E(c))}{\mu(X)} = \frac{c\,(c^2 - c_{\min}^2)^{(d-1)/2}\zeta_d}{2^d\,\mu(X)}
         \]
         \begin{itemize}
-          \item \textbf{Ngay cả hộp ôm sát $E(c)$:} tỷ số chỉ là $\zeta_d/2^d$: $78{,}5\%$ ($d=2$), $30{,}8\%$ ($d=4$), chỉ còn \textbf{$1{,}6\%$} ở $d=8$!
-          \item Khi $c \to c_{\min}$: giảm theo $(c - c_{\min})^{(d-1)/2}$.
+          \item \textbf{Ngay cả hộp ôm sát $E(c)$:} tỷ số chỉ là $\zeta_d/2^d$: $78{,}5\%$ ($d=2$), $30{,}8\%$ ($d=4$), chỉ còn \textbf{$1{,}6\%$} ở $d=8$.
+          \item Khi $X$ cố định chứa $E(c)$ và $c \to c_{\min}$: giảm theo $(c - c_{\min})^{(d-1)/2}$.
           \item \textbf{Kiểm chứng Monte Carlo (\ProbN{} mẫu/ô):} \ProbPassed/\ProbCells{} ô đạt kiểm định nhị thức chính xác (Bonferroni).
           \item \textbf{Giới hạn:} khi $E(c) \supseteq X$ (đi vòng xa), lấy mẫu informed trùng lấy mẫu đều.
         \end{itemize}
@@ -82,35 +82,35 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{Chi phí lấy mẫu \& Ablation A3 (\texttt{direct} vs \texttt{rejection} vs \texttt{auto})}
+\begin{frame}[shrink]{Chi phí lấy mẫu \& Ablation A3 (\texttt{direct} vs \texttt{rejection} vs \texttt{auto})}
   \begin{columns}[T]
     \column{0.56\textwidth}
       \centering
       \includegraphics[width=\linewidth]{ablation_sampling.pdf}
     \column{0.42\textwidth}
-      \begin{block}{Mệnh đề 4.6 \& Kết quả A3 (\AThreeRuns{} lần, \AThreeSamples{} mẫu)}
+      \begin{block}{Mệnh đề 4.7 \& Kết quả A3 (\AThreeRuns{} lần, \AThreeSamples{} mẫu)}
         \footnotesize
         \begin{itemize}
           \item \textbf{Số lần rút kỳ vọng:} \texttt{direct} là $\frac{\mu(E(c))}{\mu(E(c)\cap X)}$, \texttt{rejection} là $\frac{\mu(X)}{\mu(E(c)\cap X)}$ $\Rightarrow$ \texttt{direct} ít rút hơn $\iff \mu(E(c)) < \mu(X)$ (quy tắc \texttt{auto}).
-          \item \textbf{C2 ($\rho=6$):} khoảng cách tới $c^*$ giảm từ \AThreeGapUniformWSix{} xuống \AThreeGapDirectWSix{} ($p=\AThreePWSix$); \texttt{rejection} tốn \AThreeDrawsRejectionWSix{} rút/mẫu vs \AThreeDrawsDirectWSix{} của \texttt{direct}.
-          \item \textbf{C3 ($d=4$):} $E(c)$ tràn ngoài bản đồ $\Rightarrow$ \texttt{direct} tốn \AThreeDrawsDirectDFour{} rút/mẫu, còn \texttt{auto} chuyển sang \texttt{rejection} chỉ tốn \AThreeDrawsAutoDFour!
-          \item \textbf{3 mode informed cho cùng chi phí} (Wilcoxon Holm $p_{\min} = \AThreeGOnePMin$), khớp Mệnh đề 4.4.
+          \item \textbf{C2 ($\rho=6$):} khoảng cách tới $c^*$ giảm từ \AThreeGapUniformWSix{} (\texttt{uniform}) xuống \AThreeGapDirectWSix{} (\texttt{direct}, $p =$ \AThreePWSix); \texttt{rejection} tốn \AThreeDrawsRejectionWSix{} lần rút/mẫu, \texttt{direct} chỉ \AThreeDrawsDirectWSix.
+          \item \textbf{C3 ($d=4$):} $E(c)$ tràn ngoài bản đồ $\Rightarrow$ \texttt{direct} tốn \AThreeDrawsDirectDFour{} lần rút/mẫu, \texttt{auto} chuyển sang \texttt{rejection} nên chỉ tốn \AThreeDrawsAutoDFour. Chi phí không khác \texttt{uniform} có ý nghĩa.
+          \item \textbf{Giữa 3 mode informed} không thấy khác biệt chi phí (Wilcoxon, $p$ Holm nhỏ nhất bằng \AThreeGOnePMin), phù hợp Mệnh đề 4.5.
         \end{itemize}
       \end{block}
   \end{columns}
 \end{frame}
 
-\begin{frame}{Demo trực quan: Cây mọc \& Ellipsoid co lại trên C1 (khe 3\%)}
+\begin{frame}[shrink]{Demo trực quan: Cây mọc \& Ellipsoid co lại trên C1 (khe 3\%)}
   \centering
-  \includegraphics[width=0.84\linewidth]{tree_C1_gap003_s100.pdf}
-  \vspace{0.2em}
-  \begin{block}{Trình chiếu Video Demo (\texttt{reports/animation/figures/tree\_C1\_gap0.03\_s100.mp4})}
+  \includegraphics[height=0.58\textheight]{tree_C1_gap003_s100.pdf}
+  \vspace{0.1em}
+  \begin{block}{Video demo: \texttt{reports/animation/figures/tree\_C1\_gap0.03\_s100.mp4}}
     \footnotesize
-    Cùng seed 100, 3000 mẫu: trước lời giải đầu hai cây giống hệt nhau; ngay sau khi lọt qua khe, \textbf{RRT\textsuperscript{*}} tiếp tục rải đỉnh khắp bản đồ, trong khi \textbf{Informed RRT\textsuperscript{*}} gom toàn bộ mẫu mới vào ellipse đỏ $E(c_{\mathrm{best}})$ co dần quanh đường tối ưu.
+    Cùng bản đồ, cùng seed chạy, 3000 mẫu. Trước lời giải đầu, hai cây giống hệt nhau. Từ lời giải đầu, \textbf{RRT\textsuperscript{*}} vẫn rải đỉnh khắp bản đồ, còn \textbf{Informed RRT\textsuperscript{*}} dồn mọi mẫu mới vào ellipse đỏ $E(c_{\mathrm{best}})$, co dần quanh đường tốt nhất.
   \end{block}
 \end{frame}
 
-\begin{frame}{Mở rộng: FCITLite -- Tìm kiếm lười trên đồ thị nối đầy đủ}
+\begin{frame}[shrink]{Mở rộng: FCITLite -- Tìm kiếm lười trên đồ thị nối đầy đủ}
   \begin{columns}[T]
     \column{0.56\textwidth}
       \begin{block}{Thuật toán 3: Một batch của \texttt{FCITLite} (từ FCIT\textsuperscript{*}, ICRA 2025)}
@@ -135,20 +135,22 @@
         \footnotesize
         \begin{itemize}
           \item \textbf{Bỏ hẳn kd-tree:} mọi cặp trạng thái là cạnh ứng viên.
-          \item \textbf{Kiểm tra lười + nhớ cạnh:} chỉ kiểm tra va chạm khi cạnh lên đầu $H$, mỗi cạnh kiểm tối đa 1 lần $\Rightarrow$ chỉ kiểm \FcitLazyShareMin{}--\FcitLazyShareMax{} số cạnh (tiết kiệm \FcitLazyRatioMin{}--\FcitLazyRatioMax$\times$).
+          \item \textbf{Kiểm tra lười + nhớ cạnh:} chỉ kiểm va chạm khi cạnh lên đầu $H$, mỗi cạnh tối đa 1 lần. Với \FcitLazySamples{} mẫu, chỉ \FcitLazyShareMin{}--\FcitLazyShareMax{} số cạnh được kiểm; kiểm mọi cạnh tốn gấp \FcitLazyRatioMin{}--\FcitLazyRatioMax{} lần số check.
           \item \textbf{Hàng đợi phân tán:} $H$ chứa tối đa $|V|$ phần tử thay vì $|V|^2$.
-          \item \textbf{Tính đúng (như A\textsuperscript{*} nhất quán):} $f$ lấy ra không giảm $\Rightarrow$ cạnh hợp lệ đầu tiên tới $w$ cho đường ngắn nhất trên đồ thị đầy đủ; chứa mọi đồ thị PRM $\Rightarrow$ AO.
+          \item \textbf{Mệnh đề 6.1:} khóa $f$ lấy ra không giảm, như A\textsuperscript{*} với heuristic nhất quán $\Rightarrow$ mỗi lần tìm cho đường ngắn nhất trên đồ thị nối đầy đủ.
+          \item \textbf{AO:} đồ thị này chứa mọi đồ thị PRM bán kính cố định trên cùng tập mẫu, và $E(c)$ không bỏ sót đường tốt hơn (Mệnh đề 4.4).
         \end{itemize}
       \end{block}
   \end{columns}
 \end{frame}
 
-\begin{frame}{Kết quả FCITLite \& Tỷ trọng kiểm tra va chạm (Bảng E1, E3)}
+\begin{frame}[shrink]{Kết quả FCITLite \& Tỷ trọng kiểm tra va chạm (báo cáo: Bảng 10, 11)}
   \begin{columns}[T]
     \column{0.52\textwidth}
-      \textbf{\footnotesize FCITLite (\FcitSamples{} mẫu) vs RRT\textsuperscript{*} / Informed RRT\textsuperscript{*} (10\,000 mẫu)}
+      \textbf{\footnotesize FCITLite (\FcitSamples{} mẫu) so với RRT\textsuperscript{*}, Informed RRT\textsuperscript{*} (10\,000 mẫu)}
       \vspace{0.25em}
       \scriptsize
+      \setlength{\tabcolsep}{4pt}
       \begin{tabular}{llrrl}
         \toprule
         \textbf{Instance} & \textbf{Planner} & \textbf{Check} & \textbf{Cost/ref} & \textbf{$p$ Holm} \\
@@ -169,25 +171,28 @@
       \vspace{0.25em}
       \scriptsize
       \begin{itemize}
-        \item \textbf{C3:} số check ngang RRT\textsuperscript{*} nhưng cost tốt hơn hẳn (nối cạnh dài thẳng qua không gian, không bị chặn bởi $\eta=10$).
-        \item \textbf{C1:} tốn gấp \FcitMoreChecksvsRsCOne$\times$ số check vì tường chắn phần lớn cặp đỉnh giữa hai nửa bản đồ.
+        \item \textbf{C3:} số check cùng cỡ RRT\textsuperscript{*} mà chi phí nhỏ hơn có ý nghĩa. Giải thích hợp lý nhất: đồ thị đầy đủ thử được ngay các cạnh dài, còn RRT\textsuperscript{*} chỉ nối trong bán kính $\eta=10$.
+        \item \textbf{C1:} tốn gấp \FcitMoreChecksvsRsCOne{} lần số check mà chi phí không khác RRT\textsuperscript{*} có ý nghĩa và kém Informed RRT\textsuperscript{*}: tường chặn phần lớn cạnh nối hai nửa bản đồ.
       \end{itemize}
     \column{0.46\textwidth}
-      \begin{block}{Profiling \texttt{cProfile}: Tỷ trọng thời gian (Bảng E1)}
-        \footnotesize
+      \begin{block}{Tỷ trọng thời gian (\texttt{cProfile}, 4 instance)}
+        \scriptsize
+        \setlength{\tabcolsep}{3pt}
         \begin{tabular}{lccc}
           \toprule
           \textbf{Planner} & \textbf{Va chạm} & \textbf{Láng giềng} & \textbf{Lấy mẫu} \\
           \midrule
           RRT\textsuperscript{*} & \ProfRRTCollisionMin--\ProfRRTCollisionMax & \ProfRRTNeighboursMin--\ProfRRTNeighboursMax & \ProfRRTSamplingMin \\
           Inf. RRT\textsuperscript{*} & \ProfInfCollisionMin--\ProfInfCollisionMax & \ProfInfNeighboursMin--\ProfInfNeighboursMax & \ProfInfSamplingMin--\ProfInfSamplingMax \\
-          \textbf{FCITLite} & \textbf{\ProfFcitCollisionMin--\ProfFcitCollisionMax} & \textbf{0{,}0\%} & \ProfFcitSamplingMin--\ProfFcitSamplingMax \\
+          \textbf{FCITLite} & \textbf{\ProfFcitCollisionMin--\ProfFcitCollisionMax} & \textbf{\ProfFcitNeighboursMax} & \ProfFcitSamplingMin--\ProfFcitSamplingMax \\
           \bottomrule
-        \end{tabular}
+        \end{tabular}\\
+        Nhỏ nhất--lớn nhất; \ProfRRTN{} mẫu, riêng FCITLite \ProfFcitN{} mẫu.
         \vspace{0.4em}
         \begin{itemize}
-          \item FCITLite bỏ hoàn toàn kd-tree và dồn \textbf{\ProfFcitCollisionMin--\ProfFcitCollisionMax} thời gian vào kiểm tra va chạm.
-          \item Khớp luận điểm gốc của FCIT\textsuperscript{*}/VAMP: đồ thị nối đầy đủ chỉ thật sự bùng nổ tốc độ khi đi kèm bộ kiểm tra va chạm vector hóa (SIMD).
+          \footnotesize
+          \item FCITLite không có truy vấn láng giềng; kiểm tra va chạm chiếm \textbf{\ProfFcitCollisionMin--\ProfFcitCollisionMax} thời gian.
+          \item Khớp với lập luận của FCIT\textsuperscript{*}: đồ thị nối đầy đủ chỉ thật sự có lợi khi phép kiểm tra cạnh rất rẻ, như với SIMD (VAMP).
         \end{itemize}
       \end{block}
   \end{columns}

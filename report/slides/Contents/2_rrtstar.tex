@@ -36,7 +36,7 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{Tính đúng: Bất biến cây \& Chứng minh không chu trình}
+\begin{frame}[shrink]{Tính đúng: Bất biến cây \& Chứng minh không chu trình}
   \begin{columns}[T]
     \column{0.48\textwidth}
       \begin{block}{Bất biến sau mỗi vòng lặp (\texttt{Tree.check\_invariants})}
@@ -64,7 +64,7 @@
         \end{enumerate}
       \end{block}
       \vspace{0.2em}
-      {\footnotesize\color{html-hcmut-1} Kiểm chứng máy: \nRuns{} lần chạy thí nghiệm $\rightarrow$ \nViol{} vi phạm bất biến, \nInvalid{} đường bị từ chối.}
+      {\footnotesize\color{html-hcmut-1} Kiểm chứng: (T1)--(T4) bằng unit test; kết quả của \nRuns{} lần chạy thí nghiệm có \nViol{} vi phạm bất biến, \nInvalid{} đường đi bị bộ kiểm tra mới từ chối.}
   \end{columns}
 \end{frame}
 
@@ -89,7 +89,7 @@
         \begin{itemize}
           \item \textbf{Trực giác:} kỳ vọng có $(\gamma^d \zeta_d / \mu(X_{\mathrm{free}}))\log n$ đỉnh trong quả cầu bán kính $r_n$ $\Rightarrow$ phủ chuỗi quả cầu dọc đường tối ưu. Nếu $\gamma$ quá nhỏ, cây suy biến về RRT.
           \item \textbf{Lưu ý lý thuyết (Solovey et al., ICRA 2020):} chỉ ra lỗ hổng trong chứng minh gốc và đề xuất $r_n \propto (\log n / n)^{1/(d+1)}$.
-          \item Nhóm dùng mặc định $\gamma = 1{,}1\,\gamma^*$ (theo OMPL/paper) và khảo sát cả số mũ $1/(d+1)$ trong Ablation A2.
+          \item Nhóm dùng mặc định $\gamma = 1{,}1\,\gamma^*$ như OMPL, khảo sát cả số mũ $1/(d+1)$ trong Ablation A2, và không chứng minh lại định lý.
         \end{itemize}
       \end{block}
   \end{columns}
@@ -122,28 +122,28 @@
           \item \textbf{Chế độ 1 ($n < n^*$, $r_n = \eta$ bị chặn):}\\
                 $\mathbb{E}|X_{\mathrm{near}}| \propto n$ $\Rightarrow$ $n$ vòng tốn $O(n^2)$ (hằng số nhỏ).
           \item \textbf{Chế độ 2 ($n \ge n^*$, $r_n < \eta$ co dần):}\\
-                $\mathbb{E}|X_{\mathrm{near}}| = O(\log n)$ $\Rightarrow$ $n$ vòng tốn $O(n\log n)$.
+                $\mathbb{E}|X_{\mathrm{near}}| = O(\log n)$ $\Rightarrow$ $n$ vòng tốn $O(n\log n)$, chưa kể cập nhật cây con.
           \item \textbf{Ngưỡng thực tế:}
             \begin{itemize}
               \scriptsize
-              \item C1 ($d=2, \eta=5$): $n^* \approx \NstarCOne$ (chuyển sang $O(\log n)$ sớm).
+              \item C1 ($d=2, \eta=5$): $n^* \approx \NstarCOne$ (sớm vào chế độ 2).
               \item C3 ($d=3, \eta=10$): $n^* \approx \NstarCThree$.
-              \item C3 ($d=4, \eta=10$): $n^* \approx \NstarCFour$ (bị chặn suốt thí nghiệm!).
+              \item C3 ($d=4, \eta=10$): $n^* \approx \NstarCFour$ (bị chặn suốt thí nghiệm).
             \end{itemize}
         \end{itemize}
       \end{block}
   \end{columns}
 \end{frame}
 
-\begin{frame}{Kiểm chứng độ phức tạp: Đồ thị log--log \& Profiling}
+\begin{frame}[shrink]{Kiểm chứng độ phức tạp: Đồ thị log--log \& Profiling}
   \centering
-  \includegraphics[width=0.94\linewidth]{fig4_scaling.pdf}
+  \includegraphics[width=0.84\linewidth]{fig4_scaling.pdf}
   \vspace{0.15em}
   \begin{columns}[T]
     \column{0.54\textwidth}
       \scriptsize
       \begin{itemize}
-        \item \textbf{Hệ số góc log--log ($n \in [2^{12}, 2^{16}]$):} C1 = \SlopeCOne, C3 ($d=3$) = \SlopeCThree, C3 ($d=4$) = \SlopeCFour{} (đang ở chế độ $r_n=\eta$); duyệt toàn bộ trên C1 = \SlopeBrute.
+        \item \textbf{Hệ số góc log--log ($n \in [2^{12}, 2^{16}]$):} C1 = \SlopeCOne, C3 ($d=3$) = \SlopeCThree, C3 ($d=4$) = \SlopeCFour{} (còn ở chế độ $r_n=\eta$); duyệt toàn bộ trên C1 = \SlopeBrute. Để so: $n\log n$ ứng với mũ $\approx 1{,}1$.
         \item Trên C1, cạnh ngắn dần theo $r_n$ nên số check chỉ tăng mũ \SlopeChecksCOne{} và thời gian/vòng gần hằng ($\approx \UsMaxCOne\,\mu\text{s}$).
       \end{itemize}
     \column{0.44\textwidth}
@@ -155,7 +155,7 @@
             \item C1: va chạm \ShareCollisionCOne, kd-tree \ShareNeighboursCOne, cây \ShareTreeCOne.
             \item C3 ($d=4$): va chạm \ShareCollisionCFour, kd-tree \ShareNeighboursCFour, cây \ShareTreeCFour.
           \end{itemize}
-        \item Hai phần va chạm \& láng giềng ngang nhau, không phần nào áp đảo.
+        \item Va chạm và láng giềng tốn cùng cỡ, không phần nào áp đảo.
       \end{itemize}
   \end{columns}
 \end{frame}
@@ -166,13 +166,13 @@
       \centering
       \includegraphics[width=\linewidth]{figA2_gamma.pdf}
     \column{0.40\textwidth}
-      \begin{block}{Kết luận khớp Định lý 38 (\GammaRuns{} lần, 5000 mẫu)}
+      \begin{block}{Khớp dự đoán của Định lý 38 (\GammaRuns{} lần, 5000 mẫu)}
         \footnotesize
         \begin{itemize}
-          \item \textbf{Dưới ngưỡng ($\gamma = 0{,}25\gamma^*$):} chỉ \GNearQuarterCThree{} láng giềng/vòng trên C3 $\Rightarrow$ chi phí trùng RRT (\GRatioQuarterCThree{} vs \GRatioRRTCThree).
-          \item \textbf{Trên ngưỡng ($\gamma^* \to 4\gamma^*$):} chi phí trên C3 giảm từ \GRatioOneCThree{} xuống \GRatioFourCThree, nhưng số check tăng từ \GChecksDefCThree{} lên \GChecksFourCThree.
-          \item \textbf{Số mũ Solovey $1/(d+1)$:} giảm chi phí trên C3 (\GRatioSoloveyExpCThree, $p = \GPSoloveyExpCThree$) nhưng tốn \GChecksSoloveyExpCThree{} check.
-          \item \textbf{$k$-NN:} tốt hơn mặc định chút ít (C3: \GRatioKnnCThree, $p=\GPKnnCThree$) và không cần ước lượng $\mu(X_{\mathrm{free}})$.
+          \item \textbf{Dưới ngưỡng ($\gamma = 0{,}25\gamma^*$):} chỉ \GNearQuarterCThree{} láng giềng/vòng trên C3 $\Rightarrow$ chi phí gần như trùng RRT (\GRatioQuarterCThree{} so với \GRatioRRTCThree).
+          \item \textbf{Trên ngưỡng ($\gamma^* \to 4\gamma^*$):} chi phí trên C3 giảm từ \GRatioOneCThree{} xuống \GRatioFourCThree, nhưng số check tăng từ \GChecksOneCThree{} lên \GChecksFourCThree. Mặc định $1{,}1\gamma^*$: \GRatioDefCThree{} với \GChecksDefCThree{} check.
+          \item \textbf{Số mũ Solovey $1/(d+1)$:} chi phí trên C3 nhỏ hơn mặc định (\GRatioSoloveyExpCThree, $p =$ \GPSoloveyExpCThree) nhưng tốn \GChecksSoloveyExpCThree{} check.
+          \item \textbf{$k$-NN:} tốt hơn mặc định chút ít (C3: \GRatioKnnCThree, $p =$ \GPKnnCThree) và không cần ước lượng $\mu(X_{\mathrm{free}})$.
         \end{itemize}
       \end{block}
   \end{columns}

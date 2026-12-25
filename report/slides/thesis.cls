@@ -48,6 +48,10 @@
 \setbeamercolor{block title}{fg=white,bg=html-hcmut-1}
 \setbeamercolor{block body}{fg=black,bg=html-lightazure}
 
+% One step smaller than the beamer defaults (\Large, \large): the content slides are dense
+\setbeamerfont{frametitle}{size=\large}
+\setbeamerfont{block title}{size=\small}
+
 % Presenter name shown on every content slide (rubric requirement)
 \newcommand{\insertpresenter}{Nhóm NMMB}
 \newcommand{\presenter}[1]{\renewcommand{\insertpresenter}{#1}}
