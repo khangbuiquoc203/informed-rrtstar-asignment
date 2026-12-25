@@ -1,4 +1,4 @@
-# Ablation A2 — bán kính nối của RRT\* — 2026-12-22, commit 2e66cab (+ thay đổi chưa commit)
+# Ablation A2 — bán kính nối của RRT\* — 2026-12-25, commit 0504a15
 
 > Mọi con số ở mục 0, 3 được sinh bởi `scripts/ablation_gamma.py` từ `reports/ablation_gamma/tables/*.csv` (do `scripts/ablation_gamma.py` tạo ra). Mục 1–2 viết tay ở `reports/ablation_gamma/theory.md`.
 
@@ -33,6 +33,7 @@ với ζ_d là thể tích quả cầu đơn vị (`gamma_threshold` trong `src/
 - Hai instance báo cáo: `C2_w4_s100` (d = 2) và `C3_d3_s100` (d = 3). γ\* tính bằng μ(X_free) ước lượng Monte Carlo (2·10⁵ điểm, seed cố định, sai số chuẩn ghi trong bảng), không phải λ(X) như mặc định của planner, để hệ số γ/γ\* đúng nghĩa của Định lý 38.
 - η = 0,2·‖hi − lo‖ (mặc định của OMPL) thay vì η = 5 hay 10 của thí nghiệm chính: với η nhỏ, r_n bị chặn ở η suốt 5 000 mẫu đầu trên C2 và γ không còn tác dụng.
 - 30 lần chạy cặp mỗi cấu hình, 5 000 mẫu; cost đọc tại 250, 500, 1 000, 2 000, 5 000 mẫu. Mỗi cấu hình so với mặc định (γ = 1,1γ\*, e = 1/d, theo bán kính, có rewire) bằng Mann–Whitney hai phía trên cost cuối, số check và thời gian, hiệu chỉnh Holm trên toàn bảng.
+- Kiểm định trên thời gian chỉ để tham khảo. 30 lần chạy của một cấu hình nằm liền nhau trong hàng đợi, nên thay đổi tải của máy lẫn vào khác biệt giữa các cấu hình, và p nhỏ chưa đủ để kết luận. Bằng chứng: khi chạy lại (25/12/2026, i7-8700, 6 lần chạy song song; máy của lần chạy đã commit không được ghi), cost và số check trùng ở cả 660 lần chạy, nhưng hai so sánh thời gian đổi chiều dù p Holm < 0,05 ở cả hai lần đo (γ = 1,0γ\* và k-nearest, đều trên `C2_w4_s100`). Kết luận của ablation này vì vậy chỉ dựa trên cost và số check.
 
 ## 3. Kết quả
 

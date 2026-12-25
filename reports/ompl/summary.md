@@ -1,4 +1,4 @@
-# Baseline OMPL: đếm collision check công bằng — 2026-12-23, commit dac148f
+# Baseline OMPL: đếm collision check công bằng — 2026-12-25, commit 0504a15
 
 > Mọi con số ở mục 0, 3 được sinh bởi `scripts/build_ompl_summary.py` từ `reports/ompl/tables/*.csv` (do `scripts/check_ompl.py` (Linux/WSL) tạo ra). Mục 1–2 (lập luận) viết tay ở `reports/ompl/theory.md`.
 
@@ -52,7 +52,7 @@ Vậy dùng validator mặc định không đổi đường đi của OMPL, ch�
 - RRT-Connect dừng ở lời giải đầu tiên, nên nếu tìm được trước khi hết `time_budget` thì kết quả không phụ thuộc tốc độ máy;
 - RRT\* và Informed RRT\* với `max_samples` dừng sau đúng `max_samples` vòng lặp; với `time_budget`, số vòng lặp phụ thuộc tốc độ máy nên không tái lập được.
 
-Claim P5 (mục 3.1) kiểm điều này cho RRT-Connect trong một tiến trình. Tái lập giữa hai tiến trình khác nhau không được kiểm.
+Claim P5 (mục 3.1) kiểm điều này cho RRT-Connect trong một tiến trình; `test_same_seed_same_result_in_another_process` (`tests/test_ompl_wrapper.py`) kiểm cho cả ba planner khi mỗi lần chạy là một tiến trình riêng.
 
 **Mệnh đề 3 (trace qua hàm dừng).** OMPL gọi hàm dừng một lần trước vòng lặp đầu tiên và một lần trước mỗi vòng lặp tiếp theo **[mã OMPL]**, nên số lần gọi bằng số vòng lặp cộng 1. Với RRT\* và Informed RRT\*, mỗi lần gọi đọc `bestCost()` và thêm một dòng `(t, n_samples, n_state_checks, cost)` khi chi phí giảm ngặt. Khi đó:
 
@@ -137,14 +137,14 @@ res = OMPLPlanner(p, chk2, rng2, name="RRTstar").solve(time_budget=10.0, max_sam
 - Thời gian của OMPL gồm một lần gọi hàm dừng bằng Python mỗi vòng lặp (Mệnh đề 3): RRT\* và Informed RRT\* đọc thêm `bestCost()` để ghi trace, RRT-Connect chỉ đọc đồng hồ. `t_first` của RRT-Connect đo ngay khi `solve` trả về, không gồm thời gian chép đường và cây ra.
 - Chỉ dùng RRT-Connect làm baseline chính; RRT\* và Informed RRT\* của OMPL dùng để đối chiếu.
 - Tham số OMPL nhận được: `range` (`OMPLPlanner(..., range=5.0)`); tên khác báo `ValueError`. Bước thực tế ghi ở `extra["range"]`.
-- Trên máy không có OMPL, `OMPLPlanner(...)` báo `ImportError` có hướng dẫn cài; runner nên bắt lỗi này và bỏ planner OMPL thay vì dừng cả lô.
+- Trên máy không có OMPL, `OMPLPlanner(...)` báo `ImportError` có hướng dẫn cài; runner ghi lỗi vào trường `error` của lần chạy đó rồi chạy tiếp, còn `scripts/run_all.sh` dừng với thông báo trước thí nghiệm chính.
 - Chạy lại (trên Linux/WSL): `python scripts/check_ompl.py`, rồi `python scripts/build_ompl_summary.py` (chạy được trên mọi máy, chỉ đọc CSV).
 
 ## 5. Giới hạn
 
 - **Chi phí của hàm dừng bằng Python chưa được đo trong bảng.** Nó chạy ở mỗi vòng lặp của cả ba planner, nên thời gian và số vòng lặp đạt được trong một ngân sách thời gian đều thấp hơn OMPL chạy thuần C++. Với RRT-Connect, hàm này chỉ đọc đồng hồ, nhỏ so với các lần gọi Python của mỗi lần kiểm trạng thái và kiểm cạnh mà mọi planner trong bài đều chịu; với RRT\* nó đọc thêm `bestCost()`.
 - **Các khẳng định về bên trong OMPL** (thứ tự kiểm của validator mặc định, chiều kiểm cạnh của cây đích, cơ chế seed) đọc từ mã nguồn OMPL và được đối chiếu bằng các claim ở mục 3.1. Đó là kiểm chứng trên các lần chạy đã thử, không phải chứng minh.
-- **Tái lập chỉ được kiểm trong một tiến trình** (P5). Giữa hai tiến trình chưa kiểm.
+- **Tái lập được kiểm trên cùng một máy**: trong một tiến trình (P5) và giữa các tiến trình (`tests/test_ompl_wrapper.py`, cả ba planner chạy qua runner). Giữa hai nền tảng khác nhau chưa kiểm.
 - **Mục 3.2 có ít lần chạy** (4 instance × 2 seed). Tỷ số ở đó là minh họa cho Mệnh đề 2(c), không phải ước lượng cho toàn bộ thí nghiệm.
 - **RRT\* với ngân sách thời gian không tái lập được** (số vòng lặp phụ thuộc tốc độ máy). Muốn tái lập thì dùng `max_samples`.
 

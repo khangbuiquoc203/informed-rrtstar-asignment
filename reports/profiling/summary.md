@@ -1,4 +1,4 @@
-# Profiling: tỷ trọng thời gian của kiểm tra va chạm — 2026-12-23, commit e8fc931
+# Profiling: tỷ trọng thời gian của kiểm tra va chạm — 2026-12-25, commit 0504a15
 
 > Mọi con số ở mục 0 và 3 được sinh bởi `scripts/build_profiling_summary.py` từ `reports/profiling/tables/*.csv` (do `scripts/profile_collision.py` tạo ra). Mục 1–2 viết tay ở `reports/profiling/theory.md`.
 
@@ -22,7 +22,7 @@ Thời gian của mỗi planner đi vào đâu: kiểm tra va chạm, truy vấn
 
 ## 3. Kết quả đo
 
-Nguồn: `tables/profile.csv`; Bảng E1 ở `report/tables/tabE1_profile.tex`.
+Nguồn: `tables/profile.csv`; Bảng 11 của báo cáo: `report/tables/tabE1_profile.tex`.
 
 | planner | instance | mẫu | state check | wall [s] | profiled [s] | collision | neighbours | tree | sampling | other |
 |---|---|---|---|---|---|---|---|---|---|---|

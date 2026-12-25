@@ -1,6 +1,6 @@
-# Nền chung: bài toán, kiểu dữ liệu, bộ kiểm tra va chạm và môi trường — 2026-12-09, commit e51b9af
+# Nền chung: bài toán, kiểu dữ liệu, bộ kiểm tra va chạm và môi trường — 2026-12-25, commit 0504a15
 
-> Mọi con số ở mục 0, 3 được sinh bởi `scripts/build_core_env_summary.py` từ `reports/core_env/tables/*.csv` (do `scripts/check_core_env.py` tạo ra). Mục 1–2 (lý thuyết, chứng minh) viết tay ở `reports/core_env/theory.md`; mục 6–7 (đề xuất chờ duyệt, tài liệu tham khảo) ở `reports/core_env/proposals.md`.
+> Mọi con số ở mục 0, 3 được sinh bởi `scripts/build_core_env_summary.py` từ `reports/core_env/tables/*.csv` (do `scripts/check_core_env.py` tạo ra). Mục 1–2 (lý thuyết, chứng minh) viết tay ở `reports/core_env/theory.md`; mục 6–7 (quyết định thiết kế, tài liệu tham khảo) ở `reports/core_env/proposals.md`.
 
 ## 0. Cấu hình
 
@@ -457,7 +457,7 @@ C3, tỷ lệ thể tích bị chiếm (ước lượng Monte Carlo trong `meta`
 | 3 | 20 | 28–30 | 17.2–25.5% | 20.8% | 0.31% | 3.13 |
 | 4 | 20 | 40–40 | 16.5–21.5% | 18.7% | 0.29% | 7.96 |
 
-Mô tả: số liệu chỉ để mô tả các bản đồ; so với dự đoán giải tích thuộc phần sau.
+Mô tả: số liệu chỉ để mô tả các bản đồ; so với dự đoán giải tích: `reports/envs/summary.md`, mục 4.3.
 
 ### 3.13 Đối chứng âm
 
@@ -529,11 +529,11 @@ for name in list_problems("report"):        # "tune" để chỉnh tham số; ha
 
 ## 5. Giới hạn
 
-- **`check_result` không kiểm tra va chạm.** I3 bảo đảm đường nối đúng start với goal và chi phí đúng bằng độ dài, nhưng không bảo đảm từng cạnh nằm trong `X_free`. Có thể kiểm lại từng cạnh bằng một `CollisionChecker` riêng (để không cộng vào bộ đếm của planner); việc này để runner quyết định.
-- **Kiểm tra cạnh rời rạc có thể cắt góc hộp** (mục 3.9: một phần nhỏ số cạnh va chạm thật được chấp nhận, tăng theo δ), nhưng chỉ lấn sâu tối đa δ/2 (Mệnh đề 8). Không có δ nào loại hết được hiện tượng này; hệ quả là chi phí có thể nhỏ hơn `c*` một chút (Hệ quả 2(ii), đề xuất P7).
+- **`check_result` không kiểm tra va chạm.** I3 bảo đảm đường nối đúng start với goal và chi phí đúng bằng độ dài, nhưng không bảo đảm từng cạnh nằm trong `X_free`. Runner kiểm lại từng cạnh của lời giải bằng một `CollisionChecker` riêng (trường `path_valid`), để không cộng vào bộ đếm của planner.
+- **Kiểm tra cạnh rời rạc có thể cắt góc hộp** (mục 3.9: một phần nhỏ số cạnh va chạm thật được chấp nhận, tăng theo δ), nhưng chỉ lấn sâu tối đa δ/2 (Mệnh đề 8). Không có δ nào loại hết được hiện tượng này; hệ quả là chi phí có thể nhỏ hơn `c*` một chút (Hệ quả 2(ii), quyết định P7).
 - **Thời gian chạy khác số check được đếm** (mục 3.11, Mệnh đề 10): bản vector hóa đánh giá cả những điểm sau va chạm đầu trong cùng một khối. Số check là thước đo của mô hình oracle; thời gian phụ thuộc cách cài và máy.
 - **Mệnh đề 7–8 xét điểm kiểm tra chính xác**; điểm thật lệch cỡ `10⁻¹⁴` do làm tròn, nhỏ hơn δ hàng chục bậc. Các bảng ở mục 3.9 dùng số thực dấu phẩy động thật và vẫn khớp cận.
-- **Kiểm chứng ở mục 3 dùng kết quả giả**, dựng để nhất quán rồi cài lỗi; nó cho thấy `check_result` phát hiện được các loại lỗi đã liệt kê, không chứng minh phát hiện mọi lỗi có thể có. Kiểm chứng trên kết quả thật đến khi runner gọi `check_result` cho mọi lần chạy (đề xuất P2).
+- **Kiểm chứng ở mục 3 dùng kết quả giả**, dựng để nhất quán rồi cài lỗi; nó cho thấy `check_result` phát hiện được các loại lỗi đã liệt kê, không chứng minh phát hiện mọi lỗi có thể có. Trên kết quả thật, runner gọi `check_result` cho mọi lần chạy (quyết định P2); số vi phạm ở `reports/experiments/summary.md`.
 - **Nhận xét 1 chỉ phác thảo** vì sao đích là điểm vẫn giữ completeness / optimality khi `x_goal` có khoảng trống; phát biểu đầy đủ thuộc phần từng planner.
 - **Cận `c_min` có thể lỏng** khi phải đi vòng (mục 3.2), nên gap trên C3 là cận trên thô.
 - **Khả thi của C3 chỉ biết cho các seed đã chứng nhận**: không chứng minh được hộp ngẫu nhiên luôn chừa đường đi (mục 2.4, Phạm vi). Mọi seed trong `configs/envs.yaml` có chứng chỉ (`reports/envs/summary.md`, mục 4.1); một seed C3 mới phải được chứng nhận trước khi dùng.
@@ -541,29 +541,39 @@ for name in list_problems("report"):        # "tune" để chỉnh tham số; ha
 - **Khe hẹp nhất của C1 rộng hơn với planner kiểm tra rời rạc**: cạnh được chấp nhận có thể lấn vào tường tối đa δ/2 mỗi bên (Mệnh đề 8), nên với khe cao 2 và δ = 0.5, khe hiệu dụng có thể rộng tới 2.5. Chi phí khi đó vẫn không nhỏ hơn `c*_{δ/2}` (Hệ quả 2(ii)).
 - **Bất biến của `Problem` chặn sửa nhầm, không chặn cố ý**: `object.__setattr__(p, ...)` vẫn vượt được `frozen`, và `meta` (dict) vẫn sửa được tại chỗ; `meta` không đi vào oracle nên không làm sai Mệnh đề 1, nhưng có đi vào `==`.
 
-## 6. Đề xuất — chờ nhóm duyệt
+## 6. Quyết định thiết kế (P1–P9)
 
-> Phần này là **đề xuất**. Mọi con số được trích từ mục 3 ở trên (nguồn: `tables/*.csv`).
+> Các quyết định rút ra từ mục 1–3 và nơi áp dụng trong mã. Mọi con số ở phần này được trích từ mục 3 (nguồn: `tables/*.csv`).
 
-**P1 — Ghi vô cực là `null` (cho runner, phần thống kê).** `Result.to_dict` ghi `inf` thành `null`, `-inf` và `nan` thành chuỗi `"-inf"`, `"nan"`; `Result.from_dict` khôi phục đúng từng giá trị. Mọi dòng JSONL vì vậy là JSON chuẩn (`json.dumps(..., allow_nan=False)` không lỗi), và `check_result` cho cùng kết luận trước khi ghi và sau khi đọc lại (mục 3.4). Một kết quả đúng không bao giờ chứa `nan` hay `-inf`; hai chuỗi này chỉ để một kết quả lỗi vẫn đọc lại được và vẫn bị `check_result` báo. Khi tổng hợp: lần thất bại có `success = false`, thời gian và chi phí là `∞` (không lấy trung bình; median chỉ có nghĩa khi success > 50%).
+| # | Quyết định | Áp dụng ở |
+|---|---|---|
+| P1 | Vô cực ghi là `null` trong JSONL | `Result.to_dict`, `Result.from_dict` (`src/sbp/core/types.py`); `src/sbp/bench/runner.py` |
+| P2 | Mọi lần chạy đều qua `check_result` | `src/sbp/bench/runner.py`: trường `violations`, `path_valid` |
+| P3 | Đích là điểm; `goal_radius` bằng bước steer `η` | `src/sbp/env/generators.py`; `configs/main.yaml`, `configs/paper_repro.yaml` |
+| P4 | Gap trên C3 là cận trên của gap thật | `reports/experiments/summary.md`; Mục 5.1 của báo cáo |
+| P5 | `Problem` bất biến | `src/sbp/core/types.py` |
+| P6 | `δ` không lớn hơn độ dày nhỏ nhất của vật cản | `configs/envs.yaml`; `tests/test_generators.py` |
+| P7 | Chi phí có thể nhỏ hơn `c*` một chút; cận dưới đúng là `c*_{δ/2}` | `tests/test_cost_bound.py`; Mục 5.5 của báo cáo |
+| P8 | OMPL kiểm tra cạnh bằng chính `CollisionChecker` | `src/sbp/baselines/ompl_planners.py`; `reports/ompl/summary.md` |
+| P9 | `δ` của từng lớp chỉ ghi ở `configs/envs.yaml` | `src/sbp/bench/runner.py` |
 
-**P2 — Runner gọi `check_result` cho mọi lần chạy.** Trên dữ liệu giả, `check_result` bắt được mọi lỗi đã cài, đúng nhãn bất biến, và không báo động giả (mục 3.3). Đề xuất runner ghi thêm trường `violations` (danh sách chuỗi) vào mỗi dòng JSONL và in cảnh báo khi danh sách khác rỗng; bảng tổng hợp báo số lần chạy có vi phạm theo planner (kỳ vọng 0). Đây là kiểm chứng tính nhất quán trên **toàn bộ** các lần chạy thật, không chỉ trên vài ví dụ. Báo theo (planner, môi trường) chứ không chỉ theo planner: phép so dòng cuối của trace với giá trị cuối chỉ bắt một lỗi ghi sổ ở những lần chạy có lần cải thiện cuối đủ muộn (theory.md, Nhận xét sau Mệnh đề 4), nên một lỗi như vậy thường chỉ hiện ra ở vài lần chạy trong 100 lần, lỗi nhỏ có thể không hiện ra lần nào (summary mục 3.3, phần độ nhạy); chỉ cần một lần có vi phạm là đủ để biết có lỗi, còn 0 lần thì chưa chứng minh được là không có lỗi. Runner gọi `check_result` trước khi ghi dòng JSONL.
+**P1 — Ghi vô cực là `null`.** `Result.to_dict` ghi `inf` thành `null`, `-inf` và `nan` thành chuỗi `"-inf"`, `"nan"`; `Result.from_dict` khôi phục đúng từng giá trị. Mọi dòng JSONL vì vậy là JSON chuẩn (`json.dumps(..., allow_nan=False)` không lỗi), và `check_result` cho cùng kết luận trước khi ghi và sau khi đọc lại (mục 3.4). Một kết quả đúng không bao giờ chứa `nan` hay `-inf`; hai chuỗi này chỉ để một kết quả lỗi vẫn đọc lại được và vẫn bị `check_result` báo. Khi tổng hợp, lần thất bại có thời gian và chi phí bằng `∞`; phần thống kê dùng trung vị và hạng, không lấy trung bình.
 
-**P3 — Đích là điểm, `goal_radius = η`.** Mọi planner tự cài thử nối tới đúng `x_goal` khi đỉnh mới cách nó ≤ `goal_radius` (mặc định bằng bước steer `η`: 5 cho C1, C2; 10 cho C3); OMPL dùng `GoalState` ngưỡng 1e-6. `check_result` dùng `atol = 1e-6` cho điểm cuối vì vậy. Phần RRT\* / Informed RRT\* cần nêu Nhận xét 1 khi phát biểu completeness / optimality.
+**P2 — Runner gọi `check_result` cho mọi lần chạy.** Trên dữ liệu giả, `check_result` bắt được mọi lỗi đã cài, đúng nhãn bất biến, và không báo động giả (mục 3.3). Runner ghi danh sách vi phạm vào trường `violations` của mỗi dòng JSONL, và kiểm lại từng cạnh của lời giải bằng một checker mới (`path_valid`). Bảng tổng hợp đếm số lần chạy có vấn đề theo từng cặp (planner, instance), cột `invalid`: phép so dòng cuối của trace với giá trị cuối chỉ bắt một lỗi ghi sổ ở những lần chạy có lần cải thiện cuối đủ muộn (theory.md, Nhận xét sau Mệnh đề 4), nên một lỗi như vậy có thể chỉ hiện ra ở vài lần chạy. Chỉ cần một lần có vi phạm là đủ để biết có lỗi, còn 0 lần thì chưa chứng minh được là không có lỗi.
 
-**P4 — Báo optimality gap trên C3 là cận trên.** Theo Hệ quả 1, gap so với `c_min` không nhỏ hơn gap thật (mục 3.2: không có vi phạm). Bảng kết quả C3 nên ghi rõ "gap so với c_min (cận trên của gap thật)".
+**P3 — Đích là điểm, `goal_radius = η`.** RRT\* và Informed RRT\* thử nối tới đúng `x_goal` khi đỉnh mới cách nó không quá `goal_radius` (5 cho C1, C2; 10 cho C3), bằng bước steer `η` của thí nghiệm chính và phần tái hiện; FCITLite lấy `x_goal` làm một đỉnh của đồ thị. `check_result` dùng `atol = 1e-6` cho điểm cuối vì OMPL nhận đích trong khoảng đó; wrapper đặt hai đầu mút của đường OMPL đúng bằng start và goal. Các phát biểu về completeness và optimality dựa vào Nhận xét 1.
 
-**P5 — `Problem` bất biến (đã làm, chờ nhóm xác nhận).** Trước đây `Problem` chỉ có mảng chỉ đọc, và dựa vào quy ước "không sửa sau khi tạo". Quy ước đó không đủ: `p.obstacles.append(box)` chạy được, `CollisionChecker` không thấy vật cản mới, và hai `Problem` bằng nhau lại cho hai oracle khác nhau (Mệnh đề 1 sai). Nay `Problem` là `frozen`, `obstacles` lưu thành `tuple` (vẫn nhận list khi tạo, nên lời gọi constructor không đổi), mảng có bộ nhớ bất biến, `pickle`/`deepcopy` tạo lại qua constructor (bản sao ở tiến trình con cũng bất biến), và `meta` chỉ chứa giá trị Python thuần. Ảnh hưởng tới các phần khác: đọc `problem.obstacles` (lặp, `len`, chỉ số) vẫn như cũ; chỉ có sửa tại chỗ là bị báo lỗi. Muốn biến thể thì tạo `Problem` mới. Các planner không biết số mẫu ghi `n_samples = -1` ở `Result` **và** ở mọi dòng trace.
+**P4 — Gap trên C3 là cận trên.** Theo Hệ quả 1, gap so với `c_min` không nhỏ hơn gap thật (mục 3.2: không có vi phạm). Báo cáo nêu điều này ở định nghĩa của cost/ref (Mục 5.1); `reports/experiments/summary.md` ghi `c_min` ở từng dòng của C3.
 
-**P6 — Giữ `δ = 0.5` (C1, C2, maze) và `δ = 1` (C3); quy tắc chọn là `δ ≤ độ dày nhỏ nhất`.** Theo Hệ quả 2(i), điều kiện đủ để không cạnh nào xuyên qua bề dày một vật cản là `δ ≤ w`; bảng ở mục 3.10 cho thấy điều kiện này chặt (khi `δ > w` đã có cạnh xuyên tường được chấp nhận). Quy tắc cũ "`δ ≤ ½ độ dày`" an toàn nhưng không cần thiết, và không quy tắc nào loại được việc cắt góc: phần cắt góc bị chặn bởi nửa dây cung bị sót, tức dưới `δ/2` (Mệnh đề 8, mục 3.9). Bộ sinh môi trường phải bảo đảm mọi hộp có cạnh ≥ `δ` (hộp dày 0 luôn có thể bị xuyên, mục 3.10) và `x_start`, `x_goal` thuộc `X_free`. Các giá trị hiện tại dư ít nhất 8 lần, nên không cần đổi.
+**P5 — `Problem` bất biến.** Bản đầu của `Problem` chỉ có mảng chỉ đọc, và dựa vào quy ước "không sửa sau khi tạo". Quy ước đó không đủ: `p.obstacles.append(box)` chạy được, `CollisionChecker` không thấy vật cản mới, và hai `Problem` bằng nhau lại cho hai oracle khác nhau (Mệnh đề 1 sai). Vì vậy `Problem` là `frozen`, `obstacles` lưu thành `tuple` (vẫn nhận list khi tạo), mảng có bộ nhớ bất biến, `pickle`/`deepcopy` tạo lại qua constructor (bản sao ở tiến trình con cũng bất biến), và `meta` chỉ chứa giá trị Python thuần. Muốn biến thể thì tạo `Problem` mới. Planner không biết số mẫu ghi `n_samples = -1` ở `Result` **và** ở mọi dòng trace.
 
-**P7 — Cho phép gap âm nhỏ trên C1, C2 và báo thêm `c*_{δ/2}` (cho phần thống kê).** Theo Hệ quả 2(ii), chi phí planner tìm được có thể nhỏ hơn `c*` của visibility graph, nhưng luôn ≥ `c*_{δ/2}` (visibility graph trên các hộp co lại `δ/2`). Đề xuất: tính cả hai; kiểm tra `c ≥ c*_{δ/2} − 1e-6` cho mọi lần chạy của planner tự cài (vi phạm là lỗi cài đặt); gap báo theo `c*`, ghi chú rằng gap âm cỡ `(c*_{δ/2} − c*)/c*` là do kiểm tra rời rạc. Với OMPL, Hệ quả 2(ii) chưa được chứng minh (đường đi qua trình kiểm tra cạnh của OMPL), nên chỉ ghi nhận, không coi vi phạm là lỗi, cho tới khi đối chiếu xong (P8).
+**P6 — `δ = 0.5` (C1, C2, maze) và `δ = 1` (C3); quy tắc chọn là `δ ≤ độ dày nhỏ nhất`.** Theo Hệ quả 2(i), điều kiện đủ để không cạnh nào xuyên qua bề dày một vật cản là `δ ≤ w`; bảng ở mục 3.10 cho thấy điều kiện này chặt (khi `δ > w` đã có cạnh xuyên tường được chấp nhận). Quy tắc "`δ ≤ ½ độ dày`" an toàn nhưng không cần thiết, và không quy tắc nào loại được việc cắt góc: phần cắt góc bị chặn bởi nửa dây cung bị sót, tức dưới `δ/2` (Mệnh đề 8, mục 3.9). Các giá trị đang dùng dư ít nhất 8 lần. Độ nhạy của kết quả theo `δ` được đo ở ablation A4 (`reports/ablation_delta/summary.md`).
 
-**P8 — Đối chiếu OMPL khi viết wrapper (QK5).** Callback validity của OMPL gọi `is_state_valid`, nên số check của OMPL được đếm cùng cách. Còn cần: (a) đặt độ phân giải sao cho OMPL kiểm tra cùng số điểm `⌈L/δ⌉` mỗi cạnh; (b) đối chiếu thứ tự kiểm tra của trình kiểm tra cạnh của OMPL (có thể kiểm tra điểm cuối trước). Nếu thứ tự khác, số check chỉ lệch trên các cạnh va chạm; ghi vào mục Giới hạn của phần baseline.
+**P7 — Gap âm nhỏ trên C1, C2 không phải lỗi; cận dưới đúng là `c*_{δ/2}`.** Theo Hệ quả 2(ii), chi phí của một đường mà mọi cạnh đã qua `is_motion_valid` có thể nhỏ hơn `c*`, nhưng luôn không nhỏ hơn `c*_{δ/2}`, chi phí tối ưu của bản đồ có các hộp co lại `δ/2` mỗi phía. Kết quả này áp dụng cho cả OMPL (`reports/ompl/theory.md`, Hệ quả 1). `tests/test_cost_bound.py` tính `c*_{δ/2}` bằng đồ thị tầm nhìn và kiểm `c ≥ c*_{δ/2} − 1e-6` cho mọi lần chạy đã commit trên bản đồ 2 chiều, của mọi planner; một vi phạm nghĩa là có lỗi trong planner, trong bộ kiểm tra va chạm hoặc trong chi phí được ghi. Gap vẫn báo theo `c*`.
 
-**Tóm tắt (để nhóm quyết):** `null` cho vô cực trong JSONL; runner gọi `check_result` cho mọi lần chạy và ghi `violations`; đích là điểm với `goal_radius = η`; gap trên C3 ghi là cận trên; giữ `δ` hiện tại với quy tắc `δ ≤ độ dày nhỏ nhất`; cho phép gap âm nhỏ và kiểm tra `c ≥ c*_{δ/2}`.
+**P8 — OMPL dùng chung phép kiểm tra cạnh.** Callback trạng thái của OMPL gọi `is_state_valid`, và mọi phép kiểm tra cạnh đi qua một `MotionValidator` gọi `is_motion_valid`. Vì vậy OMPL kiểm tra cùng `⌈L/δ⌉` điểm trên mỗi cạnh, theo cùng thứ tự, và số check được đếm theo cùng một định nghĩa (`reports/ompl/theory.md`, Mệnh đề 1; kiểm chứng ở `reports/ompl/summary.md`, mục 3.1). Validator mặc định của OMPL kiểm tra theo thứ tự khác, nên số check của nó lệch trên các cạnh va chạm (mục 3.2 của cùng file).
 
-**P9 — Runner lấy δ từ `configs/envs.yaml` (cho runner).** δ của từng lớp chỉ ghi ở một nơi, khóa `delta` của `configs/envs.yaml`; mọi vật cản của lớp dày ít nhất δ đó, nên không cạnh nào xuyên vật cản (Mệnh đề 13, mục 3.12). Đề xuất runner tạo `CollisionChecker(p, delta[p.meta["cls"]])` thay vì tự đặt δ, để mọi planner dùng cùng δ trên cùng lớp. Nếu nhóm muốn gọn hơn, có thể thêm hàm `delta_for(name)` vào `sbp.env.generators`; đây là thêm vào interface nên cần nhóm đồng ý.
+**P9 — Runner lấy δ từ `configs/envs.yaml`.** δ của từng lớp chỉ ghi ở một nơi, khóa `delta` của `configs/envs.yaml`; mọi vật cản của lớp dày ít nhất δ đó, nên không cạnh nào xuyên vật cản (Mệnh đề 13, mục 3.12). Runner tạo `CollisionChecker(p, delta)` theo khóa này, nên mọi planner dùng cùng δ trên cùng lớp. Chỉ ablation A4 đặt δ khác, vì đó là đại lượng nó khảo sát.
 
 ## 7. Tài liệu tham khảo
 
