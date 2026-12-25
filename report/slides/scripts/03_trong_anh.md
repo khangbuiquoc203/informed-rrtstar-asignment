@@ -3,7 +3,8 @@
 - **Phạm vi:** Informed RRT\* (Thuật toán 2), chứng minh tập informed, xác suất theo $d$, Ablation A3, **chiếu video demo**, mở rộng FCITLite & tỷ trọng kiểm tra va chạm.
 - **Lưu ý khi quay:**
   - Slide đã tự hiển thị tên *Nguyễn Trọng Anh -- 2670251* ở thanh dưới cùng. Số slide trong script là số ở góc phải của thanh đó.
-  - Slide 21 (demo): file `reports/animation/figures/tree_C1_gap0.03_s100.mp4` chỉ dài 8,3 giây, nên phát ở tốc độ 0,25× (khoảng 33 giây). Cách làm ở mục 3 của `report/slides/README.md`. Mở sẵn cửa sổ phát toàn màn hình, chiếu xong thì quay lại slide 22.
+  - Slide 21 (demo Informed RRT\*): file `reports/animation/figures/tree_C1_gap0.03_s100.mp4` dài 8,3 giây, phát ở tốc độ 0,25× (~33 giây). Mở sẵn cửa sổ phát toàn màn hình, chiếu xong quay lại slide 22.
+  - Slide 24 (demo mở rộng FCITLite): file `reports/animation/figures/fcit_C3_d3_s100.mp4` dài 15 giây, phát ở tốc độ 0,5× (~30 giây) hoặc 1× rồi dừng vài giây ở khung cuối. Cách làm ở mục 3 của `report/slides/README.md`.
 
 ---
 
@@ -51,5 +52,14 @@
 > Nhóm so FCITLite 1000 mẫu với RRT\* 10.000 mẫu, và so theo số check. Trên C3, với số check cùng cỡ, FCITLite cho chi phí nhỏ hơn có ý nghĩa: ở bốn chiều là 1,1267 so với 1,7434 của RRT\*. Giải thích hợp lý nhất là nó thử được ngay các cạnh dài. Trên C1 thì ngược lại: tường chặn phần lớn cạnh nối hai nửa bản đồ, nên FCITLite tốn gấp 21 lần số check mà không tốt hơn RRT\*.
 >
 > Về tỷ trọng thời gian, đo trên bốn instance: với RRT\* 5000 mẫu, kiểm tra va chạm chiếm 31 tới 47%, và kd-tree cũng cỡ đó; với FCITLite 1000 mẫu, kiểm tra va chạm chiếm **80,5 tới 86,9%**. Kết quả này khớp với lập luận của FCIT\*: đồ thị nối đầy đủ chỉ thật sự có lợi khi phép kiểm tra cạnh rất rẻ, như với SIMD.
+>
+> Để làm nổi bật phần mở rộng này, mình xin chiếu thêm một video demo trực quan trên bản đồ 3D C3.
+
+### Slide 24: Video demo mở rộng (`fcit_C3_d3_s100.mp4`) `[05:25 – 05:55]` (~30s)
+> *(Hành động: chiếu toàn màn hình `reports/animation/figures/fcit_C3_d3_s100.mp4` ở tốc độ 0,5× và nói song song)*
+>
+> Đây là C3 ba chiều, cùng seed và được đồng bộ theo đúng trục số lần kiểm tra va chạm ở biểu đồ phía dưới. Bên trái là Informed RRT\* với bước lái $\eta = 10$, phải rải hơn 6700 đỉnh tạo đường màu đỏ gồm 20 đoạn ngắn.
+>
+> Bên phải là FCITLite: mỗi batch chỉ thêm 100 đỉnh hợp lệ, tìm trực tiếp trên đồ thị nối đầy đủ nhưng nhờ kiểm tra lười chỉ kiểm vỏn vẹn **5,5% số cạnh**. Đường màu xanh đậm nối thẳng qua 4 đoạn dài, đưa chi phí xuống còn **1,0505** lần $c_{\min}$ so với 1,0978 của Informed RRT\* ở cùng ngân sách check.
 >
 > Mình xin chuyển sang phần của Kiều Ngân về thực nghiệm chính, tái hiện bài báo và kết luận.

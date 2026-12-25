@@ -22,22 +22,28 @@ Thanh chân trang (`footline`) tự động hiển thị **Họ tên — MSSV** 
 |---|---|---|---|---|---|
 | 1 | Bùi Quốc Khang (2670303) | 1–8 | `Contents/1_problem_kdtree.tex` | `scripts/01_khang.md` | 5:20 |
 | 2 | Trịnh Hoàng Anh (2670250) | 9–15 | `Contents/2_rrtstar.tex` | `scripts/02_hoang_anh.md` | 5:05 |
-| 3 | Nguyễn Trọng Anh (2670251) | 16–23 | `Contents/3_informed_fcit.tex` | `scripts/03_trong_anh.md` | 5:25 (có demo video) |
-| 4 | Lã Thị Kiều Ngân (2670333) | 24–32 | `Contents/4_experiments_conclusion.tex` | `scripts/04_kieu_ngan.md` | 5:50 |
+| 3 | Nguyễn Trọng Anh (2670251) | 16–24 | `Contents/3_informed_fcit.tex` | `scripts/03_trong_anh.md` | 5:55 (2 video demo) |
+| 4 | Lã Thị Kiều Ngân (2670333) | 25–33 | `Contents/4_experiments_conclusion.tex` | `scripts/04_kieu_ngan.md` | 5:50 |
 
 - Thời lượng và mốc thời gian trong script là ước lượng ở tốc độ khoảng 230 tiếng/phút. Mỗi người đọc thử có bấm giờ; nếu ra dưới 5 phút thì nói chậm lại, vì cả video phải dài ít nhất 20 phút.
 - Số mệnh đề, bảng và hình nhắc tới trong slide và script là số trong báo cáo `report/main.pdf`.
 
 ## 3. Quy chuẩn quay & Checklist trước khi nộp LMS
 
-- **Chiếu demo (slide 21):** file `reports/animation/figures/tree_C1_gap0.03_s100.mp4` chỉ dài 8,3 giây nên phát ở tốc độ 0,25× (khoảng 33 giây). Chạy một trong hai lệnh sau từ thư mục gốc của repo:
+- **Chiếu demo 1 — Informed RRT\* (slide 21):** `reports/animation/figures/tree_C1_gap0.03_s100.mp4` (8,3 giây), phát ở tốc độ 0,25× (~33 giây):
   ```bash
   vlc --rate 0.25 reports/animation/figures/tree_C1_gap0.03_s100.mp4
   # hoặc tạo sẵn bản chậm để ghép vào video (không commit file này)
-  ffmpeg -i reports/animation/figures/tree_C1_gap0.03_s100.mp4 -vf "setpts=4*PTS" -r 30 demo_cham.mp4
+  ffmpeg -i reports/animation/figures/tree_C1_gap0.03_s100.mp4 -vf "setpts=4*PTS" -r 30 demo_informed_cham.mp4
+  ```
+- **Chiếu demo 2 — Mở rộng FCITLite 3D (slide 24):** `reports/animation/figures/fcit_C3_d3_s100.mp4` (15 giây), phát ở tốc độ 0,5× (~30 giây) hoặc 1× (15 giây, có 3 giây dừng ở khung cuối):
+  ```bash
+  vlc --rate 0.5 reports/animation/figures/fcit_C3_d3_s100.mp4
+  # hoặc tạo sẵn bản chậm để ghép vào video (không commit file này)
+  ffmpeg -i reports/animation/figures/fcit_C3_d3_s100.mp4 -vf "setpts=2*PTS" -r 30 demo_fcit_cham.mp4
   ```
 - Quay toàn màn hình **1920×1080 (16:9), 30 fps, MP4**; không nhạc nền; cân đều âm lượng khi ghép 4 đoạn.
 - [ ] Tổng thời lượng video sau ghép nằm trong **20:00 – 25:00**.
 - [ ] Mỗi thành viên trình bày **$\ge 04:00$** và có tên hiển thị rõ trên màn hình.
-- [ ] Có chiếu video demo `tree_C1_gap0.03_s100.mp4` ở tốc độ 0,25× trong Đoạn 3.
+- [ ] Có chiếu cả 2 video demo trong Đoạn 3: `tree_C1_gap0.03_s100.mp4` (slide 21) và mở rộng `fcit_C3_d3_s100.mp4` (slide 24).
 - [ ] Link video (Google Drive "Bất kỳ ai có liên kết" hoặc YouTube Unlisted) đã kiểm tra mở được trong cửa sổ **Ẩn danh (Incognito)** không cần đăng nhập.

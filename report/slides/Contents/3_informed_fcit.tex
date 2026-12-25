@@ -194,3 +194,13 @@
       \end{block}
   \end{columns}
 \end{frame}
+
+\begin{frame}[shrink]{Demo mở rộng: FCITLite so với Informed RRT\textsuperscript{*} trên C3 ($d = 3$)}
+  \centering
+  \includegraphics[height=0.58\textheight]{fcit_C3_d3_s100.pdf}
+  \vspace{0.1em}
+  \begin{block}{Video demo mở rộng: \texttt{reports/animation/figures/fcit\_C3\_d3\_s100.mp4}}
+    \footnotesize
+    Cùng bản đồ C3 ($d=3$, seed 100), cùng seed chạy, đồng bộ theo số lần kiểm tra va chạm. Với cùng cỡ ngân sách ($\approx 169\,000$ state check), \textbf{FCITLite} chỉ kiểm $5{,}5\%$ cạnh đồ thị đầy đủ (kiểm tra lười) và nối thẳng 4 đoạn dài đạt $1{,}0505\,c_{\min}$, vượt hẳn đường 20 đoạn của \textbf{Informed RRT\textsuperscript{*}} ($1{,}0978\,c_{\min}$).
+  \end{block}
+\end{frame}
