@@ -22,33 +22,33 @@
         \end{algorithmic}
       \end{block}
     \column{0.42\textwidth}
-      \begin{block}{Bán kính kết nối \& Thiết kế}
-        \footnotesize
-        \[
-          r_n = \min\Bigl\{\gamma \Bigl(\frac{\log n}{n}\Bigr)^{1/d},\ \eta\Bigr\}
-        \]
-        \begin{itemize}
-          \item \textbf{Chọn cha lười (sorted):} dừng ở ứng viên hợp lệ đầu tiên $\Rightarrow$ cùng cha tối ưu, ít kiểm tra cạnh hơn.
-          \item \textbf{Dùng lại kết quả kiểm tra:} cạnh đã kiểm khi chọn cha không kiểm lại khi nối lại.
-          \item \textbf{RRT = trường hợp riêng:} \texttt{rewire=False} tạo đúng cùng tập đỉnh với RRT\textsuperscript{*} khi cùng seed.
-        \end{itemize}
-      \end{block}
+      \colhead{Bán kính kết nối \& Thiết kế}
+      \footnotesize
+      \[
+        r_n = \min\Bigl\{\gamma \Bigl(\frac{\log n}{n}\Bigr)^{1/d},\ \eta\Bigr\}
+      \]
+      \begin{itemize}
+        \item \textbf{Chọn cha lười (sorted):} dừng ở ứng viên hợp lệ đầu tiên $\Rightarrow$ cùng cha tối ưu, ít kiểm tra cạnh hơn.
+        \item \textbf{Dùng lại kết quả kiểm tra:} cạnh đã kiểm khi chọn cha không kiểm lại khi nối lại.
+        \item \textbf{RRT = trường hợp riêng:} \texttt{rewire=False} tạo đúng cùng tập đỉnh với RRT\textsuperscript{*} khi cùng seed.
+      \end{itemize}
   \end{columns}
 \end{frame}
 
 \begin{frame}{Tính đúng: Bất biến cây \& Chứng minh không chu trình}
   \begin{columns}[T]
     \column{0.48\textwidth}
-      \begin{block}{Bất biến sau mỗi vòng lặp (\texttt{Tree.check\_invariants})}
-        \footnotesize
-        \begin{itemize}
-          \item \textbf{(T1)} $g(\text{gốc}) = 0$; $g(u) = g(\mathrm{cha}(u)) + \ell(u)$ (chính xác từng bit dấu phẩy động).
-          \item \textbf{(T2)} $\ell(u) = \lVert x_u - x_{\mathrm{cha}(u)} \rVert$ (sai số tương đối $\le 10^{-12}$).
-          \item \textbf{(T3)} Con trỏ cha tạo cây gốc $x_{\mathrm{start}}$, \textbf{không chu trình}.
-          \item \textbf{(T4)} Danh sách con khớp đúng con trỏ cha.
-          \item Mọi cạnh trên cây và tới đích đều đã qua \textsc{MotionValid}; $c_{\mathrm{best}}$ không tăng.
-        \end{itemize}
-      \end{block}
+      \colhead{Bất biến sau mỗi vòng (\texttt{Tree.check\_invariants})}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{(T1)} $g(\text{gốc}) = 0$; $g(u) = g(\mathrm{cha}(u)) + \ell(u)$ (chính xác từng bit dấu phẩy động).
+        \item \textbf{(T2)} $\ell(u) = \lVert x_u - x_{\mathrm{cha}(u)} \rVert$ (sai số tương đối $\le 10^{-12}$).
+        \item \textbf{(T3)} Con trỏ cha tạo cây gốc $x_{\mathrm{start}}$, \textbf{không chu trình}.
+        \item \textbf{(T4)} Danh sách con khớp đúng con trỏ cha.
+        \item Mọi cạnh trên cây và tới đích đều đã qua \textsc{MotionValid}; $c_{\mathrm{best}}$ không tăng.
+      \end{itemize}
+      \vspace{0.3em}
+      {\footnotesize\color{html-hcmut-1}\textbf{Kiểm chứng máy:} \nRuns{} lần chạy thí nghiệm $\rightarrow$ \nViol{} vi phạm bất biến, \nInvalid{} đường bị từ chối.}
     \column{0.50\textwidth}
       \begin{block}{Mệnh đề 4.1 (Nối lại không bao giờ tạo chu trình)}
         \footnotesize
@@ -63,23 +63,20 @@
           \item \textsc{SetParent} cập nhật $g$ cây con từ trên xuống $\Rightarrow$ khôi phục (T1). \hfill$\square$
         \end{enumerate}
       \end{block}
-      \vspace{0.2em}
-      {\footnotesize\color{html-hcmut-1} Kiểm chứng máy: \nRuns{} lần chạy thí nghiệm $\rightarrow$ \nViol{} vi phạm bất biến, \nInvalid{} đường bị từ chối.}
   \end{columns}
 \end{frame}
 
 \begin{frame}{Đầy đủ xác suất (PC) vs Tiệm cận tối ưu (AO)}
   \begin{columns}[T]
     \column{0.48\textwidth}
-      \begin{block}{Phân biệt hai loại bảo đảm}
-        \footnotesize
-        \begin{itemize}
-          \item \textbf{PC (Probabilistically Complete):} khi có lời giải độ thoáng dương, $P(\text{tìm được 1 lời giải sau } n \text{ mẫu}) \to 1$.
-          \item \textbf{AO (Asymptotically Optimal):} $P(\lim_{n\to\infty} c_n = c^*) = 1$ với mọi bài toán có lời giải tối ưu bền vững.
-          \item \textbf{PC $\not\Rightarrow$ AO:} RRT là PC nhưng chi phí hầu chắc chắn hội tụ về giá trị $> c^*$.
-          \item \textbf{RRT\textsuperscript{*} là PC:} với cùng dãy mẫu, RRT\textsuperscript{*} thêm đúng cùng tập đỉnh như RRT $\Rightarrow$ thừa hưởng PC.
-        \end{itemize}
-      \end{block}
+      \colhead{Phân biệt hai loại bảo đảm}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{PC (Probabilistically Complete):} khi có lời giải độ thoáng dương, $P(\text{tìm được 1 lời giải sau } n \text{ mẫu}) \to 1$.
+        \item \textbf{AO (Asymptotically Optimal):} $P(\lim_{n\to\infty} c_n = c^*) = 1$ với mọi bài toán có lời giải tối ưu bền vững.
+        \item \textbf{PC $\not\Rightarrow$ AO:} RRT là PC nhưng chi phí hầu chắc chắn hội tụ về giá trị $> c^*$.
+        \item \textbf{RRT\textsuperscript{*} là PC:} với cùng dãy mẫu, RRT\textsuperscript{*} thêm đúng cùng tập đỉnh như RRT $\Rightarrow$ thừa hưởng PC.
+      \end{itemize}
     \column{0.50\textwidth}
       \begin{block}{Ngưỡng $\gamma^*$ để RRT\textsuperscript{*} là AO (Định lý 38)}
         \footnotesize
@@ -98,11 +95,12 @@
 \begin{frame}{Độ phức tạp mỗi vòng lặp: Hai chế độ của $r_n$}
   \begin{columns}[T]
     \column{0.50\textwidth}
+      \colhead{Chi phí từng bước (1 vòng, $n$ đỉnh)}
       \centering
       \scriptsize
       \begin{tabular}{ll}
         \toprule
-        \textbf{Bước (1 vòng, $n$ đỉnh)} & \textbf{Thời gian kỳ vọng (kd-tree)} \\
+        \textbf{Bước} & \textbf{Thời gian kỳ vọng (kd-tree)} \\
         \midrule
         Lấy mẫu, \textsc{Steer} & $O(d)$ \\
         \textsc{Nearest} & $O(\log n)$ (xấu nhất $O(n)$) \\
@@ -126,7 +124,7 @@
           \item \textbf{Ngưỡng thực tế:}
             \begin{itemize}
               \scriptsize
-              \item C1 ($d=2, \eta=5$): $n^* \approx \NstarCOne$ (chuyển sang $O(\log n)$ sớm).
+              \item C1 ($d=2, \eta=5$): $n^* \approx \NstarCOne$ (vào $O(\log n)$ sớm).
               \item C3 ($d=3, \eta=10$): $n^* \approx \NstarCThree$.
               \item C3 ($d=4, \eta=10$): $n^* \approx \NstarCFour$ (bị chặn suốt thí nghiệm!).
             \end{itemize}
@@ -137,25 +135,22 @@
 
 \begin{frame}{Kiểm chứng độ phức tạp: Đồ thị log--log \& Profiling}
   \centering
-  \includegraphics[width=0.94\linewidth]{fig4_scaling.pdf}
-  \vspace{0.15em}
+  \includegraphics[width=0.80\linewidth]{fig4_scaling.pdf}
+  \vspace{0.25em}
   \begin{columns}[T]
-    \column{0.54\textwidth}
+    \column{0.52\textwidth}
       \scriptsize
       \begin{itemize}
         \item \textbf{Hệ số góc log--log ($n \in [2^{12}, 2^{16}]$):} C1 = \SlopeCOne, C3 ($d=3$) = \SlopeCThree, C3 ($d=4$) = \SlopeCFour{} (đang ở chế độ $r_n=\eta$); duyệt toàn bộ trên C1 = \SlopeBrute.
-        \item Trên C1, cạnh ngắn dần theo $r_n$ nên số check chỉ tăng mũ \SlopeChecksCOne{} và thời gian/vòng gần hằng ($\approx \UsMaxCOne\,\mu\text{s}$).
+        \item Trên C1, cạnh ngắn dần theo $r_n$ $\Rightarrow$ số check chỉ tăng mũ \SlopeChecksCOne, thời gian/vòng gần hằng ($\approx \UsMaxCOne\,\mu\text{s}$).
       \end{itemize}
     \column{0.44\textwidth}
       \scriptsize
       \begin{itemize}
         \item \textbf{Profiling (\texttt{cProfile}, \ProfileN{} mẫu):}
-          \begin{itemize}
-            \scriptsize
-            \item C1: va chạm \ShareCollisionCOne, kd-tree \ShareNeighboursCOne, cây \ShareTreeCOne.
-            \item C3 ($d=4$): va chạm \ShareCollisionCFour, kd-tree \ShareNeighboursCFour, cây \ShareTreeCFour.
-          \end{itemize}
-        \item Hai phần va chạm \& láng giềng ngang nhau, không phần nào áp đảo.
+          C1: va chạm \ShareCollisionCOne, kd-tree \ShareNeighboursCOne, cây \ShareTreeCOne;
+          C3 ($d=4$): va chạm \ShareCollisionCFour, kd-tree \ShareNeighboursCFour, cây \ShareTreeCFour.
+        \item Va chạm \& láng giềng ngang nhau, không phần nào áp đảo.
       \end{itemize}
   \end{columns}
 \end{frame}
@@ -171,8 +166,8 @@
         \begin{itemize}
           \item \textbf{Dưới ngưỡng ($\gamma = 0{,}25\gamma^*$):} chỉ \GNearQuarterCThree{} láng giềng/vòng trên C3 $\Rightarrow$ chi phí trùng RRT (\GRatioQuarterCThree{} vs \GRatioRRTCThree).
           \item \textbf{Trên ngưỡng ($\gamma^* \to 4\gamma^*$):} chi phí trên C3 giảm từ \GRatioOneCThree{} xuống \GRatioFourCThree, nhưng số check tăng từ \GChecksDefCThree{} lên \GChecksFourCThree.
-          \item \textbf{Số mũ Solovey $1/(d+1)$:} giảm chi phí trên C3 (\GRatioSoloveyExpCThree, $p = \GPSoloveyExpCThree$) nhưng tốn \GChecksSoloveyExpCThree{} check.
-          \item \textbf{$k$-NN:} tốt hơn mặc định chút ít (C3: \GRatioKnnCThree, $p=\GPKnnCThree$) và không cần ước lượng $\mu(X_{\mathrm{free}})$.
+          \item \textbf{Số mũ Solovey $1/(d+1)$:} giảm chi phí trên C3 (\GRatioSoloveyExpCThree, $p =$ \GPSoloveyExpCThree) nhưng tốn \GChecksSoloveyExpCThree{} check.
+          \item \textbf{$k$-NN:} tốt hơn mặc định chút ít (C3: \GRatioKnnCThree, $p =$ \GPKnnCThree) và không cần ước lượng $\mu(X_{\mathrm{free}})$.
         \end{itemize}
       \end{block}
   \end{columns}
