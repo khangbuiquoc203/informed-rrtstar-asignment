@@ -26,7 +26,7 @@ Nếu RRT\textsuperscript{*} báo thành công, đường đi trả về bắt �
 
 Mệnh đề~\ref{prop:valid} được kiểm lại bằng máy ở mọi lần chạy của Mục~\ref{sec:experiments}: runner gọi \path{check_result} (hai đầu mút, chi phí, trace) và cho từng cạnh của đường đi qua một bộ kiểm tra mới; không lần chạy nào vi phạm. Các bất biến của cây ở Mệnh đề~\ref{prop:tree} được kiểm trong unit test bằng \path{Tree.check_invariants}.
 
-\paragraph{Đầy đủ xác suất và tiệm cận tối ưu.}
+\paragraph*{Đầy đủ xác suất và tiệm cận tối ưu.}
 Hai tính chất khác nhau về bản chất. Một planner là \emph{đầy đủ xác suất} (probabilistically complete, PC) nếu, khi bài toán có lời giải với độ thoáng dương, xác suất đã tìm được \emph{một} lời giải sau $n$ mẫu tiến về 1. Nó là \emph{tiệm cận tối ưu} (asymptotically optimal, AO) nếu $P(\lim_{n\to\infty} c_n = c^*) = 1$, với $c_n$ là chi phí tốt nhất sau $n$ mẫu, trên mọi bài toán có lời giải tối ưu bền vững (robustly optimal: có các đường với độ thoáng dương hội tụ về đường tối ưu và chi phí của chúng tiến về $c^*$). AO không suy ra từ PC: RRT là PC nhưng Karaman và Frazzoli~\cite{karaman2011} chứng minh chi phí của nó hội tụ hầu chắc chắn về một giá trị lớn hơn $c^*$.
 \begin{itemize}
   \item \textbf{RRT\textsuperscript{*} là PC.} Với cùng dãy mẫu, RRT\textsuperscript{*} thêm đúng các đỉnh mà RRT thêm, theo cùng thứ tự: đỉnh mới chỉ phụ thuộc đỉnh gần nhất, bước lái và phép kiểm tra cạnh $v \to x_{\mathrm{new}}$, còn chọn cha và nối lại chỉ đổi cạnh. Unit test \path{test_rrt_and_rrt_star_add_the_same_vertices} kiểm tra điều này trên cài đặt. Do đó RRT\textsuperscript{*} có cùng xác suất có đỉnh trong bán kính đích như RRT, và thừa hưởng tính PC của RRT.
@@ -62,14 +62,14 @@ Bảng~\ref{tab:rrtstar-cost} liệt kê chi phí một vòng lặp với $n$ đ
   \end{tabular}
 \end{table}
 
-\paragraph{Số láng giềng: hai chế độ.} Coi các đỉnh phân bố đều trong $X_{\mathrm{free}}$ (một xấp xỉ, vì bước lái kéo mẫu về gần cây). Nếu quả cầu bán kính $r$ nằm trọn trong $X_{\mathrm{free}}$, số đỉnh kỳ vọng trong nó là $n\zeta_d r^d/\mu(X_{\mathrm{free}})$.
+\paragraph*{Số láng giềng: hai chế độ.} Coi các đỉnh phân bố đều trong $X_{\mathrm{free}}$ (một xấp xỉ, vì bước lái kéo mẫu về gần cây). Nếu quả cầu bán kính $r$ nằm trọn trong $X_{\mathrm{free}}$, số đỉnh kỳ vọng trong nó là $n\zeta_d r^d/\mu(X_{\mathrm{free}})$.
 \begin{itemize}
   \item Khi $r_n < \eta$: $\mathbb{E}|X_{\mathrm{near}}| = (\gamma^d\zeta_d/\mu(X_{\mathrm{free}}))\log n = O(\log n)$, nên một vòng tốn $O(\log n)$ cho láng giềng, cộng $O(\log n)$ phép kiểm tra cạnh trong trường hợp xấu, và $n$ vòng tốn $O(n\log n)$ (chưa kể cập nhật cây con).
   \item Khi $r_n = \eta$ (trước ngưỡng $n^*$ với $\gamma(\log n^*/n^*)^{1/d} = \eta$): $\mathbb{E}|X_{\mathrm{near}}| = n\zeta_d\eta^d/\mu(X_{\mathrm{free}})$ tăng tuyến tính, nên tổng là $O(n^2)$ với hằng số nhỏ. Với $\eta = 5$ trên C1, $n^* \approx \NstarCOne$; với $\eta = 10$ trên C3, $n^* \approx \NstarCThree$ ở $d = 3$ và $\NstarCFour$ ở $d = 4$.
 \end{itemize}
 Bộ nhớ là $O(nd)$: bốn mảng của cây, danh sách con và kd-tree.
 
-\paragraph{Kiểm chứng thực nghiệm.}
+\paragraph*{Kiểm chứng thực nghiệm.}
 Hình~\ref{fig:scaling} đo thời gian, số láng giềng và thời gian mỗi vòng khi $n$ tăng từ $2^{10}$ tới $2^{16}$ (\ScalingRuns{} seed mỗi cấu hình, \path{reports/scaling/}; máy \ScalingCPU, \ScalingCores{} CPU logic, Python \ScalingPython, \ScalingWorkers{} lần chạy song song). Khớp log--log trên trung vị với $n \ge 2^{12}$ cho hệ số mũ của thời gian là \SlopeCOne{} (C1, $d = 2$), \SlopeCThree{} (C3, $d = 3$) và \SlopeCFour{} (C3, $d = 4$) với kd-tree, và \SlopeBrute{} với cách duyệt toàn bộ trên C1. Hệ số mũ 1 ứng với chi phí mỗi vòng không đổi, $n\log n$ cho khoảng 1{,}1 trên khoảng này, còn 2 ứng với chi phí mỗi vòng tỷ lệ với $n$. Số liệu khớp với hai chế độ ở trên:
 \begin{itemize}
   \item Trên C1, bán kính đã nhỏ hơn $\eta$ từ $n^* \approx \NstarCOne$; số láng giềng mỗi vòng tăng tuyến tính theo $\log n$ (Hình~\ref{fig:scaling}(c)) và thời gian mỗi vòng gần như không đổi (khoảng \UsMaxCOne{}\,$\mu$s ở $n = 2^{16}$), vì các cạnh ngắn dần nên mỗi phép kiểm tra cạnh tốn ít check hơn: tổng số check chỉ tăng với mũ \SlopeChecksCOne.
@@ -85,7 +85,7 @@ Theo cProfile trên \ProfileN{} mẫu, kiểm tra va chạm chiếm \ShareCollis
   \label{fig:scaling}
 \end{figure}
 
-\paragraph{Ablation A2: bán kính nối.}
+\paragraph*{Ablation A2: bán kính nối.}
 Hình~\ref{fig:a2} thay đổi một lựa chọn thiết kế mỗi lần quanh mặc định ($\gamma = 1{,}1\gamma^*$, $e = 1/d$, theo bán kính, có nối lại), với $\gamma^*$ tính từ $\mu(X_{\mathrm{free}})$ ước lượng Monte Carlo (\GammaRuns{} lần chạy ghép cặp, 5000 mẫu, \path{reports/ablation_gamma/}). Ở đây $\eta = 0{,}2\,\lVert \mathit{hi} - \mathit{lo} \rVert$, giá trị mặc định của OMPL, lớn hơn $\eta$ của thí nghiệm chính, để giới hạn $\eta$ ít khi chặn bán kính. Hai instance là C2 với $\rho = 4$ và C3 với $d = 3$. Kết quả khớp với dự đoán của Định lý~38:
 \begin{itemize}
   \item \textbf{Dưới ngưỡng.} Với $\gamma = 0{,}25\gamma^*$, quả cầu gần như rỗng (\GNearQuarterCThree{} láng giềng mỗi vòng trên C3) và chi phí sau 5000 mẫu gần như trùng với RRT (\GRatioQuarterCThree{} so với \GRatioRRTCThree{} lần $c_{\min}$ trên C3; \GRatioQuarterCTwo{} so với \GRatioRRTCTwo{} lần $c^*$ trên C2). Với $\gamma = 0{,}5\gamma^*$ chi phí vẫn xa mặc định (\GRatioHalfCThree{} trên C3, $p$ Holm $=$ \GPHalfCThree).

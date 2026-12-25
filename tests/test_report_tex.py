@@ -123,3 +123,15 @@ def test_overtake_is_the_first_time_after_the_last_crossing():
     assert exp.overtake(curves([1.9, 1.6, 1.3, 1.2]), "I") == 0.4      # ahead, behind, ahead
     assert exp.overtake(curves([1.9, 1.4, 1.3, 1.2]), "I") == 0.1      # always ahead
     assert exp.overtake(curves([float("inf"), 1.4, 1.3, 1.2]), "I") == 0.2   # no solution yet
+
+
+def test_report_paragraphs_are_unnumbered():
+    """Paragraphs are run-in lead-ins, never 4-level numbered headings (e.g. 1.0.0.1)."""
+    main = (LATEX_DIR / "main.tex").read_text(encoding="utf-8")
+    depths = [int(d) for d in re.findall(r"\\setcounter\{secnumdepth\}\{(\d+)\}", main)]
+    assert depths and max(depths) <= 3, depths
+    bad = [f"{f.name}:{i}: {line.strip()}"
+           for f in SECTIONS
+           for i, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1)
+           if re.search(r"\\(?:sub)?paragraph\{", re.sub(r"(?<!\\)%.*", "", line))]
+    assert not bad, bad

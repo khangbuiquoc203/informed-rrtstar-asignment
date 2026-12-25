@@ -6,7 +6,7 @@
 
 Mỗi vòng lặp của RRT\textsuperscript{*} cần một truy vấn điểm gần nhất, một truy vấn mọi điểm trong bán kính $r_n$, và một phép chèn. Nhóm cài hai cấu trúc có cùng giao diện: duyệt toàn bộ bằng một phép tính vector hóa, và kd-tree chèn tăng dần.
 
-\paragraph{Cấu trúc.}
+\paragraph*{Cấu trúc.}
 Nút trong lưu một trục và một ngưỡng; lá chứa tối đa $L = \KdLeaf$ điểm. Khi lá tràn, nó được tách tại trung vị của trục có độ trải lớn nhất. Truy vấn bỏ qua một cây con khi cận dưới của khoảng cách từ điểm truy vấn tới cây con đó đã vượt đáp án hiện có.
 
 \begin{proposition}[Tính đúng]
@@ -16,7 +16,7 @@ Truy vấn điểm gần nhất, $k$ điểm gần nhất và mọi điểm tron
 Gọi $\mathit{diff}$ là hiệu giữa tọa độ của điểm truy vấn $q$ và ngưỡng của nút trên trục tách. Mọi điểm ở phía bên kia ngưỡng cách $q$ ít nhất $|\mathit{diff}|$. Do đó một cây con chỉ bị bỏ khi mọi điểm của nó không tốt hơn đáp án hiện có, tức cũng không tốt hơn đáp án cuối. Mọi lá còn lại được duyệt hết.
 \end{proof}
 
-\paragraph{Độ phức tạp.}
+\paragraph*{Độ phức tạp.}
 Bảng~\ref{tab:kdtree} so hai cấu trúc, với $h$ là độ sâu cây và $\ell$ là số lá được duyệt.
 
 \begin{table}[tbp]
@@ -38,7 +38,7 @@ Bảng~\ref{tab:kdtree} so hai cấu trúc, với $h$ là độ sâu cây và $\
 
 Trường hợp xấu nhất của kd-tree vẫn là $O(nd)$, khi mọi lá phải duyệt. Độ sâu $h$ cũng không có cận $O(\log n)$ trong trường hợp xấu: với $d = 1$, chèn các điểm theo thứ tự tăng dần cho đúng $h = \Theta(n/L)$. Với $d \ge 2$, chọn trục trải rộng nhất làm hiện tượng này nhẹ đi nhưng không mất: chèn theo thứ tự tăng của $x_1$ cho cây sâu \KdDepthSortedTwo{} tầng với $d = 2$ và \KdDepthSortedFour{} tầng với $d = 4$ ở $n = 10^5$, so với \KdDepthRandomTwo{} tầng khi chèn ngẫu nhiên (\path{reports/kdtree/tables/kdtree_depth.csv}). Với thứ tự chèn ngẫu nhiên, như khi planner lấy mẫu, độ sâu đo được chỉ vượt $\log_2(n/L)$ từ \KdExcessMin{} tới \KdExcessMax{} tầng với $n$ từ $10^3$ tới $10^5$. Khi $d$ tăng, cận theo một trục yếu đi và số lá phải duyệt tăng~\cite{friedman1977}.
 
-\paragraph{Ablation A1.}
+\paragraph*{Ablation A1.}
 Hình~\ref{fig:a1} so hai cấu trúc với điểm phân bố đều và bán kính theo thang của RRT\textsuperscript{*}. Trong khoảng $n$ đã đo:
 \begin{itemize}
   \item Với $d = 2$, kd-tree nhanh hơn từ $n = \KdNearestFromTwo$ (giá trị nhỏ nhất đã đo) với truy vấn điểm gần nhất, và từ $n = \KdRadiusFromTwo$ với truy vấn bán kính.

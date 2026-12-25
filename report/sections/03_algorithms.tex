@@ -45,10 +45,10 @@ hoặc là $k_n = \lceil k_{\mathrm{RRT}} \log n \rceil$ đỉnh gần nhất, v
   \end{algorithmic}
 \end{algorithm}
 
-\paragraph{Cấu trúc dữ liệu.}
+\paragraph*{Cấu trúc dữ liệu.}
 Cây lưu trong bốn mảng song song (điểm, chỉ số cha, độ dài cạnh tới cha, chi phí từ gốc $g$) tăng gấp đôi khi đầy, cùng danh sách con của mỗi đỉnh để \textsc{SetParent} duyệt được cây con. Láng giềng gần nhất và quả cầu bán kính $r_n$ do kd-tree của nhóm trả lời (Mục~\ref{sec:analysis-kdtree}); cách duyệt toàn bộ, có cùng giao diện, dùng để đối chiếu. Đích không phải là một đỉnh: mọi đỉnh trong bán kính $r_{\mathrm{goal}}$ nhìn thấy đích được ghi là \emph{cha của đích}, và đường đi kết thúc đúng tại $x_{\mathrm{goal}}$.
 
-\paragraph{Bất biến.} Sau mỗi vòng lặp:
+\paragraph*{Bất biến.} Sau mỗi vòng lặp:
 \begin{itemize}
   \item (T1) $g(\text{gốc}) = 0$ và $g(u) = g(\mathrm{cha}(u)) + \ell(u)$ với mọi đỉnh khác gốc, trong đó $\ell(u)$ là độ dài cạnh tới cha đã lưu; đẳng thức đúng bằng phép cộng dấu phẩy động đã dùng (so sánh bằng, không dung sai);
   \item (T2) $\ell(u) = \lVert x_u - x_{\mathrm{cha}(u)} \rVert$, sai khác tương đối không quá $10^{-12}$ do làm tròn;
@@ -59,9 +59,9 @@ Cây lưu trong bốn mảng song song (điểm, chỉ số cha, độ dài cạ
 \end{itemize}
 Các bất biến này được kiểm bằng \path{Tree.check_invariants} và \path{check_result} trong unit test (\path{tests/test_tree.py}, \path{tests/test_rrt_star.py}).
 
-\paragraph{Điều kiện dừng.} Hết ngân sách số mẫu hoặc thời gian; tùy chọn dừng sớm khi $c_{\mathrm{best}} \le c_{\mathrm{stop}}$ (dùng cho thí nghiệm thời gian tới mục tiêu ở Mục~\ref{sec:experiments}).
+\paragraph*{Điều kiện dừng.} Hết ngân sách số mẫu hoặc thời gian; tùy chọn dừng sớm khi $c_{\mathrm{best}} \le c_{\mathrm{stop}}$ (dùng cho thí nghiệm thời gian tới mục tiêu ở Mục~\ref{sec:experiments}).
 
-\paragraph{Lựa chọn thiết kế.}
+\paragraph*{Lựa chọn thiết kế.}
 \begin{itemize}
   \item \textbf{Chọn cha có sắp xếp và lười.} Bài báo gốc kiểm tra mọi láng giềng rồi lấy chi phí nhỏ nhất. Nhóm sắp xếp ứng viên theo $g(u) + \lVert x_u - x_{\mathrm{new}} \rVert$ và dừng ở ứng viên hợp lệ đầu tiên, giống OMPL. Cha được chọn trùng với cách làm gốc, nhưng số phép kiểm tra cạnh ít hơn.
   \item \textbf{Dùng lại kết quả kiểm tra.} Một cạnh đã kiểm tra khi chọn cha không bị kiểm tra lại khi nối lại trong cùng vòng (hai chiều của một cạnh kiểm tra cùng các điểm bên trong cạnh, sai khác làm tròn; hai đầu mút đã biết là hợp lệ).

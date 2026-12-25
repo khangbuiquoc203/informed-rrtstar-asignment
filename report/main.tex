@@ -1,8 +1,3 @@
-% Báo cáo BTL CO5115 — Chủ đề 1: Informed & batch sampling-based planning.
-% Biên dịch (từ thư mục report/):  latexmk -pdf main.tex   (pdfLaTeX với gói vntex, cách tạo main.pdf);
-% không có vntex thì dùng latexmk -xelatex main.tex.
-% Trình bày theo mẫu báo cáo của Khoa KH&KT Máy tính (trang bìa, header/footer, lề, cỡ chữ).
-% Chỉ Kiều Ngân sửa file này (PLAN.md, mục 3); mỗi mục nội dung nằm trong sections/.
 \documentclass[a4paper]{article}
 
 \usepackage{iftex}
@@ -22,7 +17,7 @@
 \usepackage{setspace}
 \renewcommand{\baselinestretch}{1.3}
 \usepackage{geometry}
-\geometry{a4paper, left=30mm, top=30mm, right=20mm, bottom=25mm}
+\geometry{a4paper, left=30mm, top=30mm, right=20mm, bottom=25mm, headheight=40pt}   % headheight khớp header 40pt, giữ lề trên/dưới như template
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{graphicx}
 \usepackage{algorithm}
@@ -87,7 +82,6 @@
 \renewcommand{\cftaftertoctitle}{\hfill\null}   % \null giữ \hfill cuối dòng: tiêu đề căn giữa
 \setlength{\cftbeforetoctitleskip}{0pt}
 \setlength{\cftaftertoctitleskip}{15pt}
-\setlength{\cftbeforesecskip}{0.6em}   % mục lục vừa hai trang thay vì tràn vài dòng sang trang 3
 
 % Tiêu đề không đánh số, căn giữa, có trong mục lục (Lời mở đầu, Lời kết)
 \newcommand{\unnumberedchapter}[1]{%
@@ -101,8 +95,27 @@
       \includegraphics[width=\dimexpr\paperwidth-4cm\relax, height=\dimexpr\paperheight-3cm\relax]{Images/background.png}%
       \vfill}}}
 
-\captionsetup[figure]{labelfont={small,bf}, textfont={small,it}}
-\captionsetup[table]{labelfont={small,bf}, textfont={small,it}}
+% Ngắt dòng, chú thích và khoảng cách quanh hình/bảng theo template
+\sloppy
+\captionsetup[figure]{labelfont={small,bf},textfont={small,it},belowskip=5pt,aboveskip=5pt}
+\captionsetup[table]{labelfont={small,bf},textfont={small,it},belowskip=0pt,aboveskip=0pt}
+\setlength{\floatsep}{5pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{5pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+
+% Đánh số đến cấp 3 (\paragraph* không đánh số 4 cấp), mục lục đến cấp 3
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
+\makeatletter
+\newcounter{subsubsubsection}[subsubsection]
+\renewcommand\thesubsubsubsection{\thesubsubsection .\@alph\c@subsubsubsection}
+\newcommand\subsubsubsection{\@startsection{subsubsubsection}{4}{\z@}%
+                                     {-3.25ex\@plus -1ex \@minus -.2ex}%
+                                     {1.5ex \@plus .2ex}%
+                                     {\normalfont\normalsize\bfseries}}
+\newcommand*\l@subsubsubsection{\@dottedtocline{3}{10.0em}{4.1em}}
+\newcommand*{\subsubsubsectionmark}[1]{}
+\makeatother
 
 % Hình lớn được đặt ở đầu trang hoặc trang riêng thay vì dồn về cuối báo cáo
 \renewcommand{\topfraction}{0.85}
@@ -111,7 +124,6 @@
 \renewcommand{\floatpagefraction}{0.75}
 \setcounter{topnumber}{3}
 \setcounter{totalnumber}{4}
-\setlength{\emergencystretch}{3em}       % tránh dòng tràn lề khi có đường dẫn dài
 \makeatletter
 \setlength{\@fptop}{0pt}   % trang chỉ có hình: hình đặt ở đầu trang, không canh giữa
 \makeatother
@@ -127,11 +139,6 @@
 \input{tables/kdtree_macros}
 \input{tables/prob_macros}
 
-% A page never ends between a lead-in line and the list it introduces.
-\makeatletter
-\@beginparpenalty=10000
-\makeatother
-
 \begin{document}
 
 % ---------------------------------------------------------------- trang bìa
@@ -145,11 +152,11 @@ TRƯỜNG ĐẠI HỌC BÁCH KHOA \\
 KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH
 \end{center}
 
-\vfill
+\vspace{1.5cm}
 \begin{center}
 \includegraphics[width=5cm]{Images/hcmut.png}
 \end{center}
-\vfill
+\vspace{1.5cm}
 
 \fontsize{15pt}{18pt}\selectfont
 \begin{center}
@@ -159,14 +166,13 @@ KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH
   \hline
   \\
   \textbf{\LARGE Báo cáo Bài tập lớn} \\
-  \\
   \textbf{\Large INFORMED \& BATCH SAMPLING-BASED PLANNING} \\
   \\
   \hline
 \end{tabular}
 \end{center}
 
-\vfill
+\vspace{1cm}
 {\fontsize{13pt}{15pt}\selectfont
 \begin{tabular}{rrll}
   \hspace{5cm} & \textbf{GVHD:} & \multicolumn{2}{l}{PGS. TS. Lê Hồng Trang} \\
@@ -177,25 +183,27 @@ KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH
   & & Lã Thị Kiều Ngân & -- 2670333 \\
 \end{tabular}\par}
 
-\vfill
+\vspace{2.2cm}
 \begin{center}
 {\fontsize{13pt}{13pt}\selectfont TP. Hồ Chí Minh, tháng 12/2026}
 \end{center}
-\vspace*{1.5cm}   % dòng ngày cách khung viền dưới như mẫu của khoa
 \end{titlepage}
 
 % ---------------------------------------------------------------- mục lục
-\newpage
 \pagestyle{empty}
 \tocloftpagestyle{empty}
-\fontsize{13pt}{15pt}\selectfont
-{\setstretch{1.15}\tableofcontents}
+{\fontsize{13pt}{15pt}\selectfont   % mục lục 13pt như template
+\tableofcontents}
+\thispagestyle{empty}
 
 % ---------------------------------------------------------------- nội dung
+
 \newpage
 \pagestyle{fancy}
+\fancyfoot[R]{\scriptsize \ttfamily Trang {\thepage}/\pageref{LastPage}}
 \setcounter{page}{1}
 \pagenumbering{arabic}
+\fontsize{13pt}{15pt}\selectfont
 
 \input{sections/00_preface}
 \input{sections/01_intro}
