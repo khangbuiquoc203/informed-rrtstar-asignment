@@ -1,7 +1,7 @@
 # Script Đoạn 1 — Bùi Quốc Khang (MSSV: 2670303)
-- **Thời lượng mục tiêu:** ~5 phút 15 giây – 5 phút 30 giây (tối thiểu 4 phút)
-- **Phạm vi:** Mở đầu, Tổng quan, Phát biểu bài toán & Độ khó, Bộ kiểm tra va chạm, 3 lớp môi trường C1–C3, kd-tree & Ablation A1.
-- **Lưu ý khi quay:** Slide đã tự hiển thị tên *Bùi Quốc Khang -- 2670303* ở thanh dưới cùng.
+- **Thời lượng mục tiêu:** 5–6 phút (tối thiểu 4 phút). Mốc thời gian ước lượng ở tốc độ khoảng 230 tiếng/phút; mỗi người đọc thử có bấm giờ trước khi quay.
+- **Phạm vi:** Mở đầu, tổng quan, phát biểu bài toán & độ khó, bộ kiểm tra va chạm, 3 lớp môi trường C1–C3, kd-tree & Ablation A1.
+- **Lưu ý khi quay:** Slide đã tự hiển thị tên *Bùi Quốc Khang -- 2670303* ở thanh dưới cùng. Số slide trong script là số ở góc phải của thanh đó.
 
 ---
 
@@ -10,37 +10,37 @@
 >
 > Bài trình bày chia làm 4 đoạn theo 4 thành viên: mình trình bày bài toán, độ khó, môi trường và kd-tree; Hoàng Anh trình bày RRT\* và độ phức tạp; Trọng Anh trình bày Informed RRT\*, chiếu demo và mở rộng FCITLite; cuối cùng Kiều Ngân báo cáo thực nghiệm, tái hiện bài báo và kết luận.
 
-### Slide 3: Tổng quan bài toán & các hướng tiếp cận `[00:30 – 01:20]` (~50s)
-> Lập kế hoạch chuyển động tìm đường đi ngắn, không va chạm từ điểm đầu tới điểm đích trong $\mathbb{R}^d$. Nếu chia lưới, với $k$ ô mỗi trục ta có $k^d$ ô, bùng nổ hàm mũ theo $d$. Các planner lấy mẫu chỉ hỏi một oracle kiểm tra va chạm, đổi lại là bảo đảm xác suất khi số mẫu tiến ra vô hạn.
+### Slide 3–4: Chuyển mục & Tổng quan bài toán `[00:30 – 01:30]` (~60s)
+> Lập kế hoạch chuyển động tìm đường đi ngắn, không va chạm từ điểm đầu tới điểm đích trong $\mathbb{R}^d$. Nếu chia lưới, với $k$ ô mỗi trục ta có $k^d$ ô, bùng nổ hàm mũ theo $d$. Các planner lấy mẫu chỉ hỏi một oracle kiểm tra va chạm, đổi lại chỉ có bảo đảm xác suất khi số mẫu tiến ra vô hạn.
 >
-> Năm hướng chính gồm: RRT-Connect tìm rất nhanh một lời giải nhưng không tối ưu; RRT\* thêm chọn cha và nối lại nên tiệm cận tối ưu nhưng vẫn rải mẫu ở vùng vô ích; Informed RRT\* gom mẫu vào ellipsoid $E(c)$; BIT\* và EIT\* tìm kiếm theo batch; còn VAMP vector hóa kiểm tra va chạm bằng SIMD, mở đường cho FCIT\* bỏ hẳn kd-tree để tìm trên đồ thị nối đầy đủ.
+> Năm hướng chính gồm: RRT-Connect tìm rất nhanh một lời giải nhưng không cải thiện nó; RRT\* thêm chọn cha và nối lại nên tiệm cận tối ưu, nhưng vẫn rải mẫu ở vùng vô ích; Informed RRT\* gom mẫu vào ellipsoid $E(c)$; BIT\*, AIT\*, EIT\* tìm kiếm theo batch; và FCIT\* dựa vào phép kiểm tra va chạm vector hóa của VAMP để bỏ hẳn cấu trúc láng giềng gần, tìm trên đồ thị nối đầy đủ.
 >
-> Nhóm tự cài đặt toàn bộ lõi từ RRT\*, Informed RRT\*, bộ lấy mẫu ellipsoid, kd-tree, bộ kiểm tra va chạm đến FCITLite, và so với 3 baseline của OMPL đi qua đúng một bộ kiểm tra va chạm chung.
+> Nhóm tự cài đặt toàn bộ lõi: RRT\*, Informed RRT\*, bộ lấy mẫu ellipsoid, kd-tree, bộ kiểm tra va chạm và FCITLite, rồi so với 3 baseline của OMPL đi qua cùng một bộ kiểm tra va chạm.
 
-### Slide 4: Phát biểu hình thức & Độ khó `[01:20 – 02:20]` (~60s)
-> Không gian cấu hình là hộp $X \subset \mathbb{R}^d$ ($d=2,3,4$), vật cản là hợp của $m$ hộp đóng, không gian tự do là $X_{\mathrm{free}}$. Đầu vào gồm $X$, start, goal, oracle kiểm tra $x \in X_{\mathrm{free}}$ và ngân sách; đầu ra là đường liên tục $\sigma \subset X_{\mathrm{free}}$ cực tiểu hóa độ dài $c(\sigma)$. Khoảng cách thẳng $c_{\min}$ là cận dưới, nên $(c - c_{\min})/c_{\min}$ luôn là cận trên của optimality gap thật khi chưa biết $c^*$.
+### Slide 5: Phát biểu hình thức & Độ khó `[01:30 – 02:40]` (~70s)
+> Không gian cấu hình là hộp $X$ trong $\mathbb{R}^d$, với $d$ từ 2 tới 4; vật cản là hợp của $m$ hộp. Đầu vào gồm $X$, điểm đầu, điểm đích, oracle kiểm tra một trạng thái có tự do hay không, và ngân sách. Đầu ra là một đường liên tục nằm trong $X_{\mathrm{free}}$, càng ngắn càng tốt. Khoảng cách thẳng $c_{\min}$ là cận dưới của $c^*$, nên khi chưa biết $c^*$, sai lệch tương đối so với $c_{\min}$ luôn là cận trên của optimality gap thật.
 >
-> Về độ khó: tổng quát khi $d$ là đầu vào, bài toán tồn tại đường đi là PSPACE-hard theo Reif 1979; đường ngắn nhất 3D giữa đa diện là NP-hard theo Canny và Reif 1987; đa giác 2D giải được đa thức bằng visibility graph.
+> Về độ khó: khi $d$ là một phần của đầu vào, bài toán tồn tại đường đi là PSPACE-hard theo Reif 1979; đường ngắn nhất giữa các đa diện trong không gian 3 chiều là NP-hard theo Canny và Reif 1987; còn với đa giác 2D thì giải được trong thời gian đa thức bằng visibility graph.
 >
-> Riêng trường hợp $m$ hộp tường minh và $d$ cố định, nhóm chứng minh ở Mệnh đề 2.3 rằng các đầu mút hộp chia mỗi trục thành tối đa $4m+3$ điểm và khoảng mở, cho đồ thị ô lồi tối đa $(4m+3)^d$ đỉnh quyết định sự tồn tại đường đi. Tuy nhiên số ô vẫn hàm mũ theo $d$ và cần biết tường minh $X_{\mathrm{obs}}$, nên planner lấy mẫu chỉ dùng oracle vẫn rất cần thiết.
+> Riêng trường hợp $m$ hộp cho tường minh và $d$ cố định, nhóm chứng minh ở Mệnh đề 2.3 rằng các đầu mút hộp chia mỗi trục thành không quá $4m+3$ điểm và khoảng mở, nên một đồ thị ô có không quá $(4m+3)^d$ đỉnh quyết định được có đường đi hay không. Nhưng số ô vẫn tăng theo hàm mũ của $d$, và cách này cần biết tường minh vật cản. Planner lấy mẫu thì chỉ cần oracle.
 
-### Slide 5: Bộ kiểm tra va chạm & 3 lớp môi trường C1–C3 `[02:20 – 03:25]` (~65s)
-> Cạnh $[a, b]$ được kiểm tại $k = \max(1, \lceil \lVert b-a \rVert / \delta \rceil)$ điểm cách đều, dừng ngay ở va chạm đầu tiên. Phép kiểm tra này không bao giờ từ chối cạnh hợp lệ, và cạnh được nhận chỉ có thể cắt góc hộp sâu tối đa $\delta/2$ mà không xuyên vật cản dày ít nhất $\delta$.
+### Slide 6: Bộ kiểm tra va chạm & 3 lớp môi trường C1–C3 `[02:40 – 03:45]` (~65s)
+> Cạnh $[a, b]$ được kiểm tại các điểm cách đều, bước không quá $\delta$, và dừng ngay ở va chạm đầu tiên. Phép kiểm tra này không bao giờ từ chối cạnh hợp lệ; cạnh được nhận chỉ có thể cắt góc hộp sâu tối đa $\delta/2$, không xuyên được vật cản dày ít nhất $\delta$. Mỗi điểm được đánh giá tính là 1 state check: đây là thước đo chung giữa mã Python của nhóm và mã C++ của OMPL.
 >
-> Mỗi điểm đánh giá tính là 1 state check — thước đo chung không phụ thuộc ngôn ngữ giữa mã Python của nhóm và C++ của OMPL.
+> Có ba lớp môi trường. C1 là tường kín 2D có một khe hẹp 2 tới 5%. C2 là một hộp nằm giữa, bản đồ rộng dần theo tỷ lệ $\rho$ từ 1 đến 6. Hai lớp này có công thức đóng cho $c^*$. C3 gồm 30 hộp ngẫu nhiên trong 3 chiều và 40 hộp trong 4 chiều. Seed 0 đến 9 chỉ dùng để phát triển, seed từ 100 dùng để báo cáo.
 >
-> Ba lớp môi trường tách riêng tập chỉnh tham số (seed 0–9) và tập báo cáo (seed từ 100): C1 là tường chắn kín 2D có khe hẹp 2–5%; C2 là một hộp giữa bản đồ mở rộng theo tỷ lệ $\rho$ từ 1 đến 6 — cả hai có công thức đóng cho $c^*$; C3 là 30 đến 40 hộp ngẫu nhiên ở 3D và 4D. Để không thiên vị planner nào, mọi seed C3 được chứng nhận khả thi bằng thuật toán duyệt lưới tất định + giao đoạn–hộp chính xác, cho luôn cận trên $c^* \le 1{,}182\,c_{\min}$ (3D) và $1{,}145\,c_{\min}$ (4D).
+> Để không thiên vị planner nào, mọi seed C3 được dùng đều có chứng chỉ khả thi từ một thuật toán tất định: tìm đường trên lưới rồi kiểm bằng phép giao đoạn–hộp chính xác. Chứng chỉ này cho luôn cận trên của $c^*$: trên hai instance báo cáo là 1,182 lần $c_{\min}$ ở 3 chiều và 1,145 lần ở 4 chiều.
 
-### Slide 6: Cấu trúc láng giềng gần — kd-tree tự cài `[03:25 – 04:20]` (~55s)
-> Mỗi vòng RRT\* cần một truy vấn `Nearest`, một truy vấn `Near` bán kính $r_n$ và một phép chèn. Nhóm tự cài kd-tree chèn tăng dần: lá chứa tối đa 32 điểm, khi tràn tách tại trung vị trục trải rộng nhất.
+### Slide 7: Cấu trúc láng giềng gần — kd-tree tự cài `[03:45 – 04:35]` (~50s)
+> Mỗi vòng RRT\* cần một truy vấn `Nearest`, một truy vấn `Near` bán kính $r_n$ và một phép chèn. Nhóm tự cài kd-tree chèn tăng dần: lá chứa tối đa 32 điểm, khi tràn thì tách tại trung vị của trục trải rộng nhất.
 >
-> Tính đúng của việc cắt nhánh đến từ cận dưới trực tiếp: nếu hiệu tọa độ trên trục tách là $\mathit{diff}$, mọi điểm bên kia ngưỡng cách điểm truy vấn ít nhất $|\mathit{diff}|$, nên chỉ bỏ cây con khi $|\mathit{diff}|$ vượt đáp án hiện có.
+> Việc cắt nhánh đúng vì: nếu hiệu tọa độ trên trục tách là $\mathit{diff}$, mọi điểm bên kia ngưỡng cách điểm truy vấn ít nhất $|\mathit{diff}|$, nên chỉ bỏ cây con khi $|\mathit{diff}|$ đã vượt đáp án hiện có.
 >
-> Về độ phức tạp, duyệt toàn bộ tốn $\Theta(nd)$, còn kd-tree tốn $O(h + \ell L d)$ và bộ nhớ $O(nd)$. Trường hợp xấu nhất khi chèn theo $x_1$ tăng dần ở $n=10^5$ làm cây sâu tới 92 tầng ở 2D, nhưng với chèn ngẫu nhiên như khi lấy mẫu, cây chỉ sâu 15 tầng — chỉ vượt $\log_2(n/L)$ từ 2 đến 3,4 tầng.
+> Duyệt toàn bộ tốn $\Theta(nd)$ mỗi truy vấn. Kd-tree tốn $O(h + \ell L d)$, với $h$ là độ sâu cây và $\ell$ là số lá phải duyệt; xấu nhất vẫn là $O(nd)$. Khi chèn ngẫu nhiên, như lúc lấy mẫu, độ sâu chỉ vượt $\log_2(n/L)$ từ 2 đến 3,4 tầng. Một thứ tự chèn xấu, ví dụ $x_1$ tăng dần, có thể làm cây 100 nghìn điểm trong 2 chiều sâu tới 92 tầng thay vì 15.
 
-### Slide 7: Ablation A1 — kd-tree vs duyệt toàn bộ `[04:20 – 05:15]` (~55s)
-> Hình Ablation A1 so thời gian truy vấn của kd-tree với duyệt toàn bộ vector hóa bằng numpy theo thang bán kính RRT\*.
+### Slide 8: Ablation A1 — kd-tree so với duyệt toàn bộ `[04:35 – 05:20]` (~45s)
+> Ablation A1 so thời gian truy vấn của kd-tree với cách duyệt toàn bộ vector hóa bằng numpy, bán kính lấy theo thang của RRT\*.
 >
-> Ở 2D, kd-tree vượt duyệt toàn bộ từ $n = 1000$ với `Nearest` và từ $n = 2000$ với `Near`; tại $n = 10^5$ chỉ mất 35 micro-giây so với 2430 micro-giây (nhanh hơn gần 70 lần). Lên 4D, cận theo một trục yếu đi nên điểm cắt lùi tới $n = 3000$ và $10\,000$. Khi $n$ nhỏ, duyệt toàn bộ thắng vì chỉ tốn 1 lời gọi C/numpy, không mất chi phí Python ở từng nút.
+> Ở 2 chiều, kd-tree nhanh hơn ngay từ $n = 1000$, mốc nhỏ nhất đã đo, với `Nearest`, và từ $n = 2000$ với `Near`. Ở $n = 100$ nghìn, một truy vấn `Nearest` mất 35 micro-giây so với 2430 micro-giây, nhanh hơn gần 70 lần. Lên 4 chiều, cận theo một trục yếu đi nên điểm cắt lùi tới $n = 3000$ và $10\,000$. Khi $n$ nhỏ hơn các mốc này, duyệt toàn bộ thắng vì chỉ tốn một lời gọi numpy, không mất chi phí Python ở từng nút.
 >
 > Mình xin chuyển sang phần của Hoàng Anh về thuật toán RRT\* và phân tích độ phức tạp.

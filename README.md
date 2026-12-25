@@ -9,7 +9,7 @@ BTL Informed & batch sampling-based planning (CO5115): tự cài RRT\* và Infor
 - `configs/` — cấu hình YAML (môi trường, thí nghiệm); `configs/envs.yaml`: danh sách instance và δ của từng lớp môi trường
 - `reports/<phần>/` — kết quả của từng phần: `tables/*.csv`, `figures/`, `summary.md` (sinh bởi script; phần lý thuyết lấy từ `theory.md` viết tay)
 - `docs/prove_core_env_step_by_step.md` — giải thích từng bước các chứng minh của `reports/core_env/theory.md` (bài toán, kiểu dữ liệu, bộ kiểm tra va chạm)
-- `report/` — báo cáo LaTeX, biên dịch được riêng (hình và bảng đã chép vào `report/figures/`, `report/tables/`)
+- `report/` — báo cáo LaTeX, biên dịch được riêng (hình và bảng đã chép vào `report/figures/`, `report/tables/`); slide và lời thuyết trình cho video ở `report/slides/`
 - `tests/` — unit test (pytest)
 
 ## Cài đặt
