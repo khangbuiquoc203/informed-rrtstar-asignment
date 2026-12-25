@@ -2,7 +2,7 @@
 \section{Kết luận và hạn chế}
 \label{sec:conclusion}
 
-\paragraph{Kết quả chính.}
+\paragraph*{Kết quả chính.}
 \begin{itemize}
   \item \textbf{Cài đặt.} Nhóm tự cài RRT\textsuperscript{*}, Informed RRT\textsuperscript{*}, kd-tree, bộ kiểm tra va chạm và bộ lấy mẫu trong ellipsoid, và chứng minh các bất biến của cây cùng tính hợp lệ của lời giải trả về. Bất biến của cây được kiểm bằng unit test. Lời giải được kiểm lại trên cả \nRuns{} lần chạy của Mục~\ref{sec:experiments}: \nViol{} vi phạm bất biến của kết quả, \nInvalid{} đường đi bị từ chối.
   \item \textbf{Informed RRT\textsuperscript{*} so với RRT\textsuperscript{*}.} Với cùng 10\,000 mẫu, Informed RRT\textsuperscript{*} cho chi phí cuối nhỏ hơn có ý nghĩa thống kê trên C1, C2 và C3 với $d = 3$ (cost/ref \ratioInfCOne{}, \ratioInfCTwo{}, \ratioInfCThree{} so với \ratioRsCOne{}, \ratioRsCTwo{}, \ratioRsCThree{}). Đổi lại, với cùng số mẫu, thời gian chạy của nó gấp \slowInfCThree{} tới \slowInfCFour{} lần RRT\textsuperscript{*}. Trên C3 với $d = 4$, hai planner không khác nhau có ý nghĩa ($p$ Holm $=$ \pInfvsRsCFour): chi phí còn cao tới mức ellipsoid informed phủ cả bản đồ ở \nCoverInfCFour{} lần chạy.
@@ -13,7 +13,7 @@
   \item \textbf{FCITLite} với \FcitSamples{} mẫu cho chi phí nhỏ hơn RRT\textsuperscript{*} với 10\,000 mẫu trên C3, bằng số check cùng cỡ; trên C1 nó tốn gấp \FcitMoreChecksvsRsCOne{} lần số check mà không tốt hơn. Kiểm tra va chạm chiếm \ProfFcitCollisionMin{} tới \ProfFcitCollisionMax{} thời gian của FCITLite, so với \ProfRRTCollisionMin{} tới \ProfRRTCollisionMax{} của RRT\textsuperscript{*}.
 \end{itemize}
 
-\paragraph{Hạn chế.}
+\paragraph*{Hạn chế.}
 \begin{itemize}
   \item \textbf{Bước lái $\eta$} được cố định từ lúc thiết kế và chưa được khảo sát. Trên C3 với $d = 4$, nó giữ bán kính nối quá nhỏ để cây được nối lại đáng kể trong 10\,000 mẫu (Mục~\ref{sec:main-results}).
   \item \textbf{Số instance.} Thí nghiệm chính dùng một instance mỗi lớp (C3 có hai, với $d$ khác nhau), nên kết luận là cho các instance này, chưa phải cho cả lớp.
@@ -24,4 +24,4 @@
   \item \textbf{Ngưỡng $\gamma^*$} lấy theo Định lý~38 của~\cite{karaman2011}. Chứng minh gốc có lỗ hổng đã được chỉ ra, và bán kính đề xuất thay thế co chậm hơn~\cite{solovey2020}. Nhóm không chứng minh lại tính tiệm cận tối ưu.
 \end{itemize}
 
-\paragraph{Hướng tiếp theo.} Khảo sát $\eta$ theo số chiều; thêm goal bias như OMPL để so sánh lời giải đầu công bằng hơn; đo trên nhiều instance mỗi lớp để kết luận theo lớp thay vì theo instance; và chạy FCIT\textsuperscript{*} hoặc EIT\textsuperscript{*} trên MotionBenchMaker như hướng mở rộng của đề.
+\paragraph*{Hướng tiếp theo.} Khảo sát $\eta$ theo số chiều; thêm goal bias như OMPL để so sánh lời giải đầu công bằng hơn; đo trên nhiều instance mỗi lớp để kết luận theo lớp thay vì theo instance; và chạy FCIT\textsuperscript{*} hoặc EIT\textsuperscript{*} trên MotionBenchMaker như hướng mở rộng của đề.

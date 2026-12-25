@@ -4,10 +4,10 @@
 
 Lập kế hoạch chuyển động (motion planning) tìm một đường đi không va chạm từ trạng thái đầu tới trạng thái đích của một robot. Tay máy, xe tự hành và drone đều cần giải bài toán này, thường nhiều lần và trong thời gian ngắn. Ngoài việc tồn tại, đường đi còn cần ngắn: đường vòng vèo tốn năng lượng và thời gian thực thi.
 
-\paragraph{Vì sao lấy mẫu.}
+\paragraph*{Vì sao lấy mẫu.}
 Cách trực tiếp là chia không gian cấu hình thành lưới rồi tìm đường trên lưới. Với $k$ ô mỗi trục, lưới có $k^d$ ô, nên chi phí tăng theo hàm mũ của số chiều $d$, và lời giải chỉ tối ưu theo độ phân giải của lưới. Các planner dựa trên lấy mẫu không dựng tường minh vùng cấm. Chúng chỉ hỏi một bộ kiểm tra va chạm xem một trạng thái có hợp lệ không, rồi nối các mẫu hợp lệ thành đồ thị hoặc cây. Đổi lại, bảo đảm của chúng là bảo đảm xác suất, đúng khi số mẫu tăng vô hạn.
 
-\paragraph{Các hướng tiếp cận.}
+\paragraph*{Các hướng tiếp cận.}
 Bảng~\ref{tab:approaches} tóm tắt các hướng liên quan.
 \begin{itemize}
   \item \textbf{Tìm nhanh một lời giải.} PRM~\cite{kavraki1996prm} dựng một đồ thị dùng lại được cho nhiều truy vấn. RRT~\cite{lavalle2001rrt} mọc một cây từ trạng thái đầu, và RRT-Connect~\cite{kuffner2000rrtconnect} mọc hai cây về phía nhau. Các planner này không tối ưu chi phí: Karaman và Frazzoli~\cite{karaman2011} chứng minh chi phí của RRT hầu chắc chắn không hội tụ về giá trị tối ưu.
@@ -34,8 +34,8 @@ Bảng~\ref{tab:approaches} tóm tắt các hướng liên quan.
   \end{tabular}
 \end{table}
 
-\paragraph{Nội dung thực hiện.}
+\paragraph*{Nội dung thực hiện.}
 Nhóm tự cài RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} trong $\mathbb{R}^2$ tới $\mathbb{R}^4$, gồm cả bộ lấy mẫu trong ellipsoid, kd-tree và bộ kiểm tra va chạm, rồi so với RRT-Connect, RRT\textsuperscript{*} và Informed RRT\textsuperscript{*} của OMPL~\cite{sucan2012ompl}. Mọi planner, kể cả của OMPL, dùng chung một bộ kiểm tra va chạm có đếm. Nhờ vậy, số lần kiểm tra so được trực tiếp giữa mã Python của nhóm và mã C++ của OMPL, trong khi thời gian chạy thì không. Phần mở rộng là FCITLite, một bản rút gọn của FCIT\textsuperscript{*}, cùng phép đo tỷ trọng thời gian của việc kiểm tra va chạm.
 
-\paragraph{Cấu trúc báo cáo.}
+\paragraph*{Cấu trúc báo cáo.}
 Mục~\ref{sec:problem} phát biểu bài toán, độ khó và các môi trường thí nghiệm. Mục~\ref{sec:algorithms} mô tả thuật toán. Mục~\ref{sec:analysis} phân tích tính đúng, tính tối ưu và độ phức tạp. Mục~\ref{sec:experiments} trình bày thực nghiệm, Mục~\ref{sec:extensions} là phần mở rộng, và Mục~\ref{sec:conclusion} kết luận.

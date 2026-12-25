@@ -28,16 +28,16 @@ Tập này là một ellipsoid tròn xoay có tiêu điểm $x_{\mathrm{start}}$
 
 Ma trận $C$ chỉ phụ thuộc $x_{\mathrm{start}}$ và $x_{\mathrm{goal}}$, nên được dựng một lần bằng phân tích SVD.
 
-\paragraph{Bất biến.}
+\paragraph*{Bất biến.}
 \begin{itemize}
   \item Chi phí tốt nhất $c$ không tăng, nên các tập $E(c)$ lồng nhau.
   \item Mọi mẫu sau lời giải đầu nằm trong $E(c) \cap X$.
   \item Trước lời giải đầu, thuật toán gọi đúng bước lấy mẫu của RRT\textsuperscript{*}. Với cùng seed, hai planner dựng cùng một cây tới lúc có lời giải đầu.
 \end{itemize}
 
-\paragraph{Điều kiện dừng.} Hết ngân sách thời gian hoặc số mẫu, như RRT\textsuperscript{*}.
+\paragraph*{Điều kiện dừng.} Hết ngân sách thời gian hoặc số mẫu, như RRT\textsuperscript{*}.
 
-\paragraph{Không tỉa cây.} Như Thuật toán~1 của~\cite{gammell2014informed}, cài đặt của nhóm không tỉa cây. Informed RRT\textsuperscript{*} của OMPL thì tỉa theo mặc định: mỗi khi $c$ giảm đủ nhiều (ngưỡng mặc định 5\% so với lần tỉa trước), nó bỏ các đỉnh $v$ có $\lVert v - x_{\mathrm{start}} \rVert + \lVert v - x_{\mathrm{goal}} \rVert > c$. Mọi đường qua các đỉnh đó đều dài hơn $c$, nên việc tỉa không bỏ trạng thái nào có thể cải thiện lời giải; nó làm cây nhỏ đi, nhờ đó truy vấn láng giềng rẻ hơn. Vì nhóm không tỉa, mọi khác biệt giữa hai planner của nhóm ở Mục~\ref{sec:experiments}, kể cả thời gian mỗi vòng lặp, đều đến từ bước lấy mẫu.
+\paragraph*{Không tỉa cây.} Như Thuật toán~1 của~\cite{gammell2014informed}, cài đặt của nhóm không tỉa cây. Informed RRT\textsuperscript{*} của OMPL thì tỉa theo mặc định: mỗi khi $c$ giảm đủ nhiều (ngưỡng mặc định 5\% so với lần tỉa trước), nó bỏ các đỉnh $v$ có $\lVert v - x_{\mathrm{start}} \rVert + \lVert v - x_{\mathrm{goal}} \rVert > c$. Mọi đường qua các đỉnh đó đều dài hơn $c$, nên việc tỉa không bỏ trạng thái nào có thể cải thiện lời giải; nó làm cây nhỏ đi, nhờ đó truy vấn láng giềng rẻ hơn. Vì nhóm không tỉa, mọi khác biệt giữa hai planner của nhóm ở Mục~\ref{sec:experiments}, kể cả thời gian mỗi vòng lặp, đều đến từ bước lấy mẫu.
 
-\paragraph{Lựa chọn cách lấy mẫu.}
+\paragraph*{Lựa chọn cách lấy mẫu.}
 Ngoài cách trực tiếp ở Thuật toán~\ref{alg:informed}, nhóm cài thêm cách loại bỏ (lấy đều trong $X$, giữ mẫu nằm trong $E(c)$) và cách tự chọn: trực tiếp khi thể tích $E(c)$ nhỏ hơn thể tích $X$, ngược lại loại bỏ. Mục~\ref{sec:analysis-informed} cho thấy các cách này có cùng phân bố và chỉ khác chi phí.
