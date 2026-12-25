@@ -5,11 +5,13 @@ from __future__ import annotations
 import sys
 
 import numpy as np
+import pytest
 
 from sbp.config import ROOT
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_ablation_sampling_summary as A  # noqa: E402
+import build_fcit_lite_summary as FC  # noqa: E402
 import build_profiling_summary as PR  # noqa: E402
 
 
@@ -49,6 +51,7 @@ def test_g1_pairs_by_run_not_by_file_order():
 
 def _summary(ratio: dict[str, str], draws: dict[str, str]) -> list[dict]:
     return [{"instance": n, "mode": m, "runs": "50", "success": "50", "ratio_median": ratio[m],
+             "ratio_q1": "0.900000", "ratio_q3": "1.200000",
              "draws_per_informed_sample": draws.get(m, ""), "time_median_s": "1.000",
              "p_holm_vs_uniform": "" if m == "uniform" else "1e-09"}
             for n in A.S.INSTANCES for m in A.S.MODES]
@@ -98,9 +101,27 @@ def test_tex_table_escapes_and_fills_empty_cells():
     uniform = [line for line in tex.splitlines() if r"\texttt{uniform}" in line and "&" in line]
     assert all(line.count("--") == 2 for line in uniform)            # no draws, no p-value
     direct = [line for line in tex.splitlines() if r"\texttt{direct}" in line][0]
-    assert r"& 1{,}0000 & 2{,}000 & 1{,}000 & $1{,}0 \cdot 10^{-9}$ \\" in direct
+    assert r"& 1{,}0000 [0{,}9000; 1{,}2000] & 2{,}000 & 1{,}000 & $1{,}0 \cdot 10^{-9}$ \\" in direct
     cells = [c for line in tex.splitlines() if "&" in line for c in line.split("&")[2:]]
     assert not any("." in c or "e-" in c for c in cells)            # decimal comma, as the text
+
+
+@pytest.mark.parametrize("part, table, summarise", [
+    (A.P, "summary.csv", A.S.summarise), (FC.P, "anytime.csv", FC.S.anytime)],
+    ids=["ablation_sampling", "fcit_lite"])
+def test_committed_summaries_are_computed_from_the_committed_runs(part, table, summarise):
+    new = summarise(part.read("runs.csv"))
+    assert [{k: str(v) for k, v in r.items()} for r in new] == part.read(table)
+
+
+def test_median_and_quartiles_share_one_definition():
+    """The median of 50 runs is the mean of the two middle values, as in every other table."""
+    runs = [r for r in A.P.read("runs.csv") if (r["instance"], r["mode"]) == ("C3_d3_s100", "rejection")]
+    middle = sorted(float(r[A.FINAL]) for r in runs)[24:26]
+    ref = A.S.get_problem("C3_d3_s100").c_min
+    row = A.get(A.P.read("summary.csv"), "C3_d3_s100", "rejection")
+    assert float(row["ratio_median"]) == pytest.approx(sum(middle) / 2 / ref, abs=1e-6)
+    assert float(row["ratio_q1"]) < float(row["ratio_median"]) < float(row["ratio_q3"])
 
 
 def _profile_rows() -> list[dict]:

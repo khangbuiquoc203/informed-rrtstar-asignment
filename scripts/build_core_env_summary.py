@@ -137,7 +137,7 @@ Nguồn: `tables/bookkeeping_faults.csv`. Một planner hai đoạn (rút w, nh�
 
 {t}
 
-Mô tả: planner đúng bị báo {ok['n_flagged']} / {ok['n_runs']} lần. Mỗi lỗi ghi sổ có mặt ở **mọi** lần chạy nhưng chỉ {100 * lo_share:.1f}–{100 * hi_share:.1f}% số lần bị báo, vì dòng cuối chỉ bị chặn bởi bất đẳng thức: lỗi chỉ lộ khi lần cải thiện cuối xảy ra đủ muộn. Yếu nhất là `{wname}`: xác suất ít nhất một lần bị báo trong {bk[0]['runs']} lần chạy chỉ khoảng {100 * num(weakest['p_flagged_at_least_once_in_runs']):.0f}%. Vì vậy phép kiểm này là lưới an toàn trên cả tập lần chạy, không thay cho việc đọc lại mã ghi sổ của planner; tỉ lệ đo ở đây thuộc về planner thử, với RRT\* thật cần đo lại."""
+Mô tả: planner đúng bị báo {ok['n_flagged']} / {ok['n_runs']} lần. Mỗi lỗi ghi sổ có mặt ở **mọi** lần chạy nhưng chỉ {100 * lo_share:.1f}–{100 * hi_share:.1f}% số lần bị báo, vì dòng cuối chỉ bị chặn bởi bất đẳng thức: lỗi chỉ lộ khi lần cải thiện cuối xảy ra đủ muộn. Yếu nhất là `{wname}`: xác suất ít nhất một lần bị báo trong {bk[0]['runs']} lần chạy chỉ khoảng {100 * num(weakest['p_flagged_at_least_once_in_runs']):.0f}%. Vì vậy phép kiểm này là lưới an toàn trên cả tập lần chạy, không thay cho việc đọc lại mã ghi sổ của planner; tỉ lệ đo ở đây thuộc về planner thử, với RRT\\* thật cần đo lại."""
 
 
 def section3() -> str:

@@ -67,9 +67,10 @@ def tex_table(summary: list[dict]) -> str:
             lines.append(r"    \hline")
         last = r["instance"]
         draws, p = r["draws_per_informed_sample"], r["p_holm_vs_uniform"]
+        med, q1, q3 = (T.vn(float(r[f"ratio_{k}"]), ".4f") for k in ("median", "q1", "q3"))
         lines.append("    " + " & ".join([
             first, rf"\texttt{{{r['mode']}}}", f"{r['success']}/{r['runs']}",
-            T.vn(float(r["ratio_median"]), ".4f"), T.vn(float(draws), ".3f") if draws else "--",
+            f"{med} [{q1}; {q3}]", T.vn(float(draws), ".3f") if draws else "--",
             T.vn(float(r["time_median_s"]), ".3f"), T.pval(float(p)) if p else "--"]) + r" \\")
     body = "\n".join(lines)
     n_tests = sum(bool(r["p_holm_vs_uniform"]) for r in summary)
@@ -77,7 +78,7 @@ def tex_table(summary: list[dict]) -> str:
 \begin{{table}}[tbp]
   \centering
   \footnotesize
-  \caption{{Ablation A3: Informed RRT\textsuperscript{{*}} với bốn cách lấy mẫu, {S.RUNS} lần chạy ghép cặp theo seed mỗi mode, {S.CHECKPOINTS[-1]} mẫu; \texttt{{uniform}} chính là RRT\textsuperscript{{*}}. Cost/ref: trung vị của chi phí cuối chia cho $c^*$ (C2) hoặc $c_{{\min}}$ (C3). Rút/mẫu: số lần rút của bộ lấy mẫu cho một mẫu, tính sau lời giải đầu. $t$: trung vị của thời gian chạy. $p$: Wilcoxon ghép cặp hai phía của chi phí cuối so với \texttt{{uniform}}, hiệu chỉnh Holm trên {n_tests} so sánh của bảng.}}
+  \caption{{Ablation A3: Informed RRT\textsuperscript{{*}} với bốn cách lấy mẫu, {S.RUNS} lần chạy ghép cặp theo seed mỗi mode, {S.CHECKPOINTS[-1]} mẫu; \texttt{{uniform}} chính là RRT\textsuperscript{{*}}. Cost/ref: trung vị [tứ phân vị] của chi phí cuối chia cho $c^*$ (C2) hoặc $c_{{\min}}$ (C3). Rút/mẫu: số lần rút của bộ lấy mẫu cho một mẫu, tính sau lời giải đầu. $t$: trung vị của thời gian chạy. $p$: Wilcoxon ghép cặp hai phía của chi phí cuối so với \texttt{{uniform}}, hiệu chỉnh Holm trên {n_tests} so sánh của bảng.}}
   \label{{tab:a3}}
   \begin{{tabular}}{{llrrrrr}}
     \hline
@@ -173,8 +174,9 @@ def main() -> None:
 
 Nguồn: `tables/summary.csv`; hình `figures/ablation_sampling.pdf`; Bảng A3 ở `report/tables/tabA3_sampling.tex`.
 
-{md_table(["instance", "mode", "thành công", "cost / ref (trung vị)", "lần rút / mẫu informed", "t trung vị [s]", "p Holm vs uniform"],
-          [[r["instance"], r["mode"], f"{r['success']}/{r['runs']}", r["ratio_median"],
+{md_table(["instance", "mode", "thành công", "cost / ref (trung vị [Q1, Q3])", "lần rút / mẫu informed", "t trung vị [s]", "p Holm vs uniform"],
+          [[r["instance"], r["mode"], f"{r['success']}/{r['runs']}",
+            f"{r['ratio_median']} [{r['ratio_q1']}, {r['ratio_q3']}]",
             r["draws_per_informed_sample"] or "–", r["time_median_s"], r["p_holm_vs_uniform"] or "–"]
            for r in summary])}
 

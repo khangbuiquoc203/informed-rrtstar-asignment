@@ -62,8 +62,8 @@ def test_sections_use_only_defined_macros():
     """Every generated macro has a capital letter in its name; so do only a few LaTeX commands."""
     macros = _macros()
     assert all(re.search("[A-Z]", name) for name in macros)
-    latex = {"Bigl", "Bigr", "Comment", "EndFor", "EndIf", "ForAll", "Gamma", "If", "LaTeX", "Repeat",
-             "Require", "Return", "Sigma", "State", "Theta", "Until", "lVert",
+    latex = {"Bigl", "Bigr", "Comment", "EndFor", "EndIf", "EndWhile", "ForAll", "Gamma", "If", "LaTeX", "Repeat",
+             "Require", "Return", "Sigma", "State", "Theta", "Until", "While", "lVert",
              "rVert"}
     unknown = [f"{f.name}: \\{name}" for f in SECTIONS
                for name in re.findall(r"\\([A-Za-z]*[A-Z][A-Za-z]*)", f.read_text(encoding="utf-8"))

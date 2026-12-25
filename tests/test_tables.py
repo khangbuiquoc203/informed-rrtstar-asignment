@@ -7,6 +7,7 @@ import pytest
 
 from sbp.analysis import plots
 from sbp.analysis import tables as T
+from sbp.config import REPORTS_DIR
 from sbp.env.generators import get_problem
 
 
@@ -52,6 +53,30 @@ def test_summary_and_compare():
     assert math.isinf(s["B"]["ratio_q3"]) is False and s["B"]["ratio_med"] == 50.5 / 40
     (c,) = T.compare_rows(runs, "ratio", "B")
     assert c["label"] == "A" and c["A"] > 0.5 and c["p_holm"] == c["p"]
+
+
+def test_summary_has_quartiles_of_every_quantity():
+    """The caption of the table on path quality refers to main_summary.csv for all of them."""
+    cols = ("n_state_checks", "n_nodes", "time_total", "peak_mem_mb", "clearance", "smoothness")
+    runs = T.run_rows(_raw())
+    for r in runs:
+        if r["success"]:
+            r.update({c: 10.0 * (r["run"] + 1) for c in cols})
+    s = {r["label"]: r for r in T.summary_rows(runs)}
+    for c in cols:                                                   # A: 10, 20, ..., 60
+        assert [s["A"][f"{c}_{q}"] for q in ("q1", "med", "q3")] == [22.5, 35.0, 47.5]
+    # B: 10, ..., 50 and one failed run, which has no path and is left out
+    assert [s["B"][f"clearance_{q}"] for q in ("q1", "med", "q3")] == [20.0, 30.0, 40.0]
+
+
+def test_committed_main_summary_is_computed_from_the_committed_runs():
+    tables = REPORTS_DIR / "experiments" / "tables"
+    new = T.summary_rows(T.read_csv(tables / "main_runs.csv"))
+    old = T.read_csv(tables / "main_summary.csv")
+    assert len(new) == len(old) and list(new[0]) == list(old[0])
+    for a, b in zip(new, old):
+        for k, v in a.items():
+            assert v == b[k] if isinstance(v, str) else v == pytest.approx(b[k], rel=1e-9, nan_ok=True), k
 
 
 def test_curves_and_files(tmp_path):
