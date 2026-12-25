@@ -243,7 +243,7 @@ $$
 
 **Phát biểu.** Success rate, thời gian và số check tới lời giải đầu, chi phí, đường cost–time, số collision check và số node đều tính được từ các `Result`; clearance và độ trơn tính được từ `path` cùng `Problem`; bộ nhớ đỉnh do runner đo, ghi cạnh `Result`.
 
-**Vì sao cần:** chạy 100 lần × nhiều planner × nhiều môi trường mất nhiều giờ. Nếu thiếu một trường thì phải chạy lại toàn bộ.
+**Vì sao cần:** thí nghiệm chính và phần tái hiện paper có 2 100 lần chạy (`reports/experiments/tables/run_info.csv`). Nếu thiếu một trường thì phải chạy lại toàn bộ.
 
 **Chứng minh.** Theo bảng ở `theory.md` §2.1, mỗi metric là một hàm của các trường đã có. Đường cost–time là hàm bậc thang dựng từ `trace`: trước dòng đầu tiên giá trị là ∞, sau dòng i giá trị là best_cost của dòng i. ∎
 
