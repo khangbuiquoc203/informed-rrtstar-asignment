@@ -154,7 +154,7 @@ def table3(rows: list[dict]) -> str:
     d6 = next(r for r in s1 if r["d"] == "6")
     max_rel = max(abs(float(r["rel_err"])) for r in s1)
     in_ci = sum(float(r["ci_lo"]) <= float(r["p_eq3"]) <= float(r["ci_hi"]) for r in s1)
-    return f"""### 3.1 Bảng 3: hộp ôm sát (S1), Hệ quả 1
+    return f"""### 3.1 Hộp ôm sát (S1), Hệ quả 1
 
 {md_table(["d", "ζ_d/2^d (Eq. 3)"] + [f"Monte Carlo, c/c_min = {x} [CI 95%]" for x in IP.RATIOS] + ["p-value nhỏ nhất"], body)}
 
@@ -211,7 +211,7 @@ def s3_section(rows: list[dict]) -> str:
 
 - `E(c)` tràn khỏi bản đồ ở {len(outside)}/{len(s3)} ô, nên Eq. 3 chỉ là cận trên.{inside_txt} Cận lớn hơn 1 ở {len(above)}/{len(s3)} ô ({above_txt}).
 - Monte Carlo vượt cận một cách có ý nghĩa ở {len(viol)}/{len(s3)} ô.
-- Khi start và goal nằm gần góc bản đồ và `c_best` còn xa `c_min`, tập informed chiếm phần lớn bản đồ; lợi ích của lấy mẫu informed chỉ xuất hiện khi `c_best` tiến gần `c_min` (giả thuyết H3 của thí nghiệm chính)."""
+- Khi start và goal nằm gần góc bản đồ và `c_best` còn xa `c_min`, tập informed chiếm phần lớn bản đồ; lợi ích của lấy mẫu informed chỉ xuất hiện khi `c_best` tiến gần `c_min`."""
 
 
 def draws_section(draws: list[dict]) -> str:
@@ -228,11 +228,11 @@ def draws_section(draws: list[dict]) -> str:
 Độ lệch lớn nhất giữa số lần rút đo được và công thức `λ(E)/λ(E∩X)` (direct), `λ(X)/λ(E∩X)` (rejection) là {_pct(worst, 2)}. Ở {exact}/{configs} cấu hình `E ⊂ X`, nên `λ(E∩X)/λ(X)` là giá trị đúng và `direct` cần đúng 1 lần rút; các cấu hình khác dùng ước lượng Monte Carlo. Theo định nghĩa, `auto` dùng `direct` khi `λ(E)/λ(X) < 1` và `rejection` khi ngược lại, nên dự đoán của nó là dự đoán của chế độ được chọn; bảng chỉ kiểm số lần rút đo được khớp dự đoán đó."""
 
 
-SECTION4 = f"""## 4. Bàn giao cho Informed RRT\\* (TA2) và ablation lấy mẫu (TA4)
+SECTION4 = f"""## 4. Dùng trong Informed RRT\\* và ablation lấy mẫu A3
 
 - **Cách dùng:** `InformedSampler(problem.start, problem.goal, problem.lo, problem.hi)` dựng một lần cho mỗi bài toán. Mỗi vòng lặp gọi `sample(rng, c_best, mode)` với rng của planner.
-- **Trước lời giải đầu** (`c_best = ∞`) và ở chế độ `uniform`, `InformedRRTStar._sample` nên gọi `super()._sample()`. Cây khi đó giống hệt RRT\\* cùng seed, kể cả khi RRT\\* có goal bias hoặc rút mẫu đều theo cách khác.
-- **`n_samples`** đếm số lần gọi `_sample()`, kể cả trước lời giải đầu. Tổng số lần rút bên trong (`sampler.draws`) ghi vào `extra["sampler_draws"]`; vì trước lời giải đầu `_sample()` gọi `super()._sample()` mà không qua sampler, bộ đếm này chỉ tính các lần rút sau lời giải đầu. Ablation cần so số lần rút trên số mẫu **sau** lời giải đầu, hoặc ghi cả hai bộ đếm.
+- **Trước lời giải đầu** (`c_best = ∞`) và ở chế độ `uniform`, `InformedRRTStar._sample` gọi `super()._sample()`. Cây khi đó giống hệt RRT\\* cùng seed, kể cả khi RRT\\* có goal bias hoặc rút mẫu đều theo cách khác.
+- **`n_samples`** đếm số lần gọi `_sample()`, kể cả trước lời giải đầu. Tổng số lần rút bên trong (`sampler.draws`) ghi vào `extra["sampler_draws"]`; vì trước lời giải đầu `_sample()` gọi `super()._sample()` mà không qua sampler, bộ đếm này chỉ tính các lần rút sau lời giải đầu. Ablation A3 vì vậy so số lần rút trên số mẫu **sau** lời giải đầu (cột `informed_samples` của `reports/ablation_sampling/tables/runs.csv`).
 - **Ba chế độ** `direct`, `rejection`, `auto` cho cùng phân bố trên `E ∩ X` (Mệnh đề 3), nên ablation A3 so được thuần túy chi phí lấy mẫu; `uniform` (= RRT\\*) là đối chứng, lấy mẫu trên cả `X`.
 - **Đầu vào:** chi phí nhỏ hơn `c_min` quá dải làm tròn (tương đối `{COST_RTOL_BELOW:g}`, bằng nửa dung sai `{RTOL:g}` của phép kiểm thành viên), kể cả `−∞`, và start/goal ngoài bản đồ đều báo `ValueError`; chế độ `uniform` bỏ qua chi phí."""
 
@@ -240,7 +240,7 @@ SECTION5 = """## 5. Giới hạn
 
 - Eq. 3 và mọi bảng ở đây dùng tập informed theo độ dài Euclid. Tập này không biết vật cản, nên trên bản đồ buộc đi vòng, nơi `c* ≫ c_min`, nó gần như toàn bản đồ (mục 3.3).
 - Monte Carlo ở S2 với `d = 8`, `c/c_min = 1.05` chỉ có vài lần trúng. Kiểm định ở ô đó hợp lệ nhưng có độ nhạy thấp.
-- Số lần rút đo trên miền `[0, 100]^d` không vật cản. Trong planner, chi phí lấy mẫu còn phải so với chi phí collision check mỗi vòng lặp (TA6)."""
+- Số lần rút đo trên miền `[0, 100]^d` không vật cản. Trong planner, chi phí lấy mẫu còn phải so với chi phí collision check mỗi vòng lặp (`reports/profiling/summary.md`)."""
 
 REFS = """## 6. Tài liệu tham khảo
 

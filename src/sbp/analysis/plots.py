@@ -1,14 +1,14 @@
 """Figures of Section 5, drawn only from the aggregated CSVs of sbp.analysis.tables.
 
 - ``cost_curves``: median cost / reference against time or samples, IQR as a band, one panel
-  per instance (Figure 2). A run without a solution counts as inf, so the median appears only
-  once more than half of the runs have one; the band's upper edge stays open while more than a
-  quarter have none.
-- ``success_curves``: fraction of runs with a solution against time (Figure 3).
-- ``boxplots``: final cost / reference per planner, one panel per instance (failures left out
-  and counted in the title).
+  per instance (Figures 7 and 12). A run without a solution counts as inf, so the median appears
+  only once more than half of the runs have one; the band's upper edge stays open while more than
+  a quarter have none.
+- ``success_curves``: fraction of runs with a solution against time (Figure 8).
+- ``boxplots``: final cost / reference per planner, one panel per instance (Figure 13; failures
+  left out and counted in the title).
 - ``target_curves``: median time (or samples) to reach the target cost against a map
-  parameter, with the exact 95 % CI of the median as error bars (Figures 6, 7 and 9).
+  parameter, with the exact 95 % CI of the median as error bars (Figures 9 and 10).
 
 Size, fonts, colours and line styles come from ``figstyle``. What a caption must say (number of
 runs, meaning of the band and of the arrows) is in the caption, not in the figure.

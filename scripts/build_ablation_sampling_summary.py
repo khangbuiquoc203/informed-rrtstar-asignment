@@ -1,4 +1,4 @@
-"""Build reports/ablation_sampling/summary.md and Table A3 from reports/ablation_sampling/tables.
+"""Build reports/ablation_sampling/summary.md and Table 5 from reports/ablation_sampling/tables.
 
 Sections 0, 3 and 4 are generated from runs.csv, summary.csv and the constants of
 scripts/ablation_sampling.py; sections 1-2 are copied from reports/ablation_sampling/theory.md.
@@ -59,7 +59,7 @@ def identical_to_uniform(runs: list[dict], name: str, mode: str) -> int:
 
 
 def tex_table(summary: list[dict]) -> str:
-    """Table A3: one block per instance, its name printed once."""
+    """Table 5: one block per instance, its name printed once."""
     lines, last = [], None
     for r in summary:
         first = T.tex_instance(r["instance"]) if r["instance"] != last else ""
@@ -143,7 +143,7 @@ def macros(summary: list[dict], g1: list[dict], runs: list[dict]) -> str:
 
 
 def write_tex(out: Path) -> None:
-    """Table A3 and ablation_sampling_macros.tex from the committed CSVs."""
+    """Table 5 and ablation_sampling_macros.tex from the committed CSVs."""
     runs, summary = P.read("runs.csv"), P.read("summary.csv")
     for name, text in (("tabA3_sampling.tex", tex_table(summary)),
                        ("ablation_sampling_macros.tex", macros(summary, g1_tests(runs), runs))):
@@ -172,7 +172,7 @@ def main() -> None:
 
 ### 3.1 Chi phí cuối, số lần rút, thời gian
 
-Nguồn: `tables/summary.csv`; hình `figures/ablation_sampling.pdf`; Bảng A3 ở `report/tables/tabA3_sampling.tex`.
+Nguồn: `tables/summary.csv`; hình `figures/ablation_sampling.pdf`; Bảng 5 của báo cáo: `report/tables/tabA3_sampling.tex`.
 
 {md_table(["instance", "mode", "thành công", "cost / ref (trung vị [Q1, Q3])", "lần rút / mẫu informed", "t trung vị [s]", "p Holm vs uniform"],
           [[r["instance"], r["mode"], f"{r['success']}/{r['runs']}",
