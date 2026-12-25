@@ -1,5 +1,6 @@
-"""The LaTeX report quotes numbers only through generated files: check that every generated file
-is what its builder writes from the committed CSVs, and that the sections use the macros safely.
+"""The LaTeX report and the slides quote numbers only through generated files: check that every
+generated file is what its builder writes from the committed CSVs, and that the sources use the
+macros safely.
 """
 
 from __future__ import annotations
@@ -28,6 +29,8 @@ BUILDERS = {ablation_delta: ["ablation_delta_macros"], ablation_gamma: ["ablatio
             fcit: ["tabE2_fcit", "tabE3_fcit_rrtstar", "fcit_macros"], prob: ["prob_macros"],
             kd: ["kdtree_macros"], prof: ["tabE1_profile", "profile_macros"]}
 SECTIONS = sorted((LATEX_DIR / "sections").glob("*.tex"))
+SLIDES = sorted((LATEX_DIR / "slides" / "Contents").glob("*.tex"))
+SOURCES = [*SECTIONS, *SLIDES]
 MACRO_FILES = sorted((LATEX_DIR / "tables").glob("*_macros.tex"))
 
 
@@ -58,26 +61,56 @@ def test_every_generated_file_is_covered_and_loaded():
         assert f"\\input{{tables/{name}}}" in tex, f"{name}.tex is not \\input anywhere"
 
 
-def test_sections_use_only_defined_macros():
+def test_sources_use_only_defined_macros():
     """Every generated macro has a capital letter in its name; so do only a few LaTeX commands."""
     macros = _macros()
     assert all(re.search("[A-Z]", name) for name in macros)
-    latex = {"Bigl", "Bigr", "Comment", "EndFor", "EndIf", "EndWhile", "ForAll", "Gamma", "If", "LaTeX", "Repeat",
-             "Require", "Return", "Sigma", "State", "Theta", "Until", "While", "lVert",
+    latex = {"Bigl", "Bigr", "Comment", "EndFor", "EndIf", "EndWhile", "ForAll", "Gamma", "Huge", "If", "LaTeX",
+             "Large", "Repeat", "Require", "Return", "Rightarrow", "Sigma", "State", "Theta", "Until", "While", "lVert",
              "rVert"}
-    unknown = [f"{f.name}: \\{name}" for f in SECTIONS
+    unknown = [f"{f.name}: \\{name}" for f in SOURCES
                for name in re.findall(r"\\([A-Za-z]*[A-Z][A-Za-z]*)", f.read_text(encoding="utf-8"))
                if name not in latex and name not in macros]
     assert not unknown, unknown
 
 
 def test_no_macro_swallows_the_space_after_it():
-    """``\\Runs lần`` prints ``30lần``: a macro followed by a space needs ``{}`` or ``\\ ``."""
+    """``\\Runs lần`` prints ``30lần``: a macro followed by a space needs ``{}`` or ``\\ ``.
+    At the end of a table cell (before ``&`` or ``\\\\``) the lost space does not matter."""
     names = "|".join(sorted(_macros(), key=len, reverse=True))
     bad = [f"{f.name}:{i}: {m.group(0)!r}"
-           for f in SECTIONS for i, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1)
-           for m in re.finditer(rf"\\(?:{names})(?![A-Za-z])\s+\S", line)]
+           for f in SOURCES for i, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1)
+           for m in re.finditer(rf"\\(?:{names})(?![A-Za-z])\s+(?!&|\\\\)\S", line)]
     assert not bad, bad
+
+
+def test_no_macro_with_its_own_dollars_is_used_inside_math():
+    """``$p = \\GPx$`` with ``\\GPx`` = ``$4 \\cdot 10^{-9}$`` closes the math early: "Missing $"."""
+    own = {name for name, value in _macros().items() if "$" in value}
+    assert own
+    bad = []
+    for f in SOURCES:
+        text = re.sub(r"(?<!\\)%.*", "", f.read_text(encoding="utf-8"))
+        for m in re.finditer(r"(?<!\\)\$(?:[^$\\]|\\.)*\$|\\\[.*?\\\]", text, flags=re.S):
+            bad += [f"{f.name}: {m.group(0)!r}" for name in re.findall(r"\\([A-Za-z]+)", m.group(0))
+                    if name in own]
+    assert not bad, bad
+
+
+def test_slides_load_every_macro_file():
+    """The slides are not compiled in CI, so a macro file missing from their preamble would show late."""
+    main = (LATEX_DIR / "slides" / "main.tex").read_text(encoding="utf-8")
+    for f in MACRO_FILES:
+        assert f"\\input{{\\TableDir/{f.stem}}}" in main, f"slides/main.tex does not load {f.stem}"
+
+
+def test_every_slide_figure_exists():
+    folders = [LATEX_DIR / "slides" / "Images", LATEX_DIR / "figures"]
+    files = [f for g in SLIDES for f in re.findall(r"\\includegraphics\[[^\]]*\]\{([^}]+)\}",
+                                                  g.read_text(encoding="utf-8"))]
+    assert files
+    missing = [f for f in files if not any((d / f).is_file() for d in folders)]
+    assert not missing, missing
 
 
 def test_overtake_is_the_first_time_after_the_last_crossing():
