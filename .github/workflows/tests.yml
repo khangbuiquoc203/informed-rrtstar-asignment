@@ -13,12 +13,13 @@ jobs:
       - run: pytest -q
   ompl:
     # OMPL wheels exist for Linux only; this job runs the OMPL baseline tests for real.
-    # SBP_REQUIRE_OMPL=1 turns a missing OMPL into a failure instead of a skip.
+    # SBP_REQUIRE_OMPL=1 turns a missing OMPL into a failure instead of a skip. scipy: the runner
+    # records its version with every experiment.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
-      - run: pip install numpy pyyaml pytest ompl==2.0.3 && pip install -e . --no-deps
+      - run: pip install numpy scipy pyyaml pytest ompl==2.0.3 && pip install -e . --no-deps
       - run: pytest -q -rs tests/test_ompl_wrapper.py
         env: {SBP_REQUIRE_OMPL: "1"}

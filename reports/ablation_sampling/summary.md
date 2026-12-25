@@ -1,4 +1,4 @@
-# Ablation A3: cách lấy mẫu của Informed RRT* — 2026-12-25, commit 0682668 (+ thay đổi chưa commit)
+# Ablation A3: cách lấy mẫu của Informed RRT* — 2026-12-25, commit 0504a15
 
 > Mọi con số ở mục 0, 3 và 4 được sinh bởi `scripts/build_ablation_sampling_summary.py` từ `reports/ablation_sampling/tables/*.csv` (do `scripts/ablation_sampling.py` tạo ra). Mục 1–2 viết tay ở `reports/ablation_sampling/theory.md`.
 
@@ -39,7 +39,7 @@ Giả thuyết, suy ra từ phần `informed_probability` (Mệnh đề 1–5 �
 
 ### 3.1 Chi phí cuối, số lần rút, thời gian
 
-Nguồn: `tables/summary.csv`; hình `figures/ablation_sampling.pdf`; Bảng A3 ở `report/tables/tabA3_sampling.tex`.
+Nguồn: `tables/summary.csv`; hình `figures/ablation_sampling.pdf`; Bảng 5 của báo cáo: `report/tables/tabA3_sampling.tex`.
 
 | instance | mode | thành công | cost / ref (trung vị [Q1, Q3]) | lần rút / mẫu informed | t trung vị [s] | p Holm vs uniform |
 |---|---|---|---|---|---|---|

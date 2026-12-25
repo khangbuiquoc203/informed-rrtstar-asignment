@@ -8,8 +8,8 @@ Eq. 3 of Gammell et al. (2014): for a uniform sample x of the map X and current 
 with equality iff E(c) lies inside X (up to measure zero). Three settings, d = 2..8 and
 c / c_min in RATIOS:
 
-- S1: X is the tight bounding box of E(c) -> P = zeta_d / 2^d for every c (Table 3, compared
-  with the paper's remark, about 8% at d = 6);
+- S1: X is the tight bounding box of E(c) -> P = zeta_d / 2^d for every c (summary, section 3.1;
+  compared with the paper's remark, about 8% at d = 6);
 - S2: X is the bounding box of E(1.5 c_min), which contains every E(c) -> Eq. 3 is exact and
   P falls with c and d (Figure 5a);
 - S3: the real map [0, 100]^d with start 5*1 and goal 95*1 -> E(c) sticks out of the map and

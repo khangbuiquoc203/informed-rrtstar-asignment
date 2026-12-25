@@ -1,4 +1,4 @@
-"""Scaling of RRT* with the number of samples n = 2^10 ... 2^16 (Figure 4) and where its time goes.
+"""Scaling of RRT* with the number of samples n = 2^10 ... 2^16 (Figure 2) and where its time goes.
 
 One run of 2^16 samples per (configuration, seed); the elapsed time, check counters, tree size
 and neighbour counts are recorded when n reaches each power of two (``on_iteration`` hook,

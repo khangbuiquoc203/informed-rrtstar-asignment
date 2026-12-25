@@ -27,6 +27,10 @@ Bảng~\ref{tab:roles} ghi phân công. Trong video, mỗi người trình bày 
 \subsection{Tái lập kết quả}
 
 \begin{itemize}
+  \item Mã nguồn:\\
+    \url{https://github.com/khangbuiquoc203/informed-rrtstar-asignment}
+  % Khi đã tải video lên: bỏ dấu % ở đầu dòng dưới và thay bằng link thật.
+  % \item {\raggedright Video: \url{https://...}\par}
   \item Cài đặt: \texttt{pip install -r requirements.txt \&\& pip install -e .} (Python $\ge$ 3.10; OMPL chỉ có cho Linux/WSL).
   \item Toàn bộ: \texttt{bash scripts/run\_all.sh}; chỉ dựng lại bảng, hình và \texttt{summary.md} từ CSV đã commit: \texttt{QUICK=1 bash scripts/run\_all.sh}.
   \item Từng phần. Thí nghiệm chính, tái hiện bài báo, rồi dựng bảng và hình:\\
@@ -34,7 +38,8 @@ Bảng~\ref{tab:roles} ghi phân công. Trong video, mỗi người trình bày 
     \texttt{python scripts/run\_experiments.py configs/paper\_repro.yaml}\\
     \texttt{python scripts/build\_experiments\_summary.py}\\
     Ablation: \path{scripts/ablation_nn.py} (A1), \path{scripts/ablation_gamma.py} (A2), \path{scripts/ablation_sampling.py} (A3), \path{scripts/ablation_delta.py} (A4); xác suất tập informed: \path{scripts/informed_probability.py}; độ phức tạp: \path{scripts/scaling.py}; FCITLite và tỷ trọng kiểm tra va chạm: \path{scripts/fcit_lite_study.py}, \path{scripts/profile_collision.py}; animation và Hình~\ref{fig:anim}: \path{scripts/animate_tree.py}. Sau khi sinh lại hình, \path{scripts/sync_report_figures.py} chép các hình báo cáo dùng vào \path{report/figures/}.
-  \item Seed chung 2026 (\path{src/sbp/config.py}); seed của lần chạy thứ $k$ trên một instance là \path{run_seed(instance,k)}. Với ngân sách số mẫu, chạy lại trên cùng nền tảng cho đúng mọi số liệu trừ thời gian và bộ nhớ (unit test của runner); trên nền tảng khác, số thực có thể lệch ở chữ số cuối do thư viện toán khác nhau.
+  \item Seed chung 2026 (\path{src/sbp/config.py}); seed của lần chạy thứ $k$ trên một instance là \path{run_seed(instance,k)}. Với ngân sách số mẫu, chạy lại trên cùng nền tảng cho đúng mọi số liệu trừ thời gian và bộ nhớ (unit test của runner). Trên nền tảng khác, vài mẫu của Informed RRT\textsuperscript{*} trong $\mathbb{R}^3$ và $\mathbb{R}^4$ có thể lệch ở chữ số cuối do thư viện toán khác nhau, nên số phép kiểm tra va chạm có thể lệch vài đơn vị.
+  \item Kiểm chứng việc chạy lại: ngày 25/12/2026, toàn bộ \path{scripts/run_all.sh} được chạy lại từ một bản clone mới với môi trường Python mới, trên cùng máy với thí nghiệm chính, mất khoảng 47 phút với \MainWorkers{} lần chạy song song. Cả 2100 lần chạy ở Mục~\ref{sec:experiments} cho đúng mọi cột kết quả đã commit, gồm chi phí, số check, số mẫu và số đỉnh; chỉ thời gian và bộ nhớ khác. Các lần chạy của một planner nằm liền nhau, nên tải của máy có thể lẫn vào so sánh thời gian; ở lần chạy lại này, không kiểm định nào trên thời gian ở Mục~\ref{sec:experiments} đổi kết luận.
   \item Máy: thí nghiệm chính và phần tái hiện bài báo (Mục~\ref{sec:experiments}) chạy trong WSL2 trên \MachineCPU, \MachineCores{} CPU logic, \MachineRAM{}\,GB RAM, Python \MachinePython, numpy \MachineNumpy, SciPy \MachineScipy, OMPL \MachineOMPL, commit \MachineCommit{}, \MainWorkers{} lần chạy song song, lần lượt khoảng \MainMinutes{} và \PaperMinutes{} phút (\path{reports/experiments/tables/run_info.csv}); Hình~\ref{fig:scaling} và các tỷ lệ cProfile ở Mục~\ref{sec:analysis-rrtstar-complexity} trên \ScalingCPU, \ScalingCores{} CPU logic, Python \ScalingPython{} (\path{reports/scaling/tables/machine.csv}). Các phần khác không ghi máy; thời gian ở đó chỉ được so giữa các cấu hình của cùng một lần chạy.
   \item Mọi kết quả đo trong văn bản lấy từ các macro trong \path{report/tables/*_macros.tex}, và mọi bảng kết quả nằm trong cùng thư mục, do script sinh ra từ \path{reports/*/tables/*.csv}. Hằng số cấu hình (số lần chạy, ngân sách, $\eta$, $\delta$) chép từ file cấu hình. Mỗi thư mục \texttt{reports/<phần>/} có \texttt{summary.md} dựng từ chính các CSV đó.
 \end{itemize}

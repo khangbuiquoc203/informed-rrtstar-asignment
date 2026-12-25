@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # Regenerate every table, figure and summary of the report from scratch.
 #
-#   bash scripts/run_all.sh              # everything (a few hours on 2 cores; see each step)
-#   WORKERS=8 bash scripts/run_all.sh    # parallel runs for the experiment steps
+#   WORKERS=6 bash scripts/run_all.sh    # everything (47 minutes on a 6-core i7-8700)
+#                                        # WORKERS: parallel runs, by default the number of CPUs
 #   QUICK=1 bash scripts/run_all.sh      # only summaries, LaTeX tables and figures, from the CSVs
 #
 # Every step writes reports/<part>/{tables,figures} and rebuilds reports/<part>/summary.md;
 # the LaTeX tables and macros go to report/tables/, and the figures the report uses are copied
-# to report/figures/. Raw run logs (reports/*/raw/*.jsonl) are not committed. Steps that need OMPL (Linux/WSL) are skipped when it is not installed.
+# to report/figures/. Raw run logs (reports/*/raw/*.jsonl) are not committed. The main experiment
+# needs OMPL (Linux/WSL): without it the script stops there; QUICK=1 does not need it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export PYTHONPATH="${PYTHONPATH:-}:src"
+# this copy of sbp comes first, also in Git Bash and when another copy is installed
+export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
 WORKERS="${WORKERS:-$(python -c 'import os; print(max(1, (os.cpu_count() or 2)))')}"
 HAVE_OMPL=$(python -c 'import importlib.util as u; print(int(u.find_spec("ompl") is not None))')
 step() { echo; echo "=== $*"; }

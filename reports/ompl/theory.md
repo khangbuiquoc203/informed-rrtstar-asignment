@@ -40,7 +40,7 @@ Vậy dùng validator mặc định không đổi đường đi của OMPL, ch�
 - RRT-Connect dừng ở lời giải đầu tiên, nên nếu tìm được trước khi hết `time_budget` thì kết quả không phụ thuộc tốc độ máy;
 - RRT\* và Informed RRT\* với `max_samples` dừng sau đúng `max_samples` vòng lặp; với `time_budget`, số vòng lặp phụ thuộc tốc độ máy nên không tái lập được.
 
-Claim P5 (mục 3.1) kiểm điều này cho RRT-Connect trong một tiến trình. Tái lập giữa hai tiến trình khác nhau không được kiểm.
+Claim P5 (mục 3.1) kiểm điều này cho RRT-Connect trong một tiến trình; `test_same_seed_same_result_in_another_process` (`tests/test_ompl_wrapper.py`) kiểm cho cả ba planner khi mỗi lần chạy là một tiến trình riêng.
 
 **Mệnh đề 3 (trace qua hàm dừng).** OMPL gọi hàm dừng một lần trước vòng lặp đầu tiên và một lần trước mỗi vòng lặp tiếp theo **[mã OMPL]**, nên số lần gọi bằng số vòng lặp cộng 1. Với RRT\* và Informed RRT\*, mỗi lần gọi đọc `bestCost()` và thêm một dòng `(t, n_samples, n_state_checks, cost)` khi chi phí giảm ngặt. Khi đó:
 
