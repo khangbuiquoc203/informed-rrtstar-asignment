@@ -98,6 +98,8 @@
 
 \algrenewcommand\algorithmicrequire{\textbf{Vào:}}
 \algrenewcommand\algorithmicensure{\textbf{Ra:}}
+% khung số dòng rộng cố định để các dòng từ 10 trở đi vẫn thẳng lề
+\algrenewcommand\alglinenumber[1]{\makebox[1.2em][r]{\scriptsize #1:}}
 \renewcommand*{\arraystretch}{1.15}
 
 \AtBeginDocument{%

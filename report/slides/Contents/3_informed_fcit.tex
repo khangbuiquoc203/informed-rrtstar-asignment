@@ -48,7 +48,7 @@
         Tập này là \emph{chặt}: khi không có vật cản và $X$ lồi, đường gấp khúc $x_{\mathrm{start}} \to x \to x_{\mathrm{goal}}$ dài đúng $f(x)$. \hfill$\square$
       \end{block}
     \column{0.50\textwidth}
-      \begin{block}{Mệnh đề 4.5 (Thuật toán 2 cho phân bố đều trên $E(c) \cap X$)}
+      \begin{block}{Mệnh đề 4.5 (Lấy mẫu đều trên $E(c) \cap X$)}
         \footnotesize
         \begin{enumerate}
           \item $G / \lVert G \rVert$ đều trên mặt cầu $S^{d-1}$ (phân bố chuẩn bất biến qua phép quay).
@@ -67,15 +67,15 @@
       \centering
       \includegraphics[width=\linewidth]{fig5_informed_probability.pdf}
     \column{0.41\textwidth}
-      \begin{block}{Mệnh đề 4.6 (Xác suất mẫu đều rơi vào $E(c)$)}
+      \begin{block}{Mệnh đề 4.6 (Xác suất rơi vào $E(c)$)}
         \footnotesize
         \[
           P(x \in E(c)) \le \frac{\mu(E(c))}{\mu(X)} = \frac{c\,(c^2 - c_{\min}^2)^{(d-1)/2}\zeta_d}{2^d\,\mu(X)}
         \]
         \begin{itemize}
-          \item \textbf{Ngay cả hộp ôm sát $E(c)$:} tỷ số chỉ là $\zeta_d/2^d$: $78{,}5\%$ ($d=2$), $30{,}8\%$ ($d=4$), chỉ còn \textbf{$1{,}6\%$} ở $d=8$.
+          \item \textbf{Ngay cả hộp ôm sát $E(c)$:} tỷ số chỉ là $\zeta_d/2^d$: $78{,}5\%$ ($d=2$), $30{,}8\%$ ($d=4$), $1{,}6\%$ ($d=8$).
           \item Khi $X$ cố định chứa $E(c)$ và $c \to c_{\min}$: giảm theo $(c - c_{\min})^{(d-1)/2}$.
-          \item \textbf{Kiểm chứng Monte Carlo (\ProbN{} mẫu/ô):} \ProbPassed/\ProbCells{} ô đạt kiểm định nhị thức chính xác (Bonferroni).
+          \item \textbf{Monte Carlo (\ProbN{} mẫu/ô):} \ProbPassed/\ProbCells{} ô đạt kiểm định nhị thức chính xác (Bonferroni).
           \item \textbf{Giới hạn:} khi $E(c) \supseteq X$ (đi vòng xa), lấy mẫu informed trùng lấy mẫu đều.
         \end{itemize}
       \end{block}
@@ -120,7 +120,7 @@
           \State $A \gets \{x \in V : \lVert x - x_{\mathrm{start}} \rVert + \lVert x - x_{\mathrm{goal}} \rVert < c_{\mathrm{best}}\}$
           \State $g(x_{\mathrm{start}}) \gets 0$;\quad $H \gets \emptyset$;\quad $\textsc{Expand}(x_{\mathrm{start}})$
           \While{$H \ne \emptyset$}
-            \State lấy cạnh $(v, w)$ có khóa $f(v,w) = g(v) + \lVert v-w \rVert + \lVert w-x_{\mathrm{goal}} \rVert$ nhỏ nhất
+            \State lấy $(v, w)$ có khóa $f = g(v) + \lVert v-w \rVert + \lVert w-x_{\mathrm{goal}} \rVert$ nhỏ nhất
             \If{$w$ chưa đóng \textbf{and} \textsc{EdgeValidCached}$(v, w)$}
               \State $g(w) \gets g(v) + \lVert v-w \rVert$;\quad $\mathrm{cha}(w) \gets v$
               \If{$w = x_{\mathrm{goal}}$} cập nhật $c_{\mathrm{best}}$;\ \Return \EndIf
@@ -147,7 +147,7 @@
 \begin{frame}[shrink]{Kết quả FCITLite \& Tỷ trọng kiểm tra va chạm (báo cáo: Bảng 10, 11)}
   \begin{columns}[T]
     \column{0.52\textwidth}
-      \textbf{\footnotesize FCITLite (\FcitSamples{} mẫu) so với RRT\textsuperscript{*}, Informed RRT\textsuperscript{*} (10\,000 mẫu)}
+      {\scriptsize\textbf{FCITLite (\FcitSamples{} mẫu) so với RRT\textsuperscript{*}, Informed RRT\textsuperscript{*} (10\,000 mẫu)}\par}
       \vspace{0.25em}
       \scriptsize
       \setlength{\tabcolsep}{4pt}
@@ -172,7 +172,7 @@
       \scriptsize
       \begin{itemize}
         \item \textbf{C3:} số check cùng cỡ RRT\textsuperscript{*} mà chi phí nhỏ hơn có ý nghĩa. Giải thích hợp lý nhất: đồ thị đầy đủ thử được ngay các cạnh dài, còn RRT\textsuperscript{*} chỉ nối trong bán kính $\eta=10$.
-        \item \textbf{C1:} tốn gấp \FcitMoreChecksvsRsCOne{} lần số check mà chi phí không khác RRT\textsuperscript{*} có ý nghĩa và kém Informed RRT\textsuperscript{*}: tường chặn phần lớn cạnh nối hai nửa bản đồ.
+        \item \textbf{C1:} gấp \FcitMoreChecksvsRsCOne{} lần số check, chi phí không khác RRT\textsuperscript{*} có ý nghĩa và kém Informed RRT\textsuperscript{*}: tường chặn phần lớn cạnh nối hai nửa bản đồ.
       \end{itemize}
     \column{0.46\textwidth}
       \begin{block}{Tỷ trọng thời gian (\texttt{cProfile}, 4 instance)}
