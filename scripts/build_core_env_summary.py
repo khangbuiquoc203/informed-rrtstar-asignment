@@ -2,7 +2,7 @@
 
 Every number in the generated sections (0, 3) is read from a CSV produced by
 scripts/check_core_env.py. Sections 1–2 (theory, proofs) are copied verbatim from
-reports/core_env/theory.md and sections 6–7 (proposals, references) from
+reports/core_env/theory.md and sections 6–7 (design decisions, references) from
 reports/core_env/proposals.md; both are hand-written and never overwritten here.
 
 Usage:
@@ -420,7 +420,7 @@ C3, tỷ lệ thể tích bị chiếm (ước lượng Monte Carlo trong `meta`
 
 {t12b}
 
-Mô tả: số liệu chỉ để mô tả các bản đồ; so với dự đoán giải tích thuộc phần sau.
+Mô tả: số liệu chỉ để mô tả các bản đồ; so với dự đoán giải tích: `reports/envs/summary.md`, mục 4.3.
 
 ### 3.13 Đối chứng âm
 
@@ -488,11 +488,11 @@ for name in list_problems("report"):        # "tune" để chỉnh tham số; ha
 
 SECTION5 = """## 5. Giới hạn
 
-- **`check_result` không kiểm tra va chạm.** I3 bảo đảm đường nối đúng start với goal và chi phí đúng bằng độ dài, nhưng không bảo đảm từng cạnh nằm trong `X_free`. Có thể kiểm lại từng cạnh bằng một `CollisionChecker` riêng (để không cộng vào bộ đếm của planner); việc này để runner quyết định.
-- **Kiểm tra cạnh rời rạc có thể cắt góc hộp** (mục 3.9: một phần nhỏ số cạnh va chạm thật được chấp nhận, tăng theo δ), nhưng chỉ lấn sâu tối đa δ/2 (Mệnh đề 8). Không có δ nào loại hết được hiện tượng này; hệ quả là chi phí có thể nhỏ hơn `c*` một chút (Hệ quả 2(ii), đề xuất P7).
+- **`check_result` không kiểm tra va chạm.** I3 bảo đảm đường nối đúng start với goal và chi phí đúng bằng độ dài, nhưng không bảo đảm từng cạnh nằm trong `X_free`. Runner kiểm lại từng cạnh của lời giải bằng một `CollisionChecker` riêng (trường `path_valid`), để không cộng vào bộ đếm của planner.
+- **Kiểm tra cạnh rời rạc có thể cắt góc hộp** (mục 3.9: một phần nhỏ số cạnh va chạm thật được chấp nhận, tăng theo δ), nhưng chỉ lấn sâu tối đa δ/2 (Mệnh đề 8). Không có δ nào loại hết được hiện tượng này; hệ quả là chi phí có thể nhỏ hơn `c*` một chút (Hệ quả 2(ii), quyết định P7).
 - **Thời gian chạy khác số check được đếm** (mục 3.11, Mệnh đề 10): bản vector hóa đánh giá cả những điểm sau va chạm đầu trong cùng một khối. Số check là thước đo của mô hình oracle; thời gian phụ thuộc cách cài và máy.
 - **Mệnh đề 7–8 xét điểm kiểm tra chính xác**; điểm thật lệch cỡ `10⁻¹⁴` do làm tròn, nhỏ hơn δ hàng chục bậc. Các bảng ở mục 3.9 dùng số thực dấu phẩy động thật và vẫn khớp cận.
-- **Kiểm chứng ở mục 3 dùng kết quả giả**, dựng để nhất quán rồi cài lỗi; nó cho thấy `check_result` phát hiện được các loại lỗi đã liệt kê, không chứng minh phát hiện mọi lỗi có thể có. Kiểm chứng trên kết quả thật đến khi runner gọi `check_result` cho mọi lần chạy (đề xuất P2).
+- **Kiểm chứng ở mục 3 dùng kết quả giả**, dựng để nhất quán rồi cài lỗi; nó cho thấy `check_result` phát hiện được các loại lỗi đã liệt kê, không chứng minh phát hiện mọi lỗi có thể có. Trên kết quả thật, runner gọi `check_result` cho mọi lần chạy (quyết định P2); số vi phạm ở `reports/experiments/summary.md`.
 - **Nhận xét 1 chỉ phác thảo** vì sao đích là điểm vẫn giữ completeness / optimality khi `x_goal` có khoảng trống; phát biểu đầy đủ thuộc phần từng planner.
 - **Cận `c_min` có thể lỏng** khi phải đi vòng (mục 3.2), nên gap trên C3 là cận trên thô.
 - **Khả thi của C3 chỉ biết cho các seed đã chứng nhận**: không chứng minh được hộp ngẫu nhiên luôn chừa đường đi (mục 2.4, Phạm vi). Mọi seed trong `configs/envs.yaml` có chứng chỉ (`reports/envs/summary.md`, mục 4.1); một seed C3 mới phải được chứng nhận trước khi dùng.
@@ -507,7 +507,7 @@ def main() -> None:
     proposals = (DIR / "proposals.md").read_text(encoding="utf-8").strip()
     head = f"""# Nền chung: bài toán, kiểu dữ liệu, bộ kiểm tra va chạm và môi trường — {dt.date.today().isoformat()}, commit {git_hash()}
 
-> Mọi con số ở mục 0, 3 được sinh bởi `scripts/build_core_env_summary.py` từ `reports/core_env/tables/*.csv` (do `scripts/check_core_env.py` tạo ra). Mục 1–2 (lý thuyết, chứng minh) viết tay ở `reports/core_env/theory.md`; mục 6–7 (đề xuất chờ duyệt, tài liệu tham khảo) ở `reports/core_env/proposals.md`.
+> Mọi con số ở mục 0, 3 được sinh bởi `scripts/build_core_env_summary.py` từ `reports/core_env/tables/*.csv` (do `scripts/check_core_env.py` tạo ra). Mục 1–2 (lý thuyết, chứng minh) viết tay ở `reports/core_env/theory.md`; mục 6–7 (quyết định thiết kế, tài liệu tham khảo) ở `reports/core_env/proposals.md`.
 """
     text = "\n\n".join([head.strip(), section0().strip(), theory, section3().strip(),
                         SECTION4.strip(), SECTION5.strip(), proposals]) + "\n"

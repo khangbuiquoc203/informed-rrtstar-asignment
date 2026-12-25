@@ -37,15 +37,15 @@ Chỉ để **chạy** RRT\* thì cần một hàm kiểm tra va chạm và vài
 | 1 | **Mệnh đề 1**: biểu diễn đủ | `Problem` có chứa đủ bài toán không? | Hai lần chạy cùng `Problem` phải là cùng bài toán | `src/sbp/core/types.py`; bộ sinh môi trường |
 | 2 | **Nhận xét 1**: đích là điểm | Lý thuyết dùng vùng đích, mình dùng điểm, có sao không? | Giữ được completeness / optimality và ellipse informed có đúng hai tiêu điểm | Phần RRT\* và Informed RRT\* |
 | 3 | **Mệnh đề 2**: c ≥ c_min | Có cận dưới nào cho mọi chi phí? | Không biết c\* (C3) vẫn có một cận dưới tính được | Ellipse informed; bất biến I3 |
-| 4 | **Hệ quả 1**: gap theo c_min là cận trên | Báo gap theo c_min có nói quá tốt không? | Bảo đảm gap báo trên C3 không bao giờ đẹp hơn gap thật | Bảng kết quả C3 (đề xuất P4) |
+| 4 | **Hệ quả 1**: gap theo c_min là cận trên | Báo gap theo c_min có nói quá tốt không? | Bảo đảm gap báo trên C3 không bao giờ đẹp hơn gap thật | Bảng kết quả C3 (quyết định P4) |
 | 5 | **Mệnh đề 3**: đủ metric | `Result` có đủ để tính mọi metric đề yêu cầu? | Không phải chạy lại thí nghiệm khi cần thêm một bảng | Runner, phần thống kê |
-| 6 | **Mệnh đề 4**: bất biến I1–I3 | Một kết quả sai có tự lộ ra không? | Bắt lỗi rewire, lỗi cập nhật chi phí, lỗi ghi sổ (trace và `Result` đếm khác nhau) và giá trị NaN trên mọi lần chạy, không cần biết c\* | `check_result`; runner (đề xuất P2) |
+| 6 | **Mệnh đề 4**: bất biến I1–I3 | Một kết quả sai có tự lộ ra không? | Bắt lỗi rewire, lỗi cập nhật chi phí, lỗi ghi sổ (trace và `Result` đếm khác nhau) và giá trị NaN trên mọi lần chạy, không cần biết c\* | `check_result`; runner (quyết định P2) |
 | 7 | **Mệnh đề 5**: chi phí của `check_result` | Gọi kiểm tra cho mọi lần chạy có đắt không? | Nếu đắt thì chỉ kiểm được vài lần | Runner |
 | 8 | **Mệnh đề 6**: oracle trạng thái đúng | `is_state_valid` có đúng định nghĩa X_free không? | Mọi planner đều dựa vào nó | `CollisionChecker` |
 | 9 | **Bổ đề 1**: điểm cuối chính xác | Điểm cuối được kiểm tra có đúng là b không? | Goal sát vật cản không bị nhận nhầm là hợp lệ | `CollisionChecker.is_motion_valid` |
 | 10 | **Mệnh đề 7**: không từ chối sai | Cạnh thật sự an toàn có bao giờ bị loại không? | Bảo đảm planner không mất lời giải vì bộ kiểm tra | Completeness của mọi planner |
 | 11 | **Mệnh đề 8**: bỏ sót bị chặn (dây cung < δ, lấn ≤ nửa dây cung < δ/2) | Cạnh bị nhận nhầm thì sai đến đâu? | Kiểm tra rời rạc không thể chính xác; cần biết sai số tối đa | Chọn δ; đọc kết quả |
-| 12 | **Hệ quả 2**: không xuyên tường, cận dưới c\*_{δ/2} | Chọn δ thế nào? Gap âm có phải lỗi không? | Cho quy tắc chọn δ và giải thích gap âm nhỏ | Bộ sinh môi trường; phần thống kê (đề xuất P6, P7) |
+| 12 | **Hệ quả 2**: không xuyên tường, cận dưới c\*_{δ/2} | Chọn δ thế nào? Gap âm có phải lỗi không? | Cho quy tắc chọn δ và giải thích gap âm nhỏ | Bộ sinh môi trường; `configs/envs.yaml`, `tests/test_cost_bound.py` (quyết định P6, P7) |
 | 13 | **Mệnh đề 9**: đếm như tuần tự, batch bằng tuần tự | Số check có so được giữa các planner không? | Vector hóa không được làm sai số check | RRT\*, Informed RRT\*, FCITLite, OMPL |
 | 14 | **Mệnh đề 10**: độ phức tạp | Một lần kiểm tra cạnh tốn bao nhiêu? | Cho phân tích độ phức tạp của planner | Phần phân tích; profiling |
 
@@ -284,7 +284,7 @@ $$
 
 **Chứng minh.** I1 là vài phép so sánh O(1). I2 duyệt trace một lần. I3 tính độ dài path bằng một lần trừ các điểm liên tiếp (O(k·d)) và hai khoảng cách O(d). ∎
 
-**Vì sao cần:** một lần `solve` đã kiểm tra va chạm ít nhất k − 1 cạnh và ghi \|trace\| lần cải thiện, nên chi phí của `check_result` không đáng kể. Vì vậy có thể gọi nó cho **mọi** lần chạy (đề xuất P2).
+**Vì sao cần:** một lần `solve` đã kiểm tra va chạm ít nhất k − 1 cạnh và ghi \|trace\| lần cải thiện, nên chi phí của `check_result` không đáng kể. Vì vậy runner gọi nó cho **mọi** lần chạy (quyết định P2).
 
 ---
 
@@ -440,7 +440,7 @@ vì theo bất đẳng thức AM-GM, p + q ≥ 2√(pq) và √(p² + q²) ≥ �
 - (i) Nếu δ ≤ w thì không cạnh được chấp nhận nào đi xuyên qua bề dày w của một hộp, từ mặt này sang mặt đối diện.
 - (ii) Gọi c\*_{δ/2} là chi phí tối ưu của bài toán mà mỗi hộp được **co lại δ/2 mỗi phía**. Mọi đường mà planner ghép từ các cạnh đã qua `is_motion_valid`, xuất phát từ x_start ∈ X_free, có chi phí c ≥ c\*_{δ/2}; và c\*_{δ/2} ≤ c\*. Đường của OMPL được kiểm bằng trình kiểm tra cạnh của OMPL nên chưa được bao phủ.
 
-**Vì sao cần:** (i) cho quy tắc chọn δ thay cho quy tắc cũ "δ ≤ ½ độ dày" (an toàn nhưng không cần thiết). (ii) giải thích vì sao gap so với c\* có thể **âm một chút** mà không phải lỗi, và cho một kiểm tra đúng thay thế: c ≥ c\*_{δ/2} (đề xuất P7).
+**Vì sao cần:** (i) cho quy tắc chọn δ thay cho quy tắc cũ "δ ≤ ½ độ dày" (an toàn nhưng không cần thiết). (ii) giải thích vì sao gap so với c\* có thể **âm một chút** mà không phải lỗi, và cho một kiểm tra đúng thay thế: c ≥ c\*_{δ/2} (quyết định P7, kiểm trong `tests/test_cost_bound.py`).
 
 **Chứng minh (i).** Nếu cạnh chứa hai điểm của hộp nằm trên hai mặt đối diện x_l = LO_l và x_l = HI_l, thì dây cung dài ít nhất \|HI_l − LO_l\| = w. Theo Mệnh đề 8(a), cạnh được chấp nhận thì w < s ≤ δ. Vậy với δ ≤ w, không cạnh xuyên tường nào được chấp nhận. ∎
 
@@ -503,13 +503,13 @@ vì theo bất đẳng thức AM-GM, p + q ≥ 2√(pq) và √(p² + q²) ≥ �
 | x_start ∈ X_free (không chỉ nằm trong biên) | Gốc của quy nạp "mọi đỉnh hợp lệ"; Hệ quả 2(ii) | `Problem` chỉ kiểm start nằm trong biên; nếu start nằm trong vật cản, cạnh đầu tiên có thể được chấp nhận dù đi ra từ trong hộp. Bộ sinh môi trường phải bảo đảm. |
 | δ ≤ độ dày nhỏ nhất của vật cản | Hệ quả 2(i) | Cạnh xuyên tường được chấp nhận (summary mục 3.10, các dòng 0 < w < δ) |
 | Mọi hộp có bề dày > 0 trên mọi trục | Hệ quả 2(i) | `Box` cho phép `lo = hi`; tường dày 0 bị xuyên ở mọi δ (summary mục 3.10). Bộ sinh môi trường không được tạo hộp như vậy. |
-| Cạnh của đường đã qua `is_motion_valid` | Hệ quả 2(ii) | Đường của OMPL (kiểm bằng trình kiểm tra cạnh của OMPL) chưa được bao phủ; cận c ≥ c\*_{δ/2} chưa chứng minh cho OMPL |
+| Cạnh của đường đã qua `is_motion_valid` | Hệ quả 2(ii) | Cận c ≥ c\*_{δ/2} không còn được bảo đảm. Đường của OMPL thỏa giả thiết này, vì wrapper kiểm mọi cạnh qua `is_motion_valid` (`reports/ompl/theory.md`, Hệ quả 1) |
 | x_goal có khoảng trống r > 0 | Nhận xét 1 | Có thể không nối được tới goal; mất completeness |
 | Planner chỉ kiểm tra va chạm qua `CollisionChecker` | Mệnh đề 9; so sánh theo số check; Mệnh đề 4 (I2 hữu hạn) | Số check của các planner không còn so được với nhau; một đỉnh NaN không bị chặn lại |
 | Trace thêm một dòng **mỗi khi** best_cost giảm | Mệnh đề 4 (I2) | I2 báo vi phạm với kết quả thật ra đúng; baseline không có trace phải đặt `extra["no_trace"]` |
 | Trace, t_first và time_total đo trên **cùng một đồng hồ, gốc lúc bắt đầu `solve`** | Mệnh đề 4 (I1, I2 dòng cuối) | Đo trace từ lúc tạo planner mà runner đo `time_total` từ lúc gọi `solve` thì dòng cuối có thể vượt `time_total`: I2 báo, và đó là lỗi thật |
 | `n_samples` đếm **mọi** mẫu, kể cả mẫu bị loại, ở cả trace lẫn `Result` | Mệnh đề 4 (I2 dòng cuối) | Hai cách đếm khác nhau làm dòng cuối vượt `n_samples`; OMPL không biết số mẫu thì ghi −1 ở `Result` **và** mọi dòng trace, khi đó phép so dòng cuối được bỏ qua |
-| OMPL dùng cùng đồng hồ với runner | Mệnh đề 4 (I1, I2) | Chưa kiểm (đề xuất P8); nếu khác đồng hồ, `t_first ≤ time_total` và phép so dòng cuối có thể báo sai cho OMPL |
+| OMPL dùng cùng đồng hồ với runner | Mệnh đề 4 (I1, I2) | `t_first ≤ time_total` và phép so dòng cuối có thể báo sai cho OMPL. Giả thiết này thỏa: `OMPLPlanner` đo trace, `t_first` và `time_total` bằng cùng `time.perf_counter`, gốc lúc bắt đầu `solve` |
 | Số học dấu phẩy động IEEE 754 | Bổ đề 1, Mệnh đề 9(b) | Điểm cuối có thể lệch khỏi b; batch có thể lệch bản đơn ở điểm nằm đúng trên mặt hộp |
 | start, goal nằm trong X; goal_radius > 0 | Mệnh đề 1 | `Problem` từ chối ngay khi tạo (ValueError) |
 | Không ai gọi `object.__setattr__` lên `Problem` | Mệnh đề 1 | `frozen` bị vượt; oracle và `==` có thể lệch nhau như trước khi sửa |
