@@ -1,0 +1,165 @@
+% Đoạn 4: Lã Thị Kiều Ngân (2670333) — Thực nghiệm, tái hiện bài báo, A4 & Kết luận
+
+\begin{frame}{Giao thức thực nghiệm \& Thống kê}
+  \begin{columns}[T]
+    \column{0.50\textwidth}
+      \begin{block}{Thiết lập thí nghiệm chính (\texttt{configs/main.yaml})}
+        \footnotesize
+        \begin{itemize}
+          \item \textbf{4 instance báo cáo (seed 100):} C1 khe 3\%, C2 $\rho=4$, C3 $d=3$ và C3 $d=4$.
+          \item \textbf{5 planner:} RRT\textsuperscript{*}, Informed RRT\textsuperscript{*} (nhóm); RRT-Connect, RRT\textsuperscript{*}, Informed RRT\textsuperscript{*} (OMPL \MachineOMPL).
+          \item \textbf{Ngân sách:} 10\,000 mẫu cho 4 planner tối ưu (cùng $\eta$: 5 trên 2D, 10 trên C3); RRT-Connect dừng ở lời giải đầu ($\le 10$\,s).
+          \item \textbf{50 lần chạy ghép cặp theo seed} mỗi planner/instance; mỗi lần chạy là 1 tiến trình con độc lập, kiểm lại bất biến của kết quả \& đường đi sau khi kết thúc.
+          \item \textbf{Vì sao tự dựng C1--C3?} Đúng $\mathbb{R}^2$--$\mathbb{R}^4$, dùng chung \texttt{CollisionChecker} để so state check giữa Python và C++, có $c^*$ (C1, C2) và cận $c_{\min}$ (C3).
+        \end{itemize}
+      \end{block}
+    \column{0.48\textwidth}
+      \begin{block}{Giao thức thống kê \& Phần cứng}
+        \footnotesize
+        \begin{itemize}
+          \item \textbf{Đại lượng:} success rate (khoảng Wilson 95\%), $t$ \& check tới lời giải đầu, \emph{cost/ref}, tổng check, đỉnh, bộ nhớ peak RSS, clearance, tổng góc quay (độ trơn).
+          \item \textbf{Tóm tắt:} trung vị kèm IQR hoặc khoảng tin cậy 95\% chính xác theo thống kê thứ tự (lần chạy thất bại = $\infty$, không loại bỏ).
+          \item \textbf{Kiểm định:} Mann--Whitney hai phía + hiệu chỉnh \textbf{Holm} theo họ; cỡ hiệu ứng Vargha--Delaney $A$ ($A=1$: luôn nhỏ hơn). Kết luận ``tốt hơn'' chỉ khi $p_{\mathrm{Holm}} < 0{,}05$.
+          \item \textbf{Máy benchmark:} \MachineCPU{} (\MachineCores{} CPU logic, \MachineRAM{}\,GB RAM, WSL2), Python \MachinePython, commit \MachineCommit.
+        \end{itemize}
+      \end{block}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[shrink]{Kết quả chính \& So với OMPL (báo cáo: Bảng 6, Hình 7)}
+  \begin{columns}[T]
+    \column{0.55\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{fig2_cost_time.pdf}
+    \column{0.43\textwidth}
+      \begin{block}{Mọi planner thành công 50/50 lần chạy}
+        \footnotesize
+        \begin{itemize}
+          \item \textbf{So với RRT\textsuperscript{*}:} Informed RRT\textsuperscript{*} tốt hơn có ý nghĩa trên C1 (\ratioInfCOne{} so với \ratioRsCOne), C2 (\ratioInfCTwo{} so với \ratioRsCTwo) và C3 $d=3$ (\ratioInfCThree{} so với \ratioRsCThree), $p$ Holm $\le$ \pInfvsRsCThree. Trên C3 $d=4$ không khác có ý nghĩa ($p =$ \pInfvsRsCFour).
+          \item \textbf{So với OMPL:} chi phí cuối cùng cỡ. Hai Informed RRT\textsuperscript{*} chỉ khác nhau có ý nghĩa trên C3 $d=4$, nơi OMPL tốt hơn (\ratioOInfCFour{} so với \ratioInfCFour, $p =$ \pInfvsOInfCFour). Hai RRT\textsuperscript{*}: OMPL hơn trên C1, nhóm hơn trên C2 (bằng chứng yếu).
+          \item \textbf{Thời gian:} với cùng 10\,000 mẫu, Informed RRT\textsuperscript{*} chạy lâu gấp \slowInfCThree--\slowInfCFour{} lần. Theo thời gian thực, nó vẫn vượt RRT\textsuperscript{*} gần như ngay sau lời giải đầu (C1, C2) và từ khoảng \crossInfCThree\,s (C3 $d=3$).
+        \end{itemize}
+      \end{block}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[shrink]{Lời giải đầu \& Chất lượng hình học của đường đi (báo cáo: Bảng 7, Hình 8)}
+  \begin{columns}[T]
+    \column{0.50\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{fig3_success_time.pdf}
+    \column{0.48\textwidth}
+      \begin{block}{Đánh đổi RRT-Connect vs Planner tối ưu}
+        \footnotesize
+        \begin{itemize}
+          \item \textbf{RRT-Connect} cần ít check nhất tới lời giải đầu trên mọi bản đồ (C1: \cfirstOConCOne{} so với \cfirstRsCOne{} của RRT\textsuperscript{*}) nhưng không cải thiện nó: trên C1, C2, C3 $d=3$, chi phí cuối gấp \ratioOConCThree--\ratioOConCTwo{} lần tham chiếu.
+          \item \textbf{RRT\textsuperscript{*} của OMPL} có lời giải đầu với ít check hơn của nhóm trên C2, C3, nhiều khả năng nhờ goal bias 5\% (chưa tách riêng bằng thí nghiệm).
+          \item \textbf{C1, C2, C3 $d=3$:} planner tối ưu đi sát góc hộp (clearance trung vị $\le$ \clearRsCTwo) và ít gãy khúc hơn: trên C1, tổng góc đổi hướng là \turnInfCOne{} rad, của RRT-Connect là \turnOConCOne{} rad.
+          \item \textbf{C3 $d=4$ thì khác:} đường nào cũng gãy khúc (\turnOConCFour--\turnInfCFour{} rad), và đường đầu của RRT-Connect (\ratioOConCFour) tốt hơn RRT\textsuperscript{*} sau 10\,000 mẫu (\ratioRsCFour, $p =$ \pOConvsRsCFour).
+        \end{itemize}
+      \end{block}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Vì sao C3 với $d = 4$ còn xa tối ưu?}
+  \begin{columns}[T]
+    \column{0.52\textwidth}
+      \begin{block}{Hai số đo giải thích}
+        \footnotesize
+        Chứng chỉ khả thi cho biết $c^* \le \certCFour\,c_{\min}$, nên trung vị \ratioRsCFour$\,c_{\min}$ của RRT\textsuperscript{*} cao hơn tối ưu ít nhất \gapMinRsCFour:
+        \begin{enumerate}
+          \item \textbf{Cây hầu như không được nối lại:} với $\eta = 10$ trong $[0,100]^4$, bán kính $r_n$ bị chặn ở $\eta$ tới tận $n^* \approx \NstarCFour$ đỉnh. Trong \NearAvgN{} mẫu đầu, mỗi vòng chỉ có trung bình \textbf{\NearAvgCFour{} láng giềng} (so với \NearAvgCOne{} trên C1) $\Rightarrow$ RRT\textsuperscript{*} hành xử gần giống RRT.\\
+          {\scriptsize\color{html-gray}(Gợi ý vì sao Informed RRT\textsuperscript{*} của OMPL tốt hơn ở đây: khi cây có \NearAvgN{} đỉnh, nó nối với $k=34$ láng giềng gần nhất, bất kể khoảng cách.)}
+          \item \textbf{Tập informed phủ cả bản đồ:} $E(c) \supseteq X$ khi $c \ge \coverCFour\,c_{\min}$; \textbf{\nCoverInfCFour{} lần chạy} Informed RRT\textsuperscript{*} kết thúc trên mức này $\Rightarrow$ với chúng, lấy mẫu trong $E(c) \cap X$ vẫn là lấy mẫu đều.
+        \end{enumerate}
+      \end{block}
+    \column{0.46\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{figA_box_cost.pdf}
+      \vspace{0.15em}
+      {\scriptsize Phân bố chi phí cuối (50 lần chạy). Tính tiệm cận tối ưu là bảo đảm khi $n \to \infty$, không nói gì về chất lượng ở ngân sách hữu hạn. Bước lái $\eta$ là tham số đáng khảo sát nhất, nhóm chưa làm.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[shrink]{Tái hiện bài báo Informed RRT\textsuperscript{*} (Gammell et al., 2014)}
+  \begin{columns}[T]
+    \column{0.34\textwidth}
+      \centering
+      \includegraphics[width=0.72\linewidth]{fig6_width_time.pdf}\\
+      {\scriptsize (a) Độ rộng bản đồ C2 ($\rho=1\text{--}6$)}
+    \column{0.34\textwidth}
+      \centering
+      \includegraphics[width=0.72\linewidth]{fig7_gap_time.pdf}\\
+      {\scriptsize (b) Độ cao khe C1 (5\% $\to$ 2\%)}
+    \column{0.30\textwidth}
+      \centering
+      \includegraphics[width=0.72\linewidth]{fig9_tolerance_time.pdf}\\
+      {\scriptsize (c) Dung sai mục tiêu (3\% $\to$ 1\%)}
+  \end{columns}
+  \vspace{0.3em}
+  \begin{columns}[T]
+    \column{0.56\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{(a)} Thời gian tới $1{,}02\,c^*$ của Informed RRT\textsuperscript{*} chỉ tăng từ \pttInfWOne\,s lên \pttInfWSix\,s; RRT\textsuperscript{*} chỉ đạt mục tiêu ở \preachRsWFive{} lần chạy với $\rho=5$, \preachRsWSix{} với $\rho=6$.
+        \item \textbf{(b)} Khe hẹp làm lời giải đầu muộn như nhau; sau đó Informed RRT\textsuperscript{*} cần \psAfterMinInf--\psAfterMaxInf{} mẫu, RRT\textsuperscript{*} cần \psAfterMinRs--\psAfterMaxRs.
+        \item \textbf{(c)} Thời gian của RRT\textsuperscript{*} tăng \tolRsFactor{} lần, của Informed RRT\textsuperscript{*} tăng \tolInfFactor{} lần.
+        \item Informed RRT\textsuperscript{*} nhanh hơn có ý nghĩa ở \textbf{mọi điểm đo} ($p$ Holm $\le$ \pptMax).
+      \end{itemize}
+    \column{0.42\textwidth}
+      \begin{block}{Chênh lệch so với bài báo gốc}
+        \scriptsize
+        \begin{itemize}
+          \item 50 lần chạy (bài báo: 100), trần 15\,000 mẫu; máy và mã khác.
+          \item C1 không có đường vòng: mục tiêu là $1{,}02\,c^*$ thay cho ``rẻ hơn đường vòng''.
+          \item $\eta=5$ cố định, $r_n$ tính theo cả $X$ (bài báo: $\eta = r_n$, $r_n$ tính lại theo $E(c)$).
+          \item Vì vậy chỉ so xu hướng và số mẫu.
+        \end{itemize}
+      \end{block}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[shrink]{Ablation A4: Độ nhạy theo bước kiểm tra va chạm $\delta$}
+  \centering
+  \includegraphics[width=0.92\linewidth]{figA4_delta.pdf}
+  \vspace{0.2em}
+  \begin{columns}[T]
+    \column{0.52\textwidth}
+      \scriptsize
+      \begin{itemize}
+        \item \textbf{Số state check} giảm theo $\delta$ với hệ số góc log--log $\DeltaSlopeCOne$ đến $\DeltaSlopeCTwo$ (chưa tới $-1$ vì phép làm tròn lên $\lceil L/\delta \rceil$ và các cạnh ngắn hơn $\delta$).
+        \item \textbf{Chi phí ổn định:} từ $0{,}5\times$ tới \DeltaFactorSame$\times$ $\delta$ mặc định, chi phí không khác có ý nghĩa trên cả 3 instance.
+      \end{itemize}
+    \column{0.46\textwidth}
+      \scriptsize
+      \begin{itemize}
+        \item \textbf{Ở $8\times$:} chi phí nhỏ hơn trên C1 ($p =$ \DeltaPMaxCOne) và C3 ($p =$ \DeltaPMaxCThree) vì được cắt góc sâu hơn; trên C2 không khác có ý nghĩa.
+        \item \textbf{Độ sâu cắt góc} lớn nhất là $\DeltaDepthMax\,\delta$, dưới cận $\delta/2$ đã chứng minh; không đường nào xuyên vật cản.
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Kết luận, Hạn chế \& Hướng phát triển}
+  \begin{columns}[T]
+    \column{0.50\textwidth}
+      \begin{block}{Kết quả chính đã đạt được}
+        \footnotesize
+        \begin{itemize}
+          \item Tự cài lõi \texttt{RRT*}, \texttt{Informed RRT*}, \texttt{kd-tree}, \texttt{CollisionChecker}, \texttt{FCITLite}; khoảng 1\,000 unit test; kết quả của \nRuns{} lần chạy có \nViol{} vi phạm bất biến.
+          \item \textbf{Informed RRT\textsuperscript{*}} cho chi phí nhỏ hơn RRT\textsuperscript{*} có ý nghĩa trên C1, C2, C3 ($d=3$); chi phí cuối cùng cỡ với OMPL; các xu hướng chính của bài báo gốc lặp lại được.
+          \item Đồ thị log--log khớp với hai chế độ của bán kính nối; 4 ablation cho cấu trúc láng giềng, bán kính nối, cách lấy mẫu và $\delta$.
+          \item \textbf{FCITLite:} chi phí nhỏ hơn RRT\textsuperscript{*} trên C3 với số check cùng cỡ, nhưng tốn gấp \FcitMoreChecksvsRsCOne{} lần số check trên C1; kiểm tra va chạm chiếm \ProfFcitCollisionMin--\ProfFcitCollisionMax{} thời gian của nó.
+        \end{itemize}
+      \end{block}
+    \column{0.48\textwidth}
+      \begin{block}{Hạn chế \& Hướng tiếp theo}
+        \footnotesize
+        \begin{itemize}
+          \item \textbf{Bước lái $\eta$} cố định từ khi thiết kế, chưa được khảo sát; trên C3 $d=4$ nó giữ bán kính nối quá nhỏ.
+          \item Thí nghiệm chính dùng \textbf{1 instance mỗi lớp} (C3 có hai: $d=3$ và $d=4$); C3 không có $c^*$ chính xác, chỉ so với cận dưới $c_{\min}$.
+          \item Bộ kiểm tra rời rạc cho phép cắt góc sâu tới $\delta/2$: \nBelowCstar{} lần chạy có chi phí thấp hơn $c^*$ một chút (nhỏ nhất \minRatio$\,c^*$).
+          \item \textbf{Hướng tiếp theo:} khảo sát $\eta$ theo $d$, thêm goal bias, đo nhiều instance mỗi lớp, chạy FCIT\textsuperscript{*} hoặc EIT\textsuperscript{*} trên MotionBenchMaker (tay máy Panda 7 bậc tự do).
+        \end{itemize}
+      \end{block}
+  \end{columns}
+\end{frame}

@@ -1,0 +1,127 @@
+% Đoạn 1: Bùi Quốc Khang (2670303) — Bài toán, môi trường, kd-tree
+
+\begin{frame}[shrink]{Tổng quan bài toán \& các hướng tiếp cận}
+  \begin{itemize}
+    \item \textbf{Lập kế hoạch chuyển động:} tìm đường đi không va chạm, độ dài ngắn từ $x_{\mathrm{start}}$ tới $x_{\mathrm{goal}}$ trong $\mathbb{R}^d$.
+    \item \textbf{Vì sao lấy mẫu?} Lưới tốn $k^d$ ô theo số chiều $d$; planner lấy mẫu chỉ dùng oracle kiểm tra va chạm $\Rightarrow$ mở rộng tốt hơn khi $d$ lớn, đổi lại chỉ có bảo đảm xác suất.
+  \end{itemize}
+  \vspace{0.3em}
+  \centering
+  \footnotesize
+  \begin{tabular}{llll}
+    \toprule
+    \textbf{Planner} & \textbf{Bảo đảm} & \textbf{Lấy mẫu} & \textbf{Điểm yếu chính} \\
+    \midrule
+    RRT-Connect (2000) & PC & Đều & Không cải thiện lời giải \\
+    RRT\textsuperscript{*} (2011) & PC, AO & Đều & Lấy mẫu cả vùng vô ích sau lời giải đầu \\
+    Informed RRT\textsuperscript{*} (2014) & PC, AO & Trong ellipsoid $E(c)$ & Ít lợi khi phải đi vòng xa ($E(c) \supseteq X$) \\
+    BIT\textsuperscript{*} / AIT\textsuperscript{*} / EIT\textsuperscript{*} & PC, AO & Batch, trong $E(c)$ & Vẫn cần cấu trúc láng giềng gần \\
+    FCIT\textsuperscript{*} (2025) & PC, AO & Batch, trong $E(c)$ & Cần phép kiểm tra cạnh rất rẻ (VAMP: SIMD) \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.3em}
+  \begin{block}{Phạm vi tự cài đặt của nhóm}
+    Tự viết lõi: \texttt{RRT*}, \texttt{Informed RRT*}, bộ lấy mẫu ellipsoid, \texttt{kd-tree}, \texttt{CollisionChecker}, mở rộng \texttt{FCITLite}; so với baseline OMPL (\texttt{RRT-Connect}, \texttt{RRT*}, \texttt{Informed RRT*}) qua \textbf{cùng một bộ kiểm tra va chạm}.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Phát biểu hình thức \& Độ khó}
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+      \begin{block}{Định nghĩa hình thức}
+        \footnotesize
+        \begin{itemize}
+          \item Không gian $X = [\mathit{lo}, \mathit{hi}] \subset \mathbb{R}^d$ ($d \in \{2,3,4\}$); vật cản $X_{\mathrm{obs}} = \bigcup_{j=1}^m B_j$; $X_{\mathrm{free}} = X \setminus X_{\mathrm{obs}}$.
+          \item \textbf{Input:} $X$, $x_{\mathrm{start}}$, $x_{\mathrm{goal}}$, oracle kiểm tra $x \in X_{\mathrm{free}}$, ngân sách.
+          \item \textbf{Output:} đường liên tục $\sigma \colon [0,1] \to X_{\mathrm{free}}$ nối $x_{\mathrm{start}} \to x_{\mathrm{goal}}$; $\Sigma$ là tập các đường đó.
+          \item \textbf{Mục tiêu:} cực tiểu hóa độ dài $c(\sigma)$; $c^* = \inf_{\sigma \in \Sigma} c(\sigma) \ge c_{\min} = \lVert x_{\mathrm{goal}} - x_{\mathrm{start}} \rVert$.
+          \item \textbf{Hệ quả:} $\frac{c - c_{\min}}{c_{\min}} \ge \frac{c - c^*}{c^*}$ (cận trên optimality gap khi chưa biết $c^*$).
+        \end{itemize}
+      \end{block}
+    \column{0.50\textwidth}
+      \begin{block}{Độ khó tính toán}
+        \footnotesize
+        \begin{itemize}
+          \item \textbf{Tổng quát ($d$ là input):} tồn tại đường đi là \textbf{PSPACE-hard} (Reif, 1979).
+          \item \textbf{Đường ngắn nhất 3D} giữa đa diện: \textbf{NP-hard} (Canny \& Reif, 1987).
+          \item \textbf{Đa giác 2D:} đa thức bằng visibility graph.
+        \end{itemize}
+      \end{block}
+      \begin{block}{Mệnh đề 2.3 (Trường hợp $m$ hộp tường minh, $d$ cố định)}
+        \footnotesize
+        Các đầu mút hộp chia mỗi trục thành $\le 4m+3$ điểm/khoảng $\Rightarrow$ đồ thị ô lồi tối đa $(4m+3)^d$ đỉnh quyết định $\Sigma \ne \emptyset$. Tuy nhiên vẫn hàm mũ theo $d$ và cần biết tường minh $X_{\mathrm{obs}}$.
+      \end{block}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Bộ kiểm tra va chạm rời rạc \& 3 lớp môi trường C1--C3}
+  \begin{columns}[T]
+    \column{0.46\textwidth}
+      \begin{itemize}
+        \footnotesize
+        \item \textbf{Kiểm tra cạnh $[a,b]$:} đánh giá $k = \max(1, \lceil \lVert b - a \rVert / \delta \rceil)$ điểm cách đều, dừng ở va chạm đầu tiên.
+        \item \textbf{Tính chất:} không bao giờ từ chối cạnh hợp lệ; cạnh được nhận chỉ có thể cắt góc hộp sâu tối đa $\delta/2$ (không xuyên vật cản dày $\ge \delta$).
+        \item \textbf{1 state check} = 1 lần hỏi oracle: thước đo không phụ thuộc ngôn ngữ, so được Python (nhóm) với C++ (OMPL).
+        \item \textbf{Tách tập:} seed $0$--$9$ chỉnh/thử, seed $\ge 100$ báo cáo.
+        \item \textbf{Chứng chỉ khả thi C3:} tìm đường trên lưới tất định + giao đoạn--hộp chính xác. Trên hai instance báo cáo (seed 100): $c^* \le \certCThree\,c_{\min}$ ($d=3$), $c^* \le \certCFour\,c_{\min}$ ($d=4$).
+      \end{itemize}
+    \column{0.52\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{envs.pdf}
+      \vspace{0.2em}
+      \scriptsize
+      \begin{tabular}{lllc}
+        \toprule
+        \textbf{Lớp} & \textbf{Không gian} & \textbf{Vật cản} & $\delta$ \\
+        \midrule
+        C1 & $[0,100]^2$ & Tường kín, khe 2--5\% & 0{,}5 \\
+        C2 & Cạnh $\max(40\rho, 48)$ & 1 hộp giữa ($\rho=1\text{--}6$) & 0{,}5 \\
+        C3 & $[0,100]^d$, $d=3,4$ & 30 ($d=3$), 40 ($d=4$) hộp & 1{,}0 \\
+        \bottomrule
+      \end{tabular}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Cấu trúc láng giềng gần: kd-tree tự cài}
+  \begin{itemize}
+    \item Mỗi vòng RRT\textsuperscript{*} cần 1 truy vấn \textsc{Nearest}, 1 truy vấn \textsc{Near}($r_n$) và 1 phép \textsc{Insert}.
+    \item \textbf{Thiết kế:} nút trong lưu trục \& ngưỡng; lá chứa tối đa $L = \KdLeaf$ điểm; khi tràn, tách tại trung vị trục trải rộng nhất.
+    \item \textbf{Tính đúng (cắt nhánh):} gọi $\mathit{diff} = q_{\mathrm{axis}} - \mathrm{threshold}$; mọi điểm bên kia ngưỡng cách $q$ ít nhất $|\mathit{diff}|$ $\Rightarrow$ chỉ bỏ cây con khi $|\mathit{diff}|$ vượt đáp án hiện có.
+  \end{itemize}
+  \vspace{0.3em}
+  \centering
+  \footnotesize
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Phép toán ($n$ điểm)} & \textbf{Duyệt toàn bộ (vector numpy)} & \textbf{kd-tree tự cài} \\
+    \midrule
+    Chèn & $O(d)$ khấu hao & $O(h)$ + $O(L\log L + Ld)$ khi tách lá \\
+    \textsc{Nearest} / \textsc{Near} & $\Theta(nd)$ & $O(h + \ell L d)$ (xấu nhất $O(nd)$) \\
+    Bộ nhớ & $O(nd)$ & $O(nd)$ \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.3em}
+  \begin{itemize}
+    \footnotesize
+    \item $h$: độ sâu cây; $\ell$: số lá phải duyệt. Chèn ngẫu nhiên: $h$ chỉ vượt $\log_2(n/L)$ \KdExcessMin{}--\KdExcessMax{} tầng với $n$ từ $10^3$ tới $10^5$.
+    \item \textbf{Ở $n=10^5$:} chèn ngẫu nhiên cho cây sâu \KdDepthRandomTwo{} tầng; một thứ tự chèn xấu ($x_1$ tăng dần) cho \KdDepthSortedTwo{} tầng ($d=2$) và \KdDepthSortedFour{} tầng ($d=4$).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Ablation A1: kd-tree so với duyệt toàn bộ}
+  \begin{columns}[T]
+    \column{0.58\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{ablation_nn.pdf}
+    \column{0.40\textwidth}
+      \begin{block}{Kết quả đo chính}
+        \footnotesize
+        \begin{itemize}
+          \item \textbf{$d = 2$:} kd-tree nhanh hơn từ $n = \KdNearestFromTwo$ (mốc nhỏ nhất đã đo) với \textsc{Nearest} và từ $n = \KdRadiusFromTwo$ với \textsc{Near}.
+          \item \textbf{$d = 4$:} điểm cắt lùi tới $n = \KdNearestFromFour$ và $n = \KdRadiusFromFour$ (cận theo 1 trục yếu đi khi $d$ tăng).
+          \item Một truy vấn \textsc{Nearest} ở $n = 10^5$, $d = 2$: \KdNearestUs\,$\mu$s (kd-tree) so với \BruteNearestUs\,$\mu$s (duyệt toàn bộ), nhanh hơn gần 70 lần.
+          \item Khi $n$ nhỏ, duyệt toàn bộ thắng vì chỉ tốn 1 lời gọi C/numpy, không tốn chi phí Python ở mỗi nút.
+        \end{itemize}
+      \end{block}
+  \end{columns}
+\end{frame}

@@ -20,3 +20,7 @@ report/*.synctex.gz
 .DS_Store
 report/*.toc
 report/*.xdv
+# files that LaTeX writes next to the slides
+report/slides/main.*
+!report/slides/main.tex
+!report/slides/main.pdf
