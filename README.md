@@ -1,6 +1,6 @@
 # informed-rrtstar-asignment
 
-BTL Informed & batch sampling-based planning (CO5115): tự cài RRT\* và Informed RRT\* bằng Python, so với OMPL trên ba lớp môi trường trong R²–R⁴. Báo cáo: [report/main.pdf](report/main.pdf). Slide: [report/slides/main.pdf](report/slides/main.pdf). Kế hoạch và phân công: [PLAN.md](PLAN.md).
+BTL Informed & batch sampling-based planning (CO5115): tự cài RRT\* và Informed RRT\* bằng Python, so với OMPL trên ba lớp môi trường trong R²–R⁴. Báo cáo: [report/main.pdf](report/main.pdf). Slide: [report/slides/main.pdf](report/slides/main.pdf). Video thuyết trình: [GTNC_Nhóm_NMMB_VideoPresentation.mp4](https://drive.google.com/file/d/1stANicpDHKTvuImtoTdduijJVdo6w2D9/view?usp=sharing). Kế hoạch và phân công: [PLAN.md](PLAN.md).
 
 ## Cấu trúc
 
